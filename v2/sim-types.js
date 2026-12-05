@@ -58,9 +58,11 @@ T.c310={id:"c310",name:"Cessna 310",short:"C310",step:5,cls:"Multi-engine",jsb:"
   vs0:64,vs1:72,vr:90,vx:89,vy:105,vxse:93,vyse:106,vmc:80,vsse:90,vg:98,va:150,vfe:140,vfeFull:120,vle:140,vlo:140,vloUp:140,vno:175,vne:194,vapp:95,cruise:{alt:9500,ias:155,mp:23,rpm:2300}};
 
 const d6cg=[211.8,0,-14.9];
-T.dhc6={id:"dhc6",acrit:0.29,stallBreak:0.3,flapTrim:-1.4,/* flap to tailplane interconnect: the real airplane retrims the stabilizer as the flaps run */ 
+T.dhc6={id:"dhc6",acrit:0.29,stallBreak:0.3,flapTrim:-0.35,/* flap to tailplane interconnect: the real airplane retrims the stabilizer as the flaps run */ 
   /* the JSBSim DHC6 dihedral and weathercock tables are not usable as given; replaced with typical light-twin values */
-  override:{Clb:["aero/beta-rad",-0.09],Cnb:["aero/beta-rad",0.12]},name:"de Havilland Canada DHC-6 Twin Otter",short:"DHC-6",step:6,cls:"Turboprop twin",jsb:"dhc6",
+  override:{Clb:["aero/beta-rad",-0.09],Cnb:["aero/beta-rad",0.12],
+    /* the JSBSim flap tables give 1.6 of added lift and almost no drag at full flap, so the airplane balloons. Rescaled so stall drops from about 74 to about 58 knots and full flap adds real drag */
+    dCLflap:[{t1:"fcs/flap-pos-deg",x:[0,10,20,30,40],v:[0,0.36,0.58,0.73,0.82]}],CDflap:["fcs/flap-pos-norm",0.095]},name:"de Havilland Canada DHC-6 Twin Otter",short:"DHC-6",step:6,cls:"Turboprop twin",jsb:"dhc6",
   blurb:"Two Pratt & Whitney PT6A turbines, reversing props, fixed gear and big flaps: the mountain and short-field workhorse. Torque, ITT, Ng and beta range replace manifold pressure and mixture.",
   endorse:"Multi-engine rating plus a type-specific checkout; a high-performance endorsement also applies. Turbines bring their own limits: ITT, torque and Ng.",
   model:"dhc6",S:422.5*0.0929,b:65*0.3048,c:6.5*0.3048,I:[19317,35344,24679].map(v=>v*SLUGFT2),Imass:10500,

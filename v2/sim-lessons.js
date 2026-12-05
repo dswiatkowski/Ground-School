@@ -372,10 +372,10 @@ add({id:"se310",group:"ladder",type:"c310",title:"310: single-engine approach an
     until("Flaps as needed, slow to 95 over the fence, power off slowly, land on the centerline.",s=>s.wow&&s.out.gs<30,{max:180,landing:true}),
     until("Stop on the runway.",s=>s.out.gs<3,{max:90})]});
 add({id:"ase6",group:"ladder",type:"dhc6",title:"Twin Otter: short field at Aspen with reverse",where:"3 NM final, Aspen (KASE) runway 15",topics:["mountain","landing"],
-  setup:()=>onFinal("KASE","15",3,{kias:80,thr:0.25,trim:0,flapIdx:2}),
-  brief:"<p>The Twin Otter's PT6A turboprops give you <b>beta</b> and <b>reverse</b>: pull the power levers back past idle (keep holding <kbd>-</kbd>) and the props flatten and then push air forward. That, not the brakes, is how it stops short. Turbine limits replace manifold pressure: watch <b>torque</b>, <b>ITT</b> (turbine temperature) and <b>Ng</b> (gas generator speed). The red lever is the condition lever; leave it high.</p><p>Aspen sits at 7,820 ft in a narrow valley. Fly a steady approach at 80 knots, touch down near the numbers, then reverse.</p>"+KEYS_CS,
+  setup:()=>onFinal("KASE","15",3,{kias:70,thr:0.1,trim:0.2,flapIdx:3}),
+  brief:"<p>The Twin Otter's PT6A turboprops give you <b>beta</b> and <b>reverse</b>: pull the power levers back past idle (keep holding <kbd>-</kbd>) and the props flatten and then push air forward. That, not the brakes, is how it stops short. Turbine limits replace manifold pressure: watch <b>torque</b>, <b>ITT</b> (turbine temperature) and <b>Ng</b> (gas generator speed). The red lever is the condition lever; leave it high.</p><p>Aspen sits at 7,820 ft in a narrow valley. Fly a steady full-flap approach at 70 knots, touch down near the numbers, then reverse. Full flaps add a lot of drag, so you'll carry some power all the way down.</p>"+KEYS_CS,
   steps:[
-    until("Stabilize at 80 knots on the glidepath with flaps 20.",s=>s.out.agl<150,{max:240,track:{ias:[80,8,6]},grade:true}),
+    until("Stabilize at 70 knots on the glidepath with full flaps, 37.5 degrees.",s=>s.out.agl<150,{max:240,track:{ias:[70,7,5]},grade:true}),
     until("Flare, power to idle, touch down.",s=>s.wow&&s.out.gs<50,{max:120,landing:true}),
     until("Power levers back into beta and reverse (hold -), brakes as needed. Stop.",s=>s.out.gs<3,{max:90,grade:true,score:c=>c.done?1:0})]});
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Private Pilot Ground School</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -239,6 +240,7 @@ table.t{border-collapse:collapse;width:100%;font-size:.92rem} table.t td,table.t
 .figs .cap{font-size:.8rem;color:var(--ink2);margin-top:6px}
 .sel{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);max-width:100%;margin-bottom:10px}
 @media (prefers-reduced-motion:no-preference){.fb,.again{animation:in .18s ease-out}@keyframes in{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}}
+.install-app{margin:10px 16px 0;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:600 .85rem var(--display);cursor:pointer;text-align:left}.install-app:hover{background:var(--paper)}
 </style>
 </head>
 <body>
@@ -252,6 +254,7 @@ table.t{border-collapse:collapse;width:100%;font-size:.92rem} table.t td,table.t
     <a href="#exam" data-r="exam"><span class="l">Practice test</span><span class="s">Test</span></a>
     <a href="#instructor" data-r="instructor"><span class="l">Instructor</span><span class="s">Instructor</span></a>
     <a href="#reference" data-r="reference"><span class="l">Figures and visual aids</span><span class="s">Figures</span></a>
+    <button id="installApp" class="install-app" hidden>Install as desktop app</button>
     <div class="sync" id="sync"><b>Progress</b>Checking where to save…</div>
   </nav>
   <main id="main" tabindex="-1"></main>
@@ -296,5 +299,6 @@ table.t{border-collapse:collapse;width:100%;font-size:.92rem} table.t td,table.t
 <script src="sim-lessons.js"></script>
 <script src="sim-ui.js"></script>
 <script src="app.js"></script>
+<script src="desktop.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
    A simulated tower at towered fields (frequencies from OurAirports), ATIS built from the sim's own weather,
    CTAF self-announce at non-towered fields, other airplanes flying the pattern, and grading for takeoffs,
    landings and Class D entries made without the right clearance or contact. Phraseology follows AIM chapter 4
-   in a simplified form. The Class D here is generic (about 4 NM, up to 2,500 ft above the field); real airspace
+   in a simplified form. Class D, Class C and Class B checks use the real FAA airspace polygons, floors and ceilings; real airspace
    shapes differ, so check the sectional. */
 (function(){
 "use strict";
@@ -33,6 +33,8 @@ A.stop=function(){if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(
 A.state=()=>st;
 function nearestAp(sim){const W=window.FWORLD;let b=null,bd=1e12;W.airports.forEach(a=>{const d=Math.hypot(a.x-sim.pos[0],a.z-sim.pos[2]);if(d<bd){bd=d;b=a;}});return bd<30*NM?b:null;}
 A.towered=ap=>!!freqs(ap).twr;
+const W2=()=>window.FWORLD;
+function dTop(ap){const A=W2().feat&&W2().feat.airspace;const a=A&&A.find(a=>a.c==="D"&&"K"+a.id===ap.id);return a&&a.hiFt?a.hiFt.toLocaleString()+" ft MSL":null;}
 /* ---------- messages ---------- */
 function push(who,text,spoken){st.log.push({who,text,t:st.sim.t});if(st.log.length>40)st.log.shift();
   if(who!=="you"&&st.voice&&window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(spoken||text);u.rate=1.12;u.pitch=who==="atis"?0.9:1.0;speechSynthesis.speak(u);}catch(e){}
@@ -105,7 +107,8 @@ A.update=function(dt){if(!st)return;const s=st.sim;
   else if(A.towered(ap)&&st.opts.enforce){const onRw=s.gU&&s.gU.id&&s.gU.id.ap===ap;
     if(onRw&&s.wow&&s.out.ias>35&&!st.cleared.to&&!st.flagTo&&!st.landed){st.flagTo=true;st.Ls.note("Started the takeoff roll without a takeoff clearance. At a towered airport that's a runway incursion.",true);}
     const d=Math.hypot(ap.x-s.pos[0],ap.z-s.pos[2])/NM,agl=(s.pos[1]-ap.elev*FT)/FT;
-    if(!s.wow&&d<4.3&&agl<2500&&!st.contact.tower&&!st.flagD&&!st.departing){st.flagD=true;st.Ls.note("Entered the (simulated) Class D airspace before establishing two-way radio contact with the tower.",true);}
+    const altFt=s.pos[1]/FT,inD=W2().airspaceAt?W2().airspaceAt(s.pos[0],s.pos[2],altFt).some(a=>a.c==="D"&&"K"+a.id===ap.id):(d<4.3&&agl<2500);
+    if(!s.wow&&inD&&!st.contact.tower&&!st.flagD&&!st.departing){st.flagD=true;st.Ls.note("Entered "+nameOf(ap)+" Class D airspace (surface to "+(dTop(ap)||"its ceiling")+") before establishing two-way radio contact with the tower.",true);}
     if(s.wow&&!st.prevWow&&!st.cleared.land&&st.wasAirborne&&!st.flagLand&&s.gU&&s.gU.id&&s.gU.id.ap===ap){st.flagLand=true;st.Ls.note("Landed without a landing clearance.",true);}
     if(!s.wow&&s.out.agl>50){st.wasAirborne=true;if(st.cleared.to&&!st.closed){st.departing=true;const dd=Math.hypot(ap.x-s.pos[0],ap.z-s.pos[2]);if(dd>6*NM&&!st.handoff){st.handoff=true;push("tower",CS.short+", frequency change approved.");}if(dd>10*NM){st.lock=false;st.contact={};}}if(st.cleared.to&&st.closed&&!st.exp.report&&!st.cleared.land&&!st.patternMsg){st.patternMsg=true;st.exp.report={label:"Midfield "+st.rw.side+" downwind",say:"midfield "+st.rw.side+" downwind runway "+st.rw.id};}}
     if(s.wow&&st.wasAirborne&&!st.landed&&s.out.gs<30)st.landed=true;}

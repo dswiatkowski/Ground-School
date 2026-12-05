@@ -119,7 +119,7 @@ Sim.prototype.forces=function(){
   s.adot=s.adot==null?0:s.adot;const adotRaw=s.alphaPrev!=null&&s._dt?(alpha-s.alphaPrev)/s._dt:0;s.adot+=(clamp(adotRaw,-3,3)-s.adot)*0.2;s.alphaPrev=alpha;
   const p=s.w[0],qr=s.w[1],r=s.w[2];
   let CL=(CLw+interp1(J.CLDf,flapDeg))*kCLge+0.43*deRad+3.9*qr*ci+1.7*s.adot*ci;
-  const CD=0.027+(interp2(J.CDwbh,alpha,flapDeg)+interp1(J.CDDf,flapDeg))*kCDge+0.06*Math.abs(deRad)+0.17*Math.abs(beta)+(Math.abs(alpha)>0.35?1.2*Math.sin(Math.abs(alpha))-0.4:0);
+  const CD=0.027+(interp2(J.CDwbh,alpha,flapDeg)*(1-0.22*clamp((alpha-0.05)/0.07,0,1))+interp1(J.CDDf,flapDeg))*kCDge   /* calibration: JSBSim alpha drag eased up to 22% above 3 deg so glide (about 9:1 at 68 KIAS) and Vy climb match 172S book figures */+0.06*Math.abs(deRad)+0.17*Math.abs(beta)+(Math.abs(alpha)>0.35?1.2*Math.sin(Math.abs(alpha))-0.4:0);
   const CY=lerp(-0.3925,-0.3037,flapDeg/30)*beta+0.187*drRad+interp2(J.CYp,alpha,flapDeg)*p*bi+interp2(J.CYr,alpha,flapDeg)*r*bi;
   const stalled=s.hyst?clamp((alpha-0.17)/0.05,0,1):clamp((alpha-0.275)/0.02,0,1);   /* the wing is stalled above the critical angle; after a stall it needs a lower angle to re-attach */
   const crit=0.28-0.01*ctl.flap;

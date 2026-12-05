@@ -7,9 +7,18 @@ const D2R=Math.PI/180,TAU=Math.PI*2;
 let cv,g,W=0,H=0,dpr=1;
 P.mount=function(canvas){cv=canvas;g=cv.getContext("2d");};
 P.resize=function(w,h){dpr=Math.min(window.devicePixelRatio||1,2);W=w;H=h;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+"px";cv.style.height=h+"px";};
-function face(x,y,r){g.save();g.translate(x,y);g.fillStyle="#0c0f13";g.beginPath();g.arc(0,0,r*1.08,0,TAU);g.fill();
+let curR=0;
+/* instrument case: a square mounting plate with four screws, a machined bezel ring and a dark dial; done() adds the glass */
+function face(x,y,r){g.save();g.translate(x,y);curR=r;const q=r*1.2;
+  const pl=g.createLinearGradient(0,-q,0,q);pl.addColorStop(0,"#2c3036");pl.addColorStop(1,"#17191d");g.fillStyle=pl;g.beginPath();if(g.roundRect)g.roundRect(-q,-q,q*2,q*2,r*0.16);else g.rect(-q,-q,q*2,q*2);g.fill();
+  for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=sx*q*0.82,cy=sy*q*0.82,sr=r*0.06;const sg=g.createRadialGradient(cx-sr*0.3,cy-sr*0.3,0,cx,cy,sr);sg.addColorStop(0,"#9aa1a8");sg.addColorStop(1,"#3a3f45");g.fillStyle=sg;g.beginPath();g.arc(cx,cy,sr,0,TAU);g.fill();
+    g.strokeStyle="#1c1f23";g.lineWidth=Math.max(1,r*0.015);g.beginPath();g.moveTo(cx-sr*0.7,cy+sr*0.2);g.lineTo(cx+sr*0.7,cy-sr*0.2);g.stroke();}
+  const bz=g.createLinearGradient(-r,-r,r,r);bz.addColorStop(0,"#5b6168");bz.addColorStop(0.5,"#24282d");bz.addColorStop(1,"#4a5057");g.fillStyle=bz;g.beginPath();g.arc(0,0,r*1.1,0,TAU);g.fill();
+  g.fillStyle="#0a0c0f";g.beginPath();g.arc(0,0,r*1.03,0,TAU);g.fill();
   const gr=g.createRadialGradient(0,-r*.3,r*.1,0,0,r);gr.addColorStop(0,"#23272d");gr.addColorStop(1,"#121418");g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();}
-function done(){g.restore();}
+function done(){if(curR){const r=curR;const gl=g.createLinearGradient(-r*0.6,-r,r*0.4,r*0.2);gl.addColorStop(0,"rgba(255,255,255,0.10)");gl.addColorStop(0.45,"rgba(255,255,255,0.03)");gl.addColorStop(0.46,"rgba(255,255,255,0)");g.fillStyle=gl;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();
+    const ish=g.createRadialGradient(0,0,r*0.82,0,0,r);ish.addColorStop(0,"rgba(0,0,0,0)");ish.addColorStop(1,"rgba(0,0,0,0.45)");g.fillStyle=ish;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();curR=0;}
+  g.restore();}
 function ticks(r,a0,a1,n,len,w,col){g.strokeStyle=col||"#e8e8e8";g.lineWidth=w;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;g.beginPath();g.moveTo(Math.sin(a)*r,-Math.cos(a)*r);g.lineTo(Math.sin(a)*(r-len),-Math.cos(a)*(r-len));g.stroke();}}
 function arc(r,a0,a1,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(0,0,r,a0-Math.PI/2,a1-Math.PI/2);g.stroke();}
 function needle(a,len,w,col,tail){g.save();g.rotate(a);g.fillStyle=col||"#fff";g.beginPath();g.moveTo(-w,tail||len*0.15);g.lineTo(0,-len);g.lineTo(w,tail||len*0.15);g.closePath();g.fill();g.restore();}
@@ -24,7 +33,7 @@ function asi(x,y,r,s,ac){face(x,y,r);const ias=s.ias;
   for(let k=40;k<=200;k+=10){const a=asiAng(k);g.strokeStyle="#e8e8e8";g.lineWidth=k%20?1:2;g.beginPath();g.moveTo(Math.sin(a)*r*0.95,-Math.cos(a)*r*0.95);g.lineTo(Math.sin(a)*r*(k%20?0.86:0.8),-Math.cos(a)*r*(k%20?0.86:0.8));g.stroke();
     if(k%20===0&&k<=180)label(k,Math.sin(a)*r*0.64,-Math.cos(a)*r*0.64,r*0.17);}
   label("KNOTS",0,r*0.32,r*0.12,"#aaa");needle(asiAng(ias),r*0.88,r*0.06);hub(r);done();}
-function ai(x,y,r,s){g.save();g.translate(x,y);g.beginPath();g.arc(0,0,r,0,TAU);g.clip();
+function ai(x,y,r,s){face(x,y,r);g.restore();curR=0;g.save();g.translate(x,y);g.beginPath();g.arc(0,0,r,0,TAU);g.clip();
   g.rotate(-s.aiBank*D2R);const py=s.aiPitch*r*0.045;g.fillStyle="#2d7ad1";g.fillRect(-r*2,-r*3+py,r*4,r*3);g.fillStyle="#8a5a2b";g.fillRect(-r*2,py,r*4,r*3);
   g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.moveTo(-r*2,py);g.lineTo(r*2,py);g.stroke();
   g.lineWidth=1.3;for(let p=-20;p<=20;p+=5){if(!p)continue;const yy=py-p*r*0.045,w=p%10?r*0.12:r*0.26;g.beginPath();g.moveTo(-w,yy);g.lineTo(w,yy);g.stroke();if(p%10===0){label(Math.abs(p),w+r*0.12,yy,r*0.11);}}
@@ -33,7 +42,7 @@ function ai(x,y,r,s){g.save();g.translate(x,y);g.beginPath();g.arc(0,0,r,0,TAU);
   g.restore();g.save();g.translate(x,y);
   g.strokeStyle="#f5a21b";g.lineWidth=r*0.07;g.beginPath();g.moveTo(-r*0.55,0);g.lineTo(-r*0.18,0);g.lineTo(-r*0.08,r*0.1);g.moveTo(r*0.55,0);g.lineTo(r*0.18,0);g.lineTo(r*0.08,r*0.1);g.stroke();
   g.fillStyle="#f5a21b";g.beginPath();g.arc(0,0,r*0.04,0,TAU);g.fill();g.beginPath();g.moveTo(0,-r*0.9);g.lineTo(-r*0.06,-r*0.76);g.lineTo(r*0.06,-r*0.76);g.fill();
-  g.strokeStyle="#0c0f13";g.lineWidth=r*0.1;g.beginPath();g.arc(0,0,r*1.03,0,TAU);g.stroke();g.restore();}
+  g.strokeStyle="#0c0f13";g.lineWidth=r*0.06;g.beginPath();g.arc(0,0,r*1.0,0,TAU);g.stroke();curR=r;done();}
 function alt(x,y,r,s){face(x,y,r);ticks(r*0.95,0,TAU,50,r*0.07,1);ticks(r*0.95,0,TAU,10,r*0.15,2);
   for(let i=0;i<10;i++){const a=i/10*TAU;label(i,Math.sin(a)*r*0.68,-Math.cos(a)*r*0.68,r*0.2);}
   const a=s.alt;g.fillStyle="#000";g.fillRect(r*0.22,-r*0.11,r*0.58,r*0.22);label(s.baro.toFixed(2),r*0.51,0,r*0.13,"#ddd");

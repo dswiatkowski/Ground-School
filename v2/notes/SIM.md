@@ -61,3 +61,14 @@ Headless Chrome, software WebGL. A scripted test pilot flew each lesson at accel
 - Lesson procedures at towered airports (KAPA, KBJC, KASE) are simplified. No ATC.
 - Spin behavior is an approximation. Use the spin lesson for awareness, not technique.
 - Not a substitute for a CFI, the POH or the current Chart Supplement.
+
+
+## Update 2026-12-04: real airport data, real airspace, graphics
+
+Airport data. Runway ends for all 20 airports were checked against AirNav.com (FAA 5010 data): visual glide slope type, side and angle, traffic pattern direction, displaced thresholds and pattern altitude where published. Changes found: KAPA runway 10 has a 400 ft displaced threshold (was 0). Elevations matched within 15 ft except KLXV 16, KASE 33, KANK 06 and KGUC 35 (differences of 18 to 65 ft; the terrain-flattened runway is used). 45 PAPI or VASI units are drawn and light up red and white by your actual angle, using the published angle: Aspen 15 at 3.5 degrees, Steamboat 32 at 4.0, Gunnison 25 at 3.6, for example. The glidepath assist now uses the same published angle.
+
+Airspace. FAA Class B, C, D and E2 polygons with floors and ceilings are drawn on the chart map (B solid blue, C solid magenta, D dashed blue, E2 dashed magenta). The tower check uses the real Class D shape and ceiling. Entering the Denver Class B shows a warning and is graded as a violation, since this sim never issues a Class B clearance; Class C entry is noted. Lessons moved out of the Class B: the practice area is now about 21 NM southeast of KAPA, engine failure in cruise is at 7,500 ft under the shelf, carb ice uses the practice area, the KBJC arrival starts at 7,500 ft, and the Erie CTAF lesson now enters from the northeast so it no longer crosses the KBJC Class D.
+
+Graphics. Gradient sky dome with sun, instanced conifers in the 7,300 to 11,300 ft forest band on the nearest terrain, a contact shadow under the airplane, instrument cases with bezels, screws and glass, a frame-rate readout, and adaptive quality (pixel ratio, then trees, then terrain range) with a manual Quality button (Auto, High, Medium, Low).
+
+GPU test. The headless test machine renders on the CPU (SwiftShader) at 4 to 9 fps, so adaptive quality correctly dropped to Low there. A real GPU test needs the artifact opened in the account that owns it; the Chrome profile available was signed in to a different account and could not open it.

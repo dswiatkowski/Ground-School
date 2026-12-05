@@ -19,7 +19,8 @@ function downwind(ap,rw,side,extra){const e=W().rwEnd(ap,rw),s=side==="right"?1:
 function at(lat,lon,mslFt,hdg,extra){const [x,z]=W().llToXZ(lat,lon);return Object.assign({x,z,mslFt,hdg,kias:100,thr:0.65,trim:-0.04,magVar:W().magVarAt(x,z)},extra||{});}
 function nearAp(ap,dx,dz,aglFt,hdg,extra){const a=W().ap(ap);const x=a.x+dx*NM,z=a.z+dz*NM;return Object.assign({x,z,mslFt:a.elev+aglFt,hdg,kias:100,thr:0.65,trim:-0.04,magVar:W().magVarAt(x,z)},extra||{});}
 /* practice area: the open plains east of Centennial */
-const PRACTICE=(alt,hdg,extra)=>nearAp("KAPA",9,-2,alt-5885,hdg,Object.assign({thr:0.86},extra||{}));
+/* practice area: the plains about 20 NM southeast of Centennial, outside the Denver Class B (checked against FAA airspace data) */
+const PRACTICE=(alt,hdg,extra)=>nearAp("KAPA",15,15,alt-5885,hdg,Object.assign({thr:0.86},extra||{}));
 L.helpers={onRunway,onFinal,downwind,at,nearAp,PRACTICE};
 /* ---------- step builders ---------- */
 const hold=(say,secs,track,extra)=>Object.assign({say,secs,track},extra||{});
@@ -31,10 +32,10 @@ function G(id,title,blurb){L.groups.push({id,title,blurb});}
 function add(o){L.list.push(o);}
 
 /* =========================================================== */
-G("basics","The four fundamentals","Straight and level, climbs, descents and turns, over the plains east of Centennial.");
-add({id:"sl",group:"basics",title:"Straight and level, climbs and descents",where:"Practice area east of Centennial (KAPA), 8,500 ft",topics:["forces","axes","climbs"],
+G("basics","The four fundamentals","Straight and level, climbs, descents and turns, over the plains southeast of Centennial, outside the Denver Class B.");
+add({id:"sl",group:"basics",title:"Straight and level, climbs and descents",where:"Practice area southeast of Centennial, 8,500 ft, clear of Denver Class B",topics:["forces","axes","climbs"],
   setup:()=>PRACTICE(8500,90,{kias:98,thr:0.86,trim:-0.03}),
-  brief:"<p>Level flight is a balance: lift equals weight, thrust equals drag. Pitch sets airspeed and power sets whether you climb or descend. In the real airplane you look outside first and the panel second. Put the top of the cowling on the horizon and hold it there.</p><p>Plains here sit around 5,500 to 6,000 ft, so 8,500 ft MSL is roughly 2,500 to 3,000 ft above the ground.</p>",
+  brief:"<p>Level flight is a balance: lift equals weight, thrust equals drag. Pitch sets airspeed and power sets whether you climb or descend. In the real airplane you look outside first and the panel second. Put the top of the cowling on the horizon and hold it there.</p><p>The plains out here sit around 6,300 to 6,800 ft, so 8,500 ft MSL is roughly 2,000 ft above the ground. You're southeast of the Denver Class B; closer in, its floor is 8,000 ft or lower, and you'd need a clearance to climb into it.</p>",
   steps:[
     hold("Hold 8,500 ft and heading 090 for 30 seconds. Small corrections, then trim.",30,{alt:[8500,100],hdg:[90,10]}),
     until("Climb at Vy, 74 knots: full power, pitch up about 8 to 10 degrees, right rudder to center the ball. Climb to 9,000 ft.",s=>s.inst.alt>=8950,{max:120,track:{ias:[74,10,5],hdg:[90,10]},grade:true,set:s=>{}}),
@@ -42,7 +43,7 @@ add({id:"sl",group:"basics",title:"Straight and level, climbs and descents",wher
     hold("Hold 9,000 ft and heading 090.",25,{alt:[9000,100],hdg:[90,10]}),
     until("Descend at 500 ft per minute to 8,500 ft: reduce power to about 1,800 RPM and keep 90 to 100 knots.",s=>s.inst.alt<=8560,{max:120,track:{vsi:[-500,250],hdg:[90,10]},grade:true}),
     hold("Level off and hold 8,500 ft.",20,{alt:[8500,100],hdg:[90,10]})]});
-add({id:"trim",group:"basics",title:"Trim and stability",where:"Practice area east of Centennial, 8,500 ft",topics:["stability","axes"],
+add({id:"trim",group:"basics",title:"Trim and stability",where:"Practice area southeast of Centennial, 8,500 ft",topics:["stability","axes"],
   setup:()=>PRACTICE(8500,180,{kias:100,thr:0.86,trim:-0.35}),
   brief:"<p>The airplane starts badly out of trim, so you'll be holding pressure on the yoke. Trim relieves that pressure so the airplane holds the attitude on its own. A stable airplane returns toward its trimmed speed when disturbed. You'll see that as a slow pitch oscillation called the phugoid.</p><p>Keys: <kbd>]</kbd> trim nose up, <kbd>[</kbd> trim nose down. On a controller, the bumpers.</p>",
   steps:[
@@ -50,7 +51,7 @@ add({id:"trim",group:"basics",title:"Trim and stability",where:"Practice area ea
     act((s,c)=>{s.ctl.trim=Math.max(-1,s.ctl.trim+0.25);}),
     hold("Someone bumped the trim nose up. Watch, hands off, for 30 seconds: the nose rises, speed bleeds off, then the nose drops and speed returns. That's stability at work.",30,null),
     until("Now re-trim for level flight at 8,500 ft.",(s,c)=>{c.t=(Math.abs(s.ctl.elev)<0.06&&Math.abs(s.inst.alt-8500)<150)?(c.t||0)+c.dt:0;return c.t>10;},{max:120})]});
-add({id:"turns",group:"basics",title:"Turns and coordination",where:"Practice area east of Centennial, 8,500 ft",topics:["turns","leftturn","turncoord"],
+add({id:"turns",group:"basics",title:"Turns and coordination",where:"Practice area southeast of Centennial, 8,500 ft",topics:["turns","leftturn","turncoord"],
   setup:()=>PRACTICE(8500,360,{kias:98,thr:0.86,trim:-0.03}),
   brief:"<p>Bank tilts the lift, and the horizontal part of it turns the airplane. Rolling into a turn, the down going aileron on the rising wing makes more drag and swings the nose the wrong way. That's adverse yaw, and you correct it with rudder in the direction of the turn. Keep the ball centered: <i>step on the ball</i>.</p><p>Rudder: <kbd>Z</kbd> left, <kbd>X</kbd> right, or the triggers on a controller.</p>",
   steps:[
@@ -59,18 +60,18 @@ add({id:"turns",group:"basics",title:"Turns and coordination",where:"Practice ar
     until("Now a 30 degree bank to the right, back around to 360.",s=>hd(s.out.hdg,360)<12,{max:60,track:{alt:[8500,100],bank:[30,8],ball:[0,0.06]},grade:true}),
     hold("Roll out on 360.",10,{hdg:[360,10],alt:[8500,100]}),
     until("Standard rate turn left, 15 degrees of bank: the turn coordinator's wing on the L mark, about 3 degrees per second, to 180.",s=>hd(s.out.hdg,180)<10,{max:90,track:{alt:[8500,100],bank:[-15,5]},grade:true})]});
-add({id:"steep",group:"basics",title:"Steep turns",where:"Practice area east of Centennial, 7,500 ft",topics:["loadfactor","va","turns"],acs:"ACS: 45° bank ±5°, altitude ±100 ft, airspeed ±10 kt, roll out within ±10° of entry heading.",
-  setup:()=>PRACTICE(7500,360,{kias:90,thr:0.82,trim:0}),
-  brief:"<p>At 45 degrees of bank the wing has to carry about 1.4 g, so stall speed rises about 19 percent. Add about 100 RPM as you roll in, and add back pressure to hold altitude. Lead the rollout by about half your bank angle: start rolling out about 20 degrees before your entry heading.</p><p>Enter at 90 knots, below maneuvering speed. Up here even full power barely holds speed at 45 degrees of bank, so lean for best power before you start (<kbd>N</kbd> until the RPM peaks), add full power as you roll in, and expect to work for it. The ACS asks for at least 1,500 ft above the ground; the plains here are about 5,700 ft. Va here is about 105 knots at gross weight and lower when you're lighter.</p>",
+add({id:"steep",group:"basics",title:"Steep turns",where:"Practice area southeast of Centennial, 8,500 ft",topics:["loadfactor","va","turns"],acs:"ACS: 45° bank ±5°, altitude ±100 ft, airspeed ±10 kt, roll out within ±10° of entry heading.",
+  setup:()=>PRACTICE(8500,360,{kias:90,thr:0.82,trim:0}),
+  brief:"<p>At 45 degrees of bank the wing has to carry about 1.4 g, so stall speed rises about 19 percent. Add about 100 RPM as you roll in, and add back pressure to hold altitude. Lead the rollout by about half your bank angle: start rolling out about 20 degrees before your entry heading.</p><p>Enter at 90 knots, below maneuvering speed. Up here even full power barely holds speed at 45 degrees of bank, so lean for best power before you start (<kbd>N</kbd> until the RPM peaks), add full power as you roll in, and expect to work for it. The ACS asks for at least 1,500 ft above the ground; the plains here are about 6,500 ft, so 8,500 ft gives you about 2,000 ft.  Va here is about 105 knots at gross weight and lower when you're lighter.</p>",
   steps:[
-    until("Steep turn left: roll to 45 degrees, add power and back pressure, a full 360 back to 360.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,360)<10;},{max:150,track:{alt:[7500,100],bank:[-45,5],ias:[90,10,10]},grade:true,enter:(s,c)=>{c.turned=0;}}),
-    hold("Roll out on 360, wings level.",6,{hdg:[360,10],alt:[7500,100]},{grade:true}),
-    until("Steep turn right, 45 degrees, full 360.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,360)<10;},{max:150,track:{alt:[7500,100],bank:[45,5],ias:[90,10,10]},grade:true,enter:(s,c)=>{c.turned=0;}}),
-    hold("Roll out on 360.",6,{hdg:[360,10],alt:[7500,100]},{grade:true})]});
+    until("Steep turn left: roll to 45 degrees, add power and back pressure, a full 360 back to 360.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,360)<10;},{max:150,track:{alt:[8500,100],bank:[-45,5],ias:[90,10,10]},grade:true,enter:(s,c)=>{c.turned=0;}}),
+    hold("Roll out on 360, wings level.",6,{hdg:[360,10],alt:[8500,100]},{grade:true}),
+    until("Steep turn right, 45 degrees, full 360.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,360)<10;},{max:150,track:{alt:[8500,100],bank:[45,5],ias:[90,10,10]},grade:true,enter:(s,c)=>{c.turned=0;}}),
+    hold("Roll out on 360.",6,{hdg:[360,10],alt:[8500,100]},{grade:true})]});
 
 /* =========================================================== */
 G("slow","Slow flight and stalls","Learn what the wing feels like near the critical angle of attack, and how to give it back flying speed.");
-add({id:"slowfl",group:"slow",title:"Slow flight",where:"Practice area east of Centennial, 8,500 ft",topics:["slowflight","flaps","stall"],acs:"ACS: altitude ±100 ft, heading ±10°, airspeed +10/−0 kt, specified bank ±10°.",
+add({id:"slowfl",group:"slow",title:"Slow flight",where:"Practice area southeast of Centennial, 8,500 ft",topics:["slowflight","flaps","stall"],acs:"ACS: altitude ±100 ft, heading ±10°, airspeed +10/−0 kt, specified bank ±10°.",
   setup:()=>PRACTICE(8500,90,{kias:90,thr:0.55,trim:0}),
   brief:"<p>Slow flight is flying at an airspeed where any more angle of attack or load factor would cause a stall warning. Behind the power curve, pitch controls airspeed and power controls altitude. The controls go soft and you need lots of right rudder.</p><p>Target 55 knots with full flaps. That's just above where the horn sounds in this airplane. Use <kbd>F</kbd> for flaps down, one notch per press, and stay under 85 knots (Vfe) before you go past 10 degrees.</p>",
   steps:[
@@ -78,7 +79,7 @@ add({id:"slowfl",group:"slow",title:"Slow flight",where:"Practice area east of C
     hold("Stabilize at 55 knots with full flaps: add power to hold altitude. Hold heading 090.",30,{alt:[8500,100],hdg:[90,10],ias:[55,10,0]},{grade:true}),
     until("Gentle turn left to 360, 15 degrees of bank, still 55 knots.",s=>hd(s.out.hdg,360)<10,{max:90,track:{alt:[8500,100],ias:[55,10,0],bank:[-15,10]},grade:true}),
     until("Recover: full power, retract flaps to 20 right away, then in stages as you accelerate past 60 knots. Hold altitude.",s=>s.out.flapSet===0&&s.inst.ias>75,{max:150,track:{alt:[8500,150]}})],noStall:true});
-add({id:"pwroff",group:"slow",title:"Power-off stall (approach to landing)",where:"Practice area east of Centennial, 8,500 ft",topics:["stall","flaps"],acs:"ACS: heading ±10° in straight flight; recover promptly after a full stall.",
+add({id:"pwroff",group:"slow",title:"Power-off stall (approach to landing)",where:"Practice area southeast of Centennial, 8,500 ft",topics:["stall","flaps"],acs:"ACS: heading ±10° in straight flight; recover promptly after a full stall.",
   setup:()=>PRACTICE(8500,90,{kias:70,thr:0.3,flapIdx:2,trim:0.2}),
   brief:"<p>This is the stall you'd hit by getting slow on final. Set up in the landing configuration, go to idle, and raise the nose to hold altitude until the wing quits. Expect the horn, buffet, soft controls, then a nose drop.</p><p>Recover: <b>reduce the angle of attack first</b> (forward pressure), level the wings, then add full power and climb. Don't pull again until you're flying, or you'll get a secondary stall.</p>",
   steps:[
@@ -88,14 +89,14 @@ add({id:"pwroff",group:"slow",title:"Power-off stall (approach to landing)",wher
     act((s,c,Ls)=>{Ls.note("Altitude lost in the recovery: "+Math.max(0,Math.round(Ls.stallAlt-Ls.minAlt))+" ft.");})],
   watch:(s,Ls)=>{if(s.out.stalled>0.3&&Ls.stallAlt==null)Ls.stallAlt=s.inst.alt;if(Ls.stallAlt!=null)Ls.minAlt=Math.min(Ls.minAlt==null?1e9:Ls.minAlt,s.inst.alt);
     if(Ls.stepIdx>=2&&s.out.stalled<0.05)Ls.clean=1;if(Ls.clean&&s.out.stalled>0.3&&!Ls.sec){Ls.sec=1;Ls.note("Secondary stall: you pulled before the wing had flying speed again.",true);}}});
-add({id:"pwron",group:"slow",title:"Power-on stall (departure)",where:"Practice area east of Centennial, 8,500 ft",topics:["stall","leftturn"],acs:"ACS: heading ±10° in straight flight; recover promptly after a full stall.",
+add({id:"pwron",group:"slow",title:"Power-on stall (departure)",where:"Practice area southeast of Centennial, 8,500 ft",topics:["stall","leftturn"],acs:"ACS: heading ±10° in straight flight; recover promptly after a full stall.",
   setup:()=>PRACTICE(8500,90,{kias:62,thr:0.75,trim:0.25}),
   brief:"<p>This is the stall you'd hit on takeoff or a go-around: high power, nose high. At high power and low airspeed the left turning tendencies are strongest, so you need lots of right rudder. If you let the ball slip, one wing stalls first and drops. That's how spins start.</p>",
   steps:[
     until("Full power, raise the nose to about 15 to 20 degrees and hold it. Right rudder, ball centered.",s=>s.out.stalled>0.3,{max:60,track:{hdg:[90,10],ball:[0,0.08]},grade:true,enter:(s)=>{}}),
     until("STALL. Lower the nose, wings level with coordinated aileron and rudder, keep full power.",(s,c)=>s.out.stalled<0.05&&s.aero.alpha<0.16&&Math.abs(s.out.bank)<20,{max:6,grade:true,score:c=>c.done&&c.time<3?1:c.done?0.6:0}),
     until("Return to a Vy climb, 74 knots.",s=>s.out.vs>250&&Math.abs(s.inst.ias-74)<8,{max:45})]});
-add({id:"spin",group:"slow",title:"Spin awareness: a cross-controlled stall",where:"Practice area east of Centennial, 10,500 ft",topics:["spin","stall","leftturn"],
+add({id:"spin",group:"slow",title:"Spin awareness: a cross-controlled stall",where:"Practice area southeast of Centennial, 10,500 ft",topics:["spin","stall","leftturn"],
   setup:()=>PRACTICE(10500,90,{kias:65,thr:0,trim:0.2}),
   brief:"<p>A spin needs two things: a stalled wing and yaw. The classic accident is the skidding base to final turn. The pilot overshoots, adds rudder to tighten the turn, holds the bank back with opposite aileron, pulls, and one wing stalls.</p><p>Spin recovery (PARE): <b>P</b>ower idle, <b>A</b>ilerons neutral, <b>R</b>udder full opposite the rotation, <b>E</b>levator briskly forward. Once rotation stops, level the wings and pull out gently. This is a demonstration. Your flight school's airplane may not be approved for spins.</p>",
   steps:[
@@ -179,11 +180,11 @@ add({id:"wave",group:"mtn",title:"Downdrafts: crossing the Divide in a west wind
 
 /* =========================================================== */
 G("emer","Emergencies","Engine failures and carburetor ice near home.");
-add({id:"engcruise",landAnywhere:true,group:"emer",title:"Engine failure in cruise",where:"Southeast of Centennial, 8,500 ft",topics:["engfailcruise","glideperf","precaution"],acs:"ACS: best glide speed ±10 kt.",
-  setup:()=>nearAp("KAPA",5,4,8500-5885,360,{kias:98,thr:0.86,failAt:12}),
-  brief:"<p>A few seconds in, the engine will quit. The sequence: <b>Airspeed</b> (best glide, 68 knots), <b>Best place</b> (Centennial is a few miles north-northwest, or a field), <b>Checklist</b> (fuel selector, mixture rich, carb heat on, try a restart). Glide ratio is about 9 to 1: from 2,600 ft above the ground that's roughly 4 NM in still air.</p>",
+add({id:"engcruise",landAnywhere:true,group:"emer",title:"Engine failure in cruise",where:"Southeast of Centennial, 7,500 ft, under the Class B shelf",topics:["engfailcruise","glideperf","precaution"],acs:"ACS: best glide speed ±10 kt.",
+  setup:()=>nearAp("KAPA",5,4,7500-5885,360,{kias:98,thr:0.86,failAt:12}),
+  brief:"<p>A few seconds in, the engine will quit. The sequence: <b>Airspeed</b> (best glide, 68 knots), <b>Best place</b> (Centennial is a few miles north-northwest, or a field), <b>Checklist</b> (fuel selector, mixture rich, carb heat on, try a restart). Glide ratio is about 9 to 1: from about 1,600 ft above the ground that's roughly 2.5 NM in still air, so decide fast.</p>",
   steps:[
-    until("Cruise, heading 360.",s=>!s.eng.running,{max:20,optional:true}),
+    until("Cruise, heading 360, under the Class B shelf.",s=>!s.eng.running,{max:20,optional:true}),
     until("ENGINE FAILURE. Pitch for 68 knots now.",s=>Math.abs(s.inst.ias-68)<8,{max:10,grade:true,score:c=>c.done&&c.time<6?1:c.done?0.6:0}),
     until("Turn toward Centennial and hold best glide. Carb heat on (H).",s=>s.out.agl<400,{max:400,track:{ias:[68,10,10]},grade:true}),
     until("Land on a runway if you can make one, otherwise a field into the wind.",s=>s.wow&&s.out.gs<3,{max:120,landing:true})]});
@@ -195,8 +196,8 @@ add({id:"engto",landAnywhere:true,group:"emer",title:"Engine failure after takeo
     act(s=>{s.eng.running=false;s.eng.why="engine failure";}),
     until("ENGINE FAILURE. Nose down immediately, 68 knots.",s=>s.inst.ias>58&&s.out.pitch<4,{max:6,grade:true,score:c=>c.done&&c.time<3?1:c.done?0.5:0}),
     until("Land ahead. Small heading changes only, keep the bank under 30 degrees.",s=>s.wow&&s.out.gs<3,{max:120,track:{bankAbs:[0,30],ias:[68,10,10]},grade:true,landing:true})]});
-add({id:"carbice",group:"emer",title:"Carburetor ice",where:"North of Centennial, 8,500 ft, humid and cool",topics:["carbice","enginetrouble"],
-  setup:()=>nearAp("KAPA",-2,-7,8500-5885,360,{kias:100,thr:0.62,carbIce:0.0035,tempC:5}),
+add({id:"carbice",group:"emer",title:"Carburetor ice",where:"Practice area southeast of Centennial, 8,500 ft, humid and cool",topics:["carbice","enginetrouble"],
+  setup:()=>PRACTICE(8500,360,{kias:100,thr:0.62,carbIce:0.0035,tempC:5}),
   brief:"<p>Carb ice can form with outside air from about 20°F to 70°F in humid air, even on clear days, and most easily at low power. The first sign in a fixed pitch propeller airplane is a slow, unexplained drop in RPM. Carb heat (<kbd>H</kbd>) melts it. When you pull carb heat with ice present, the RPM drops further at first, maybe with roughness, as the water goes through the engine, then rises as the ice clears.</p>",
   steps:[
     hold("Cruise at 8,500 ft heading 360. Keep an eye on the tachometer.",400,{alt:[8500,150]},{stopIf:(s,c,Ls)=>(s.ctl.carbHeat&&s.eng.ice>0.06)||!s.eng.running,grade:false,tick:(s,c,Ls)=>{if(s.ctl.carbHeat&&s.eng.ice<0.03&&!Ls.early){Ls.early=1;Ls.note("You pulled carb heat before any symptom. Good habit at low power, but here the job is to spot the RPM drop, so turn it back off and watch the tach.");}}}),
@@ -206,7 +207,7 @@ add({id:"carbice",group:"emer",title:"Carburetor ice",where:"North of Centennial
 
 /* =========================================================== */
 G("inst","Instruments and navigation","Failures you have to recognize, VOR navigation, and the 180 degree turn out of cloud.");
-add({id:"pitot",group:"inst",title:"Pitot blockage in the climb",where:"East of Centennial, climbing through 8,000 ft",topics:["pitotblock","pitot"],
+add({id:"pitot",group:"inst",title:"Pitot blockage in the climb",where:"Southeast of Centennial, climbing through 8,000 ft",topics:["pitotblock","pitot"],
   setup:()=>PRACTICE(8000,90,{kias:76,thr:1,trim:0.1}),
   brief:"<p>Climb as normal. Something will go wrong with one instrument. Work out what failed from how the instruments disagree, then answer the question.</p>",
   steps:[
@@ -215,7 +216,7 @@ add({id:"pitot",group:"inst",title:"Pitot blockage in the climb",where:"East of 
     hold("Keep climbing at the same pitch attitude and power. Watch the airspeed indicator.",40,null),
     {quiz:{q:"The airspeed reading has been climbing steadily even though your pitch and power haven't changed. What failed?",a:["The pitot tube and its drain hole are both blocked, so the airspeed indicator now acts like an altimeter","The static port is blocked","The vacuum pump failed"],why:"With the ram air inlet and drain both blocked, the pressure trapped in the pitot line stays fixed while outside static pressure drops as you climb. The difference grows, so the airspeed reads higher and higher."}},
     hold("Fly by pitch and power: 8 to 10 degrees nose up and full power gives a Vy climb. Level at 9,500 and set cruise power.",60,{altMax:[9700]})]});
-add({id:"vacuum",group:"inst",title:"Vacuum failure: partial panel",where:"East of Centennial, 8,500 ft",topics:["vacuumsys","attindicator","headingind"],acs:"ACS (basic attitude instrument flying): altitude ±200 ft, heading ±20°, airspeed ±10 kt.",
+add({id:"vacuum",group:"inst",title:"Vacuum failure: partial panel",where:"Southeast of Centennial, 8,500 ft",topics:["vacuumsys","attindicator","headingind"],acs:"ACS (basic attitude instrument flying): altitude ±200 ft, heading ±20°, airspeed ±10 kt.",
   setup:()=>PRACTICE(8500,90,{kias:98,thr:0.86,trim:-0.03}),
   brief:"<p>The attitude indicator and heading indicator run on the vacuum pump. The turn coordinator is electric. If the vacuum fails, the two gyros slowly spin down and drift with no flag. Pilots who keep believing them lose control. Cross-check: if the attitude indicator shows a bank but the turn coordinator is level and the heading isn't changing, the attitude indicator is wrong.</p>",
   steps:[
@@ -254,19 +255,19 @@ add({id:"twrpattern",group:"radio",title:"Towered departure and closed traffic, 
     until("Cleared to land. Follow any traffic you were given, then base and final, flaps 30, 65 knots.",s=>s.wow&&s.lastTouch,{max:420}),
     until("Slow down and stop on the runway.",s=>s.out.gs<3,{max:80,landing:true}),
     until("Tell the tower you're clear of the runway.",()=>ATC()&&ATC().clear,{max:60,grade:true,score:c=>c.done?1:0})]});
-add({id:"bjcarrive",group:"radio",title:"Arrival at Rocky Mountain Metro with the tower",where:"12 NM southeast of KBJC, 8,000 ft, tower 118.6",topics:["towered","atcservices","radio"],atc:{enforce:true,traffic:1,required:true,ap:"KBJC"},
-  setup:()=>{const a=W().ap("KBJC");const mv=W().magVarAt(a.x,a.z);const x=a.x+8*NM,z=a.z+9*NM;return {x,z,mslFt:8000,hdg:(315-mv+360)%360,kias:98,thr:0.85,trim:-0.03,windFrom:300+mv,windKt:9,tempC:6,magVar:mv,_rw:["KBJC","30R"]};},
-  brief:"<p>You're southeast of Rocky Mountain Metro heading in to land. Class D airspace requires two-way radio contact before you enter it: the tower must answer with your callsign. Here the simulated Class D extends about 4 NM from the field and up to 2,500 ft above it. The real airspace around Denver is more complex, so check the sectional.</p><p>Get the ATIS, then call the tower well before 4 NM out with your position, altitude and the ATIS letter. Enter the pattern as instructed, report midfield, land with a clearance, then report clear of the runway.</p>",
+add({id:"bjcarrive",group:"radio",title:"Arrival at Rocky Mountain Metro with the tower",where:"12 NM southeast of KBJC, 7,500 ft under the Class B shelf, tower 118.6",topics:["towered","atcservices","radio"],atc:{enforce:true,traffic:1,required:true,ap:"KBJC"},
+  setup:()=>{const a=W().ap("KBJC");const mv=W().magVarAt(a.x,a.z);const x=a.x+8*NM,z=a.z+9*NM;return {x,z,mslFt:7500,hdg:(315-mv+360)%360,kias:98,thr:0.85,trim:-0.03,windFrom:300+mv,windKt:9,tempC:6,magVar:mv,_rw:["KBJC","30R"]};},
+  brief:"<p>You're southeast of Rocky Mountain Metro heading in to land. Class D airspace requires two-way radio contact before you enter it: the tower must answer with your callsign. The Class D here is the real one from FAA data: surface to 8,000 ft MSL, drawn as a dashed blue line on the chart (press Map). Right above you the Denver Class B starts at 8,000 ft, so stay at 7,500 or below until you're on the ground.</p><p>Get the ATIS, then call the tower well before 4 NM out with your position, altitude and the ATIS letter. Enter the pattern as instructed, report midfield, land with a clearance, then report clear of the runway.</p>",
   steps:[
     until("Listen to the ATIS and note the letter.",()=>ATC()&&ATC().heardAtis,{max:120,grade:true,score:c=>c.done?1:0}),
-    until("Call the tower, inbound for landing, before you're 4 miles out.",()=>ATC()&&ATC().contact.tower,{max:240,grade:true,score:c=>c.done?1:0}),
+    until("Call the tower, inbound for landing, before you reach the dashed blue Class D boundary on the chart.",()=>ATC()&&ATC().contact.tower,{max:240,grade:true,score:c=>c.done?1:0}),
     until("Enter downwind as instructed and report midfield.",()=>ATC()&&ATC().cleared.land,{max:600}),
     until("Cleared to land. Base, final, flaps 30, 65 knots.",s=>s.wow&&s.lastTouch,{max:400}),
     until("Stop on the runway.",s=>s.out.gs<3,{max:80,landing:true}),
     until("Report clear of the runway.",()=>ATC()&&ATC().clear,{max:60})]});
-add({id:"ctaf",group:"radio",title:"Non-towered pattern at Erie: self-announce",where:"8 NM south of KEIK, 7,000 ft, CTAF from the airport data",topics:["nontowered","radio","pattern"],atc:{traffic:1,required:true,ap:"KEIK"},
-  setup:()=>{const a=W().ap("KEIK");const mv=W().magVarAt(a.x,a.z);const x=a.x-1*NM,z=a.z+8*NM;return {x,z,mslFt:7000,hdg:(355-mv+360)%360,kias:95,thr:0.8,trim:-0.03,windFrom:340+mv,windKt:6,tempC:6,magVar:mv,_rw:["KEIK","34"]};},
-  brief:"<p>No tower here. Everyone shares one frequency, the CTAF, and announces where they are and what they're doing, ending the call with the airport name. Check the AWOS for wind and altimeter. Announce 10 or so miles out, then downwind, base, final, and clear of the runway. Look for the other airplane in the pattern.</p><p>Erie's frequencies here come from the OurAirports data. Confirm the current CTAF in the Chart Supplement.</p>",
+add({id:"ctaf",group:"radio",title:"Non-towered pattern at Erie: self-announce",where:"6 NM northeast of KEIK, 6,800 ft, CTAF from the airport data",topics:["nontowered","radio","pattern"],atc:{traffic:1,required:true,ap:"KEIK"},
+  setup:()=>{const a=W().ap("KEIK");const mv=W().magVarAt(a.x,a.z);const x=a.x+5*NM,z=a.z-4*NM;return {x,z,mslFt:6800,hdg:(215-mv+360)%360,kias:95,thr:0.8,trim:-0.03,windFrom:340+mv,windKt:6,tempC:6,magVar:mv,_rw:["KEIK","34"]};},
+  brief:"<p>No tower here. Everyone shares one frequency, the CTAF, and announces where they are and what they're doing, ending the call with the airport name. Check the AWOS for wind and altimeter. Announce 10 or so miles out, then downwind, base, final, and clear of the runway. Runway 34 uses left traffic, so the downwind is east of the field: you're coming in from the northeast for a 45 degree entry. Coming from the south would take you through the Rocky Mountain Metro Class D, which needs a call to that tower first. Look for the other airplane in the pattern.</p><p>Erie's frequencies here come from the OurAirports data, and the runway details were checked against AirNav. Confirm the current CTAF in the Chart Supplement.</p>",
   steps:[
     until("Listen to the AWOS, then announce your position and intentions.",()=>ATC()&&ATC().announced.ctaf_in,{max:240,grade:true,score:c=>c.done?1:0}),
     until("Enter the downwind for runway 34 and announce it.",()=>ATC()&&ATC().announced.ctaf_downwind,{max:400,grade:true,score:c=>c.done?1:0}),
@@ -288,7 +289,7 @@ add({id:"xc",group:"xc",title:"Cross-country: Centennial to Leadville through th
   brief:"<p>A trip many Denver pilots make: southwest up the US 285 corridor, over Kenosha Pass into South Park, south over Trout Creek Pass into the Arkansas valley at Buena Vista, then north up the valley to Leadville. It avoids crossing the Mosquito Range, the highest terrain, by flying around it.</p><p>The navigation log is worked out from this flight's wind, with magnetic headings from the World Magnetic Model. Open <b>Nav log</b> any time. The data strip shows your next checkpoint with its bearing, distance and time. Cruise at 12,500 ft, the legal VFR altitude for westbound courses and the highest you can fly for more than 30 minutes without supplemental oxygen for the crew (14 CFR 91.211). Lean as you climb. Watch the fuel against the plan, and keep a 30 minute reserve.</p><p>Use <b>Time</b> to fly at 2x or 4x on the long legs.</p><p class=\"small\">Checkpoint towns come from public map data, and the two pass positions were checked against the terrain. This is practice for the decisions, not a substitute for a sectional and a mountain checkout.</p>",
   steps:[
     until("Get the ATIS, then call Centennial Tower ready for departure, southwest departure.",()=>window.FATC&&FATC.state()&&FATC.state().cleared.to,{max:240,grade:true,score:c=>c.done?1:0}),
-    until("Take off, turn toward Bailey (see NEXT on the data strip) and climb to 12,500 ft. Lean as you climb.",(s,c,Ls)=>s.inst.alt>12300||wpIs(Ls,"Bailey"),{max:1500}),
+    until("Take off and turn toward Bailey. Stay below the Denver Class B shelf shown on the chart (blue lines, floor in hundreds of feet) until you're clear of it, then climb to 12,500 ft. Lean as you climb.",(s,c,Ls)=>s.inst.alt>12300||wpIs(Ls,"Bailey"),{max:1500}),
     until("Bailey, then Grant, then Kenosha Pass. Hold 12,500 ft. Follow US 285 past Grant.",(s,c,Ls)=>wpIs(Ls,"Kenosha Pass"),{max:2400,track:{alt:[12500,200]},grade:true}),
     until("Across South Park to Fairplay, then Trout Creek Pass.",(s,c,Ls)=>wpIs(Ls,"Trout Creek Pass"),{max:2400,track:{alt:[12500,200]},grade:true}),
     until("Down to Buena Vista. Check the fuel against the log. Then turn north up the valley to Leadville.",(s,c,Ls)=>wpIs(Ls,"KAEJ"),{max:1500}),

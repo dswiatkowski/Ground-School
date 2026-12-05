@@ -13,7 +13,7 @@ W.load=async function(base,onProgress){
   const px=g.getImageData(0,0,img.width,img.height).data,N=img.width*img.height,E=new Float32Array(N);
   for(let i=0,j=0;i<N;i++,j+=4)E[i]=(px[j]*256+px[j+1])*meta.terrain.scale;
   W.E=E;W.EW=img.width;W.meta=meta;W.T=meta.terrain;W.airports=meta.airports;W.vors=meta.vors.map(v=>Object.assign(v,{var:parseFloat(v.var)||0,elevM:(parseFloat(v.elev)||0)*FT,mhz:(v.khz/1000).toFixed(2)}));
-  W.prepRunways();return W;};
+  W.prepRunways();if(window.FAIRPORT)await FAIRPORT.load(base+"terrain/airports/");return W;};
 function eAt(u,v){const w=W.EW;return W.E[v*w+u];}
 function baseH(x,z){const b=W.T.base,u=(x-b.x0)/b.step,v=(z-b.z0)/b.step;const u0=Math.max(0,Math.min(b.w-2,Math.floor(u))),v0=Math.max(0,Math.min(b.h-2,Math.floor(v))),fu=Math.min(1,Math.max(0,u-u0)),fv=Math.min(1,Math.max(0,v-v0));
   return eAt(u0,v0)*(1-fu)*(1-fv)+eAt(u0+1,v0)*fu*(1-fv)+eAt(u0,v0+1)*(1-fu)*fv+eAt(u0+1,v0+1)*fu*fv;}
@@ -106,16 +106,23 @@ W.build=function(host,opts){
   const CH=4000,chunks=new Map();let buildQueue=[];
   /* conifers: instanced trees in the forest band on the nearest terrain chunks, density thinned by quality */
   const treeGeo=(()=>{const c=new T.ConeGeometry(3.2,11,6);c.translate(0,7,0);return c;})(),treeMat=new T.MeshLambertMaterial({color:0x2a3d26}),aspenMat=new T.MeshLambertMaterial({color:season==="summer"?0x5c7a3a:0x8a8478});
-  function makeTrees(ci,cj){const RQ=W.R&&W.R.q;if(!RQ||!RQ.trees)return null;const r=rnd(ci*7919+cj*104729),N=Math.round(2600*RQ.trees),M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),P3=new T.Vector3(),pts=[];
-    for(let i=0;i<N;i++){const x=ci*CH+r()*CH,z=cj*CH+r()*CH,h=W.ground(x,z),ft=h.h/FT;if(h.rw||ft<7300||ft>11300)continue;const n=Math.sin(x*0.0021)*Math.cos(z*0.0017)+Math.sin(x*0.011+z*0.009)*0.5;if(n<-0.35&&r()<0.8)continue;
-      const sl=Math.hypot(rawH(x+30,z)-rawH(x-30,z),rawH(x,z+30)-rawH(x,z-30))/60;if(sl>0.85)continue;pts.push([x,h.h,z,0.7+r()*0.9]);}
-    if(!pts.length)return null;const im=new T.InstancedMesh(treeGeo,treeMat,pts.length);pts.forEach((p,i)=>{P3.set(p[0],p[1]-0.5,p[2]);S.set(p[3],p[3]*(0.9+0.3*((i*37)%10)/10),p[3]);M.compose(P3,Q,S);im.setMatrixAt(i,M);});
-    im.instanceMatrix.needsUpdate=true;scene.add(im);return im;}
+  /* round-crowned broadleaf trees for the plains and towns (below about 7,000 ft) */
+  const leafGeo=(()=>{const c=new T.SphereGeometry(3.4,7,5);c.scale(1,0.85,1);c.translate(0,6.2,0);return c;})(),leafMat=new T.MeshLambertMaterial({color:0x3f5a2c});
+  function makeTrees(ci,cj){const RQ=W.R&&W.R.q;if(!RQ||!RQ.trees)return null;const FA=window.FAIRPORT;const photo=FA&&(FA.boxAt(ci*CH+CH/2,cj*CH+CH/2)||FA.boxAt(ci*CH,cj*CH)||FA.boxAt(ci*CH+CH,cj*CH+CH)||FA.boxAt(ci*CH+CH,cj*CH)||FA.boxAt(ci*CH,cj*CH+CH));
+    const r=rnd(ci*7919+cj*104729),N=Math.round((photo?9000:2600)*RQ.trees),M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),P3=new T.Vector3(),con=[],leaf=[];
+    for(let i=0;i<N;i++){const x=ci*CH+r()*CH,z=cj*CH+r()*CH,h=W.ground(x,z),ft=h.h/FT;if(h.rw)continue;const pt=FA?FA.treeAt(x,z):undefined;
+      if(pt===false)continue;
+      if(pt===undefined){if(i>=2600*RQ.trees)continue;if(ft<7300||ft>11300)continue;const n=Math.sin(x*0.0021)*Math.cos(z*0.0017)+Math.sin(x*0.011+z*0.009)*0.5;if(n<-0.35&&r()<0.8)continue;
+        const sl=Math.hypot(rawH(x+30,z)-rawH(x-30,z),rawH(x,z+30)-rawH(x,z-30))/60;if(sl>0.85)continue;}
+      (ft<7000?leaf:con).push([x,h.h,z,0.7+r()*0.9]);}
+    if(!con.length&&!leaf.length)return null;const grp=new T.Group();
+    [[con,treeGeo,treeMat],[leaf,leafGeo,leafMat]].forEach(([pts,geo,mat])=>{if(!pts.length)return;const im=new T.InstancedMesh(geo,mat,pts.length);pts.forEach((p,i)=>{P3.set(p[0],p[1]-0.5,p[2]);S.set(p[3],p[3]*(0.9+0.3*((i*37)%10)/10),p[3]);M.compose(P3,Q,S);im.setMatrixAt(i,M);});im.instanceMatrix.needsUpdate=true;grp.add(im);});
+    scene.add(grp);grp.dispose=()=>grp.children.forEach(c=>c.dispose());return grp;}
   function makeChunk(ci,cj,seg){const geo=new T.PlaneGeometry(1,1,seg,seg);const pos=geo.attributes.position,col=new Float32Array(pos.count*3),c=[0,0,0];const d=CH/seg;
     for(let j=0;j<=seg;j++)for(let i=0;i<=seg;i++){const k=j*(seg+1)+i,x=ci*CH+i*d,z=cj*CH+j*d,h=W.ground(x,z).h;pos.setXYZ(k,x,h,z);
       const sl=Math.hypot(rawH(x+d,z)-rawH(x-d,z),rawH(x,z+d)-rawH(x,z-d))/(2*d);colorFor(h,sl,x,z,season,c);col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2];}
     const uv=geo.attributes.uv;for(let k=0;k<pos.count;k++)uv.setXY(k,pos.getX(k)/220,pos.getZ(k)/220);uv.needsUpdate=true;
-    geo.setAttribute("color",new T.BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingSphere();const m=new T.Mesh(geo,terrMat);scene.add(m);if(seg===64)m.userData.trees=makeTrees(ci,cj);return m;}
+    geo.setAttribute("color",new T.BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingSphere();const m=new T.Mesh(geo,terrMat);scene.add(m);if(seg===64)m.userData.trees=makeTrees(ci,cj);m.userData.ov=window.FAIRPORT?FAIRPORT.chunkOverlay(m,ci*CH,cj*CH,(ci+1)*CH,(cj+1)*CH):[];return m;}
   function updateChunks(cx,cz,alt){const R=(alt>4500?5:4)-(W.R&&W.R.q?W.R.q.radDrop:0),ci0=Math.floor(cx/CH),cj0=Math.floor(cz/CH);const want=new Set();
     for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const d=Math.max(Math.abs(di),Math.abs(dj));const seg=d<=1?64:d<=2?32:16;const key=(ci0+di)+","+(cj0+dj)+","+seg;want.add(key);
       if(!chunks.has(key)&&!buildQueue.includes(key))buildQueue.push(key);}
@@ -123,7 +130,7 @@ W.build=function(host,opts){
     let n=0;while(buildQueue.length&&n<2){const key=buildQueue.shift();const [i,j,s]=key.split(",").map(Number);chunks.set(key,makeChunk(i,j,s));n++;}
     /* drop a chunk only when a replacement covering the same cell exists, so no holes appear */
     for(const [key,m] of chunks){if(want.has(key))continue;const [i,j]=key.split(",");const rep=[...want].some(k=>k.startsWith(i+","+j+",")&&chunks.has(k));const far=Math.max(Math.abs(+i-ci0),Math.abs(+j-cj0))>R;
-      if(rep||far){scene.remove(m);m.geometry.dispose();if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();}chunks.delete(key);}}
+      if(rep||far){scene.remove(m);(m.userData.ov||[]).forEach(o=>scene.remove(o));m.geometry.dispose();if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();}chunks.delete(key);}}
     return buildQueue.length;}
   /* runways, with markings drawn per runway */
   W.rws.forEach(R=>{const L=R.len,Wd=R.hw*2;const tex=new T.CanvasTexture(canvas(128,1024,(g,w,h)=>{const pm=h/L,pw=w/Wd;g.fillStyle=R.paved?"#45474a":"#6f7a4d";g.fillRect(0,0,w,h);if(!R.paved)return;
@@ -191,6 +198,7 @@ W.build=function(host,opts){
   const trafficMeshes=[];const regs=["N738RT","N52189","N4419K"];function trafficMesh(){const o=FPLANE.build(T,{stripe:"#9c2b25",pin:"#1f3c6e",reg:regs[trafficMeshes.length%3]});o.cockpit.visible=false;scene.add(o.group);o.group.userData.p=o;return o.group;}
   const TRF={eng:{rpm:2300},surf:{ail:0,elev:0,rud:0},ctl:{flap:0}};
   const fog=scene.fog,eye=new T.Vector3(),look=new T.Vector3();
+  if(window.FAIRPORT){FAIRPORT.init(T,W,scene);FAIRPORT.onLoad=()=>{if(typeof retree==='function')retree();};}
   const R={renderer,scene,cam,view:"cockpit",lookYaw:0,lookPitch:0,chaseYaw:0,chaseDist:16,labels:true,pending:0};W.R=R;
   /* adaptive quality: pixel ratio first, then trees, then terrain radius; the frame rate is measured every two seconds */
   const maxPR=Math.min(window.devicePixelRatio||1,1.75);R.q={pr:maxPR,trees:1,radDrop:0,auto:true};R.stats={fps:0,ms:0,n:0,t:0,good:0};
@@ -220,12 +228,12 @@ W.build=function(host,opts){
     pts(town,0xffd9a0,2.5);
     R.beacons=W.airports.map(a=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([a.x+300,a.elev*FT+20,a.z+300]),3));const m=new T.PointsMaterial({color:0xffffff,size:9,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false,fog:false});const p=new T.Points(g,m);nightGroup.add(p);return p;});}
 
-  R.setTime=function(tod){R.tod=tod||"day";const night=tod==="night",dusk=tod==="dusk";nightGroup.visible=night||dusk;
+  R.setTime=function(tod){R.tod=tod||"day";const night=tod==="night",dusk=tod==="dusk";nightGroup.visible=night||dusk;if(window.FAIRPORT){FAIRPORT.setDim(night?0.35:dusk?0.75:1);FAIRPORT.setNight(night||dusk);}
     sun.intensity=night?0.05:dusk?0.45:0.95;hemi.intensity=night?0.12:dusk?0.45:0.75;sun.color.setHex(dusk?0xffb27a:0xfff1d8);
     scene.background.setHex(night?0x0a1020:dusk?0x6f7fa8:0x8fb8e2);fog.color.setHex(night?0x0a1020:dusk?0x9a8fa0:0xb4cde6);
     terrMat.color.setScalar(night?0.35:1);farMat.color.setScalar(night?0.35:1);R.baseBg=scene.background.getHex();R.skyColors();};
   R.skyColors=function(){const night=R.tod==="night",dusk=R.tod==="dusk",ovc=R.ovc;skyU.hor.value.copy(fog.color);skyU.top.value.setHex(night?0x02050d:dusk?0x34497e:ovc?0x8d98a6:0x2f6cc0);skyU.sunAmt.value=night||ovc?0:dusk?0.7:1;skyU.sunCol.value.setHex(dusk?0xffa060:0xfff1d8);
-    if(dusk){skyU.sunDir.value.set(0.9,0.06,0.42).normalize();}else skyU.sunDir.value.copy(sun.position).normalize();treeMat.color.setHex(night?0x0e140d:0x2a3d26);};
+    if(dusk){skyU.sunDir.value.set(0.9,0.06,0.42).normalize();}else skyU.sunDir.value.copy(sun.position).normalize();treeMat.color.setHex(night?0x0e140d:0x2a3d26);leafMat.color.setHex(night?0x111a0d:0x3f5a2c);};
   R.prime=function(x,z,alt){for(let k=0;k<60;k++){if(!updateChunks(x,z,alt))break;}};
   R.frame=function(sim,dt){const p=sim.pos;{const now=performance.now();adapt(Math.min(1,(now-lastReal)/1000));lastReal=now;}
     {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;shadow.visible=hh<120&&R.view!=="cockpit";if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
@@ -238,7 +246,7 @@ W.build=function(host,opts){
       const a=hdg+Math.PI+R.chaseYaw+R.lookYaw,d=R.chaseDist;cam.position.set(plane.position.x+Math.sin(a)*d,plane.position.y+3.5+R.lookPitch*-20,plane.position.z-Math.cos(a)*d);
       const gh=W.ground(cam.position.x,cam.position.z).h+1.5;if(cam.position.y<gh)cam.position.y=gh;cam.up.set(0,1,0);look.copy(plane.position);cam.lookAt(look);cam.fov=55;}
     cam.updateProjectionMatrix();
-    R.pending=updateChunks(p[0],p[2],p[1]-sim.fieldElev);
+    R.pending=updateChunks(p[0],p[2],p[1]-sim.fieldElev);if(window.FAIRPORT)FAIRPORT.update(p[0],p[2]);
     if(Math.hypot(p[0]-cloudC[0],p[2]-cloudC[1])>18000&&cloudCfg)buildClouds(p[0],p[2]);
     /* inside a cloud layer the world disappears */
     if(R.imcBase!=null&&R.baseFog){const inCloud=cam.position.y>R.imcBase&&(R.imcTop==null||cam.position.y<R.imcTop);fog.near=inCloud?1:R.baseFog[0];fog.far=inCloud?60:R.baseFog[1];scene.background.setHex(inCloud?(R.tod==="night"?0x1a1f28:0xc3c8cd):(R.baseBg||0xa9b6c4));}

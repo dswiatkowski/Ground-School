@@ -79,6 +79,7 @@ const CSS=`
 .fsim .fs-gp span{position:absolute;top:-16px;left:-8px;font:10px var(--mono,monospace);color:#9fb2c8;white-space:nowrap}
 .fsim .fs-map{position:absolute;right:10px;top:58px;width:220px;height:220px;border-radius:8px;border:1px solid rgba(255,255,255,.2);overflow:hidden;background:#222}
 .fsim .fs-warn{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 26px var(--display,system-ui);color:#ff5c4d;text-shadow:0 2px 8px #000;pointer-events:none}
+.fsim .fs-brief h3{margin:14px 0 6px;font-size:15px}.fsim .fs-thumbs{display:flex;flex-wrap:wrap;gap:10px}.fsim .fs-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:inherit;font-size:12px}.fsim .fs-thumb img{width:150px;height:190px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#fff}.fsim .fs-cs{white-space:pre-wrap;font:12px/1.45 ui-monospace,monospace;max-height:320px;overflow:auto;background:rgba(0,0,0,.25);padding:10px;border-radius:6px}.fsim .fs-links li{margin:3px 0}.fsim .fs-sel{padding:6px;border-radius:6px;max-width:320px}
 .fsim .fs-fps{position:absolute;right:8px;bottom:6px;font:11px ui-monospace,monospace;color:#cfd8e3;background:rgba(10,16,28,.55);padding:2px 6px;border-radius:4px;pointer-events:none}
 .fsim .fs-warn.fs-amber{top:64px;font-size:15px;color:#ffc94d;background:rgba(10,16,28,.7);padding:4px 10px;border-radius:6px;text-shadow:none}
 .fsim .dlg{position:absolute;inset:0;background:rgba(6,10,15,.72);display:grid;place-items:center;z-index:5;overflow:auto;padding:16px}
@@ -125,7 +126,7 @@ function buildScreen(){ensureCss();if(ov)ov.remove();
   view.append(ui.load);FPANEL.mount(pc);
   const tb=(t,fn,cls)=>{const b=el("button",{text:t,onclick:e=>{e.stopPropagation();fn(b);}});if(cls)b.className=cls;return b;};
   ui.tools.append(tb("Pause",b=>togglePause()),tb("View",b=>{R.view=R.view==="cockpit"?"chase":"cockpit";}),tb("Map",b=>{mapOn=!mapOn;b.classList.toggle("on",mapOn);},"on"),tb("Chart",b=>{mapStyle=mapStyle==="chart"?"relief":"chart";b.textContent=mapStyle==="chart"?"Chart":"Relief";}),
-    tb("Assist",b=>{assist=!assist;b.classList.toggle("on",assist);},"on"),tb("Quality: "+qName(),b=>{const L=["auto","high","medium","low"];quality=L[(L.indexOf(quality)+1)%4];try{localStorage.setItem("gs-sim-q",quality);}catch(e){}if(R)R.setQuality(quality);b.textContent="Quality: "+qName();}),tb("Sound",b=>{muted=!muted;b.classList.toggle("on",!muted);},"on"),tb("Time 1x",b=>{timeMult=timeMult===1?2:timeMult===2?4:1;b.textContent="Time "+timeMult+"x";b.classList.toggle("on",timeMult>1);}),tb("Nav log",()=>navDlg()),tb("Radio",b=>{radioOn=!radioOn;b.classList.toggle("on",radioOn);drawRadio(true);},"on"),tb("Controls",()=>controlsDlg()),tb("Exit",()=>{if(Ls&&Ls.lesson.id==="free"&&Ls.rec&&Ls.rec.length>50&&!Ls.finished)finish(false);else exitFlight();}));
+    tb("Assist",b=>{assist=!assist;b.classList.toggle("on",assist);},"on"),tb("Quality: "+qName(),b=>{const L=["auto","high","medium","low"];quality=L[(L.indexOf(quality)+1)%4];try{localStorage.setItem("gs-sim-q",quality);}catch(e){}if(R)R.setQuality(quality);b.textContent="Quality: "+qName();}),tb("Sound",b=>{muted=!muted;b.classList.toggle("on",!muted);},"on"),tb("Time 1x",b=>{timeMult=timeMult===1?2:timeMult===2?4:1;b.textContent="Time "+timeMult+"x";b.classList.toggle("on",timeMult>1);}),tb("Airport",()=>apDlg()),tb("Nav log",()=>navDlg()),tb("Radio",b=>{radioOn=!radioOn;b.classList.toggle("on",radioOn);drawRadio(true);},"on"),tb("Controls",()=>controlsDlg()),tb("Exit",()=>{if(Ls&&Ls.lesson.id==="free"&&Ls.rec&&Ls.rec.length>50&&!Ls.finished)finish(false);else exitFlight();}));
   return ui;}
 function sizeAll(){if(!ov)return;const w=ui.view.clientWidth,h=ui.view.clientHeight;if(R)R.resize(w,h);FPANEL.resize(ui.pnl.clientWidth,ui.pnl.clientHeight);}
 function flash(msg,ms){ui.flash.textContent=msg;ui.flash.classList.add("on");clearTimeout(flash.t);flash.t=setTimeout(()=>ui.flash.classList.remove("on"),ms||2600);}
@@ -327,6 +328,29 @@ function navDlg(){if(!Ls||!Ls.lesson.route){flash("This lesson has no route. The
     el("div",{class:"scroll"},el("table",null,el("tr",null,["Leg","TC","WCA","Var","MH","NM","GS","ETE","Fuel","ATA","Notes"].map(h=>el("td",{style:"font-weight:700",text:h}))),rows)),
     el("p",{class:"small",style:"margin-top:8px",text:"Fuel on board now: "+sim.fuel.toFixed(1)+" gal. ATA is minutes after departure."}),
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Back to flying",onclick:()=>{closeDlg();paused=!!(Ls.stepIdx<0||Ls.finished);}}))));}
+/* ---------- airport briefing: FAA Chart Supplement, airport diagram, lighting, local procedures ---------- */
+let BRIEF=null;
+async function apDlg(id){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airports/briefing.json")).json();}catch(e){flash("Airport briefings didn't load.",2000);return;}}
+  const wasPaused=paused;paused=true;if(!id){const n=nearestAps(1)[0];id=n&&n.a?n.a.id:"KAPA";}
+  const a=FWORLD.ap(id),B=BRIEF.ap[id]||{cs:"",lights:{},img:[],links:[]};
+  const sel=el("select",{class:"fs-sel",onchange:e=>apDlg(e.target.value)},FWORLD.airports.map(x=>{const o=el("option",{value:x.id,text:x.id+"  "+x.name});if(x.id===id)o.selected=true;return o;}));
+  const name={MALSR:"MALSR approach lights (1,400 ft with sequenced flashers)",MALSF:"MALSF approach lights (1,400 ft with 3 flashers)",ALSF1:"ALSF-1 approach lights (2,400 ft)",ALSF2:"ALSF-2 approach lights",ODALS:"ODALS (omnidirectional flashers)",REIL:"REIL (flashing threshold strobes)",SSALR:"SSALR approach lights"};
+  const rwRows=[];FWORLD.rws.filter(R=>R.ap===a).forEach(R=>["le","he"].forEach(end=>{const ident=R.r[end],L=B.lights[ident]||B.lights[ident.padStart(2,"0")]||{},vg=R.r[end==="le"?"lvg":"hvg"],tp=R.r[end==="le"?"ltp":"htp"];
+    const bits=[];(L.app||[]).forEach(x=>bits.push(name[x]||x));if(vg)bits.push(vg.n+"-light "+vg.t+" on the "+(vg.side==="L"?"left":"right")+", "+vg.ang.toFixed(2)+"°");if(L.tdzl)bits.push("touchdown zone lights");if(L.cl)bits.push("centerline lights");
+    rwRows.push(el("tr",null,el("td",{style:"font-weight:700",text:"RWY "+ident}),el("td",{text:(L.edge||"no edge lights listed")}),el("td",{text:(tp==="R"?"Right":"Left")+" traffic"}),el("td",{text:bits.join("; ")||"none listed"})));}));
+  const imgs=B.img.map(([k,f])=>{const src="terrain/airports/brief/"+f;return el("a",{href:src,target:"_blank",class:"fs-thumb",title:"Open full size"},el("img",{src,alt:k}),el("span",{text:k==="diagram"?"FAA airport diagram":k==="notice"?"Chart Supplement notice":"Chart Supplement page"}));});
+  const links=B.links.concat(BRIEF.common).map(([t,u])=>el("li",null,el("a",{href:u,target:"_blank",rel:"noopener",text:t})));
+  dialog(el("div",{class:"card fs-brief",style:"max-width:1040px"},
+    el("div",{class:"row",style:"justify-content:space-between;align-items:center"},el("h2",{text:"Airport briefing: "+a.name+" ("+id+")"}),sel),
+    el("p",{class:"where",text:"Field elevation "+Math.round(a.elev).toLocaleString()+" ft. Pattern altitude "+(a.tpaAgl?a.tpaAgl.toLocaleString():"1,000")+" ft AGL ("+Math.round(a.elev+(a.tpaAgl||1000)).toLocaleString()+" ft MSL)."}),
+    el("h3",{text:"Runways and lighting"}),el("div",{class:"scroll"},el("table",null,el("tr",null,["Runway","Edge lights","Pattern","Approach and visual aids"].map(h=>el("td",{style:"font-weight:700",text:h}))),rwRows)),
+    el("p",{class:"small",text:"In the sim these lights are on at dusk and night: approach light bars, sequenced flashers running toward the runway, REIL strobes, PAPI or VASI, and blue taxiway edge lights."}),
+    imgs.length?el("h3",{text:"Diagram and Chart Supplement"}):null,imgs.length?el("div",{class:"fs-thumbs"},imgs):null,
+    el("details",null,el("summary",{text:"Chart Supplement entry (text)"}),el("pre",{class:"fs-cs",text:B.cs||"Not available."})),
+    el("h3",{text:"Learn the field before you fly it"}),el("ul",{class:"fs-links"},links),
+    el("p",{class:"small",text:BRIEF.meta+" Use the current FAA editions for real flight."}),
+    el("div",{class:"row"},el("button",{class:"btn mag",text:"Back to flying",onclick:()=>{closeDlg();paused=wasPaused;}}))));}
+S.airportBrief=apDlg;
 /* ---------- radio panel ---------- */
 let radioSig="";
 function drawRadio(force){if(!ov||!window.FATC||!FATC.state())return;if(!radioEl){radioEl=el("div",{class:"fs-radio"});ui.view.append(radioEl);}

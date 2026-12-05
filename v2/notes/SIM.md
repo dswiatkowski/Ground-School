@@ -81,3 +81,24 @@ The old placeholder airplane was replaced with an original Cessna 172 style mode
 The cockpit view now has a cabin lining with real window openings, so you see the wing root, strut and cowl the way you would from the left seat. It also has a glareshield, a center windshield strip with the compass, and two ram's-horn yokes that move with pitch and roll. The cabin is drawn in a second pass with a 2 cm near clip, so nothing inside gets cut off.
 
 To match the model, the sim's nose wheel moved forward to the real 1.65 m wheelbase, and the wingtip strike points were raised to the actual wingtip height. All 29 lessons load with zero errors after the change. Takeoff, turns and the cruise engine-failure lessons still pass with the scripted pilot.
+
+## Update 2026-12-04 (night): real airport surroundings and airport briefings
+
+Aerial imagery. Every one of the 20 airports now has USGS National Map orthoimagery (public domain, about 1.8 m per pixel, about 4.5 to 7 km across) draped exactly on the terrain mesh, feathered into the painted terrain at the edges (terrain/airports/K*.jpg, 44 MB in total, loaded only for fields within about 20 km). Trees inside the photos are placed only where the photo shows trees, with broadleaf trees below about 7,000 ft and conifers above.
+
+Buildings and towers. About 35,000 OpenStreetMap building footprints (ODbL, attributed) are extruded near the fields, using tagged heights or levels where present and typical heights by building type otherwise. Roof colors are sampled from the photo. Control towers are modeled where OpenStreetMap marks them (KAPA, KBJC, KCFO/KFTG, KCOS, KEGE, KASE), using the tagged height (50 m at KCOS and KEGE) or about 25 m when untagged. Apron light poles are drawn, and at night they glow.
+
+Lighting from the FAA Chart Supplement (SW, Oct 29 to Dec 24 2026), drawn at dusk and night:
+- approach lights by type: MALSR, MALSF, ALSF-1 and ODALS, with sequenced flashers running toward the runway
+- REIL strobes and touchdown zone lights
+- blue taxiway edge lights along the OpenStreetMap taxiways
+For example, KAPA 35R, KBJC 30R and KEGE 25 get MALSR, Aspen 15 gets MALSF, Boulder 26 gets touchdown zone lights and Rifle 26 gets ODALS.
+
+Airport briefings. A new Airport button in the flight screen opens a briefing for any of the 20 fields. It has:
+- field elevation and pattern altitude
+- a runway table with edge lights, pattern direction, and approach and visual aids
+- the FAA airport diagram (for the 9 fields that have one)
+- the Chart Supplement pages and notices, including Centennial's Arrival Alert photos that show which runway is which on short final, plus the full Chart Supplement text
+- links to local procedures (the Centennial noise guide and FAA tower pilot information, Aspen approach and departure procedures, and others) and to statewide references (CDOT Colorado Airport Directory, FAA WeatherCams, FAA charts including the Denver TAC and VFR Flyway Planning Chart)
+
+The FAA documents are cycle-dated, so the briefing says to use current editions for real flight.

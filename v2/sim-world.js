@@ -83,7 +83,7 @@ W.build=function(host,opts){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));host.appendChild(renderer.domElement);
   const scene=new T.Scene();scene.background=new T.Color(0x8fb8e2);scene.fog=new T.Fog(0xb4cde6,8000,90000);
   const cam=new T.PerspectiveCamera(68,1,0.4,250000);
-  scene.add(new T.HemisphereLight(0xe2efff,0x6b6150,0.75));const sun=new T.DirectionalLight(0xfff1d8,0.95);sun.position.set(0.35,0.7,0.55);scene.add(sun);
+  const hemi=new T.HemisphereLight(0xe2efff,0x6b6150,0.75);scene.add(hemi);const sun=new T.DirectionalLight(0xfff1d8,0.95);sun.position.set(0.35,0.7,0.55);scene.add(sun);
   /* sky: a gradient dome that follows the camera, with a sun disc; colors follow time of day and weather */
   const skyU={top:{value:new T.Color(0x3f78c4)},hor:{value:new T.Color(0xb4cde6)},sunDir:{value:new T.Vector3(0.35,0.7,0.55).normalize()},sunCol:{value:new T.Color(0xfff1d8)},sunAmt:{value:1}};
   const sky=new T.Mesh(new T.SphereGeometry(200000,32,16),new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,fog:false,
@@ -183,41 +183,13 @@ W.build=function(host,opts){
   const clouds=new T.Group();scene.add(clouds);const pmat=new T.SpriteMaterial({map:puff,depthWrite:false,fog:true});let cloudCfg=null,cloudC=[1e9,1e9];
   function buildClouds(cx,cz){while(clouds.children.length)clouds.remove(clouds.children[0]);if(!cloudCfg||!cloudCfg.cover)return;const base=cloudCfg.baseFt*FT,rc=rnd(Math.floor(cx/20000)*7+Math.floor(cz/20000)*13+3);cloudC=[cx,cz];
     const n=Math.round(220*cloudCfg.cover);for(let c=0;c<n;c++){const x0=cx+(rc()-0.5)*60000,z0=cz+(rc()-0.5)*60000;for(let k=0;k<8;k++){const s=new T.Sprite(pmat);const sz=600+rc()*900;s.scale.set(sz*1.6,sz,1);s.position.set(x0+(rc()-0.5)*1800,base+rc()*(cloudCfg.tops?cloudCfg.tops*FT-base:400)+sz*0.25,z0+(rc()-0.5)*1800);clouds.add(s);}}}
-  /* the airplane for the outside view: an original generic high wing trainer, plus a cockpit frame for the inside view */
-  const plane=new T.Group();scene.add(plane);
-  const white=new T.MeshLambertMaterial({color:0xf7f7f5}),stripe=new T.MeshLambertMaterial({color:0x2459a6}),dark=new T.MeshLambertMaterial({color:0x1d2633}),glass=new T.MeshLambertMaterial({color:0x8fb5d6,transparent:true,opacity:0.55});
-  const add=(geo,mat,x,y,z,rx,ry,rz,parent)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);(parent||plane).add(m);return m;};
-  add(new T.CylinderGeometry(0.62,0.32,5.6,12),white,0,0.05,0.9,Math.PI/2);add(new T.CylinderGeometry(0.66,0.62,2.2,12),white,0,0.15,-1.3,Math.PI/2);
-  add(new T.BoxGeometry(1.25,0.75,1.6),glass,0,0.75,-0.9);add(new T.BoxGeometry(11,0.16,1.5),white,0,1.25,-0.75);add(new T.BoxGeometry(11.02,0.05,0.25),stripe,0,1.25,-1.4);
-  add(new T.BoxGeometry(0.05,1.6,0.08),dark,1.6,0.35,-0.7,0,0,-0.95);add(new T.BoxGeometry(0.05,1.6,0.08),dark,-1.6,0.35,-0.7,0,0,0.95);
-  add(new T.BoxGeometry(3.4,0.08,0.9),white,0,0.25,3.9);add(new T.BoxGeometry(0.08,1.5,1.1),white,0,0.95,3.9,-0.25);add(new T.BoxGeometry(0.1,0.25,1.2),stripe,0,0.55,3.7,-0.2);
-  add(new T.BoxGeometry(1.3,0.08,4.2),stripe,0.64,0.05,0.4);add(new T.BoxGeometry(1.3,0.08,4.2),stripe,-0.64,0.05,0.4);
-  const wheel=new T.CylinderGeometry(0.28,0.28,0.18,12);[[1.2,-1.0,-0.1],[-1.2,-1.0,-0.1],[0,-1.0,-2.3]].forEach(p=>add(wheel,dark,p[0],p[1],p[2],0,0,Math.PI/2));
-  add(new T.BoxGeometry(0.06,0.9,0.08),dark,1.0,-0.6,-0.1,0,0,-0.5);add(new T.BoxGeometry(0.06,0.9,0.08),dark,-1.0,-0.6,-0.1,0,0,0.5);add(new T.BoxGeometry(0.06,0.8,0.08),dark,0,-0.65,-2.3);
-  const prop=add(new T.CircleGeometry(0.95,24),new T.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0.18,side:T.DoubleSide}),0,0.15,-2.45);
-  const blade=add(new T.BoxGeometry(1.9,0.12,0.04),dark,0,0.15,-2.42);add(new T.ConeGeometry(0.2,0.35,10),dark,0,0.15,-2.55,-Math.PI/2);
-  const cockpit=new T.Group();plane.add(cockpit);
-  const cowl=new T.Mesh(new T.CylinderGeometry(0.55,0.62,1.9,16,1,false,-Math.PI/2,Math.PI),white);cowl.rotation.x=Math.PI/2;cowl.rotation.z=Math.PI;cowl.position.set(0,0.12,-1.95);cockpit.add(cowl);
-  const shield=new T.Mesh(new T.BoxGeometry(1.4,0.18,0.5),dark);shield.position.set(0,0.32,-0.85);cockpit.add(shield);
-  const roofL=new T.Mesh(new T.BoxGeometry(2.8,0.1,1.6),white);roofL.position.set(-1.9,1.22,-0.6);cockpit.add(roofL);const roofR=roofL.clone();roofR.position.x=1.9;cockpit.add(roofR);
-  const postL=new T.Mesh(new T.BoxGeometry(0.06,0.9,0.06),dark);postL.position.set(-0.66,0.8,-1.05);postL.rotation.z=0.12;cockpit.add(postL);const postR=postL.clone();postR.position.x=0.66;postR.rotation.z=-0.12;cockpit.add(postR);
-  const strutL=new T.Mesh(new T.BoxGeometry(0.05,1.7,0.08),dark);strutL.position.set(-1.6,0.35,-0.7);strutL.rotation.z=0.95;cockpit.add(strutL);const strutR=strutL.clone();strutR.position.x=1.6;strutR.rotation.z=-0.95;cockpit.add(strutR);
-  const interior=new T.MeshLambertMaterial({color:0x3a3f47}),grey=new T.MeshLambertMaterial({color:0x8a8f96});
-  const dash=new T.Mesh(new T.BoxGeometry(1.5,0.06,0.45),interior);dash.position.set(0,0.23,-0.78);cockpit.add(dash);
-  const doorL=new T.Mesh(new T.BoxGeometry(0.06,0.9,0.06),dark);doorL.position.set(-0.62,0.75,-0.35);cockpit.add(doorL);const doorR=doorL.clone();doorR.position.x=0.62;cockpit.add(doorR);
-  const sill=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.2),dark);sill.position.set(-0.64,0.32,-0.5);cockpit.add(sill);const sillR=sill.clone();sillR.position.x=0.64;cockpit.add(sillR);
-  const center=new T.Mesh(new T.BoxGeometry(0.035,0.75,0.035),dark);center.position.set(0,0.78,-1.0);center.rotation.x=0.35;cockpit.add(center);
-  const comp=new T.Mesh(new T.BoxGeometry(0.11,0.08,0.09),dark);comp.position.set(0,0.95,-0.92);cockpit.add(comp);
-  const compFace=new T.Mesh(new T.PlaneGeometry(0.08,0.05),new T.MeshBasicMaterial({color:0xe9e6c9}));compFace.position.set(0,0.95,-0.874);cockpit.add(compFace);
-  /* the yoke: column slides with pitch input, the horns turn with roll input */
-  const yoke=new T.Group();yoke.position.set(-0.3,0.40,-0.72);cockpit.add(yoke);
-  const shaft=new T.Mesh(new T.CylinderGeometry(0.018,0.018,0.32,8),grey);shaft.rotation.x=Math.PI/2;shaft.position.z=-0.16;yoke.add(shaft);
-  const horn=new T.Group();yoke.add(horn);
-  const yk=new T.MeshLambertMaterial({color:0x6b7380}),grip=new T.MeshLambertMaterial({color:0x2b2f36});const bar=new T.Mesh(new T.BoxGeometry(0.36,0.04,0.04),yk);horn.add(bar);
-  [-1,1].forEach(sd=>{const h=new T.Mesh(new T.BoxGeometry(0.045,0.13,0.05),grip);h.position.set(sd*0.18,0.05,0);horn.add(h);});const hub=new T.Mesh(new T.BoxGeometry(0.09,0.06,0.03),yk);hub.position.set(0,-0.01,0.01);horn.add(hub);
-  const extParts=plane.children.filter(c=>c!==cockpit);
-  /* other traffic: small copies of the outside model */
-  const trafficMeshes=[];function trafficMesh(){const g=new T.Group();extParts.forEach(c=>{const m=c.clone();m.visible=true;g.add(m);});g.traverse(o=>{if(o.material&&o.material.color&&o.material.color.getHex()===0x2459a6){o.material=o.material.clone();o.material.color.setHex(0xb0382f);}});scene.add(g);return g;}
+  /* the airplane: an original Cessna 172 style model (sim-plane.js), with a cockpit for the inside view */
+  const own=FPLANE.build(T,{reg:"N172GS"});const plane=own.group;scene.add(plane);
+  /* the cockpit is drawn in a second pass with a near clip plane of 2 cm, so the cabin is never clipped and distant terrain keeps its depth precision */
+  const cockScene=new T.Scene(),cHemi=hemi.clone(),cSun=sun.clone();cockScene.add(cHemi,cSun,own.cockpit);
+  /* other traffic: the same model in a different paint scheme */
+  const trafficMeshes=[];const regs=["N738RT","N52189","N4419K"];function trafficMesh(){const o=FPLANE.build(T,{stripe:"#9c2b25",pin:"#1f3c6e",reg:regs[trafficMeshes.length%3]});o.cockpit.visible=false;scene.add(o.group);o.group.userData.p=o;return o.group;}
+  const TRF={eng:{rpm:2300},surf:{ail:0,elev:0,rud:0},ctl:{flap:0}};
   const fog=scene.fog,eye=new T.Vector3(),look=new T.Vector3();
   const R={renderer,scene,cam,view:"cockpit",lookYaw:0,lookPitch:0,chaseYaw:0,chaseDist:16,labels:true,pending:0};W.R=R;
   /* adaptive quality: pixel ratio first, then trees, then terrain radius; the frame rate is measured every two seconds */
@@ -247,7 +219,7 @@ W.build=function(host,opts){
     (W.feat?W.feat.towns:[]).forEach(t=>{for(let i=0;i<25;i++){const x=t.x+(r2()-0.5)*1500,z=t.z+(r2()-0.5)*1500;town.push(x,W.ground(x,z).h+6,z);}});
     pts(town,0xffd9a0,2.5);
     R.beacons=W.airports.map(a=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([a.x+300,a.elev*FT+20,a.z+300]),3));const m=new T.PointsMaterial({color:0xffffff,size:9,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false,fog:false});const p=new T.Points(g,m);nightGroup.add(p);return p;});}
-  const hemi=scene.children.find(c=>c.isHemisphereLight);
+
   R.setTime=function(tod){R.tod=tod||"day";const night=tod==="night",dusk=tod==="dusk";nightGroup.visible=night||dusk;
     sun.intensity=night?0.05:dusk?0.45:0.95;hemi.intensity=night?0.12:dusk?0.45:0.75;sun.color.setHex(dusk?0xffb27a:0xfff1d8);
     scene.background.setHex(night?0x0a1020:dusk?0x6f7fa8:0x8fb8e2);fog.color.setHex(night?0x0a1020:dusk?0x9a8fa0:0xb4cde6);
@@ -258,9 +230,7 @@ W.build=function(host,opts){
   R.frame=function(sim,dt){const p=sim.pos;{const now=performance.now();adapt(Math.min(1,(now-lastReal)/1000));lastReal=now;}
     {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;shadow.visible=hh<120&&R.view!=="cockpit";if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
     plane.position.set(p[0],p[1]-0.12,p[2]);plane.quaternion.set(sim.q[1],sim.q[2],sim.q[3],sim.q[0]);
-    blade.rotation.z+=sim.eng.rpm/60*Math.PI*2*dt;blade.visible=sim.eng.rpm<500;prop.material.opacity=sim.eng.rpm>500?0.18:0;
-    const cockpitView=R.view==="cockpit";cockpit.visible=cockpitView;extParts.forEach(c=>c.visible=!cockpitView);
-    yoke.position.z=-0.72+(sim.surf?sim.surf.elev:0)*0.07;horn.rotation.z=-(sim.surf?sim.surf.ail:0)*0.6;
+    const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);
     if(cockpitView){eye.set(-0.3,0.62,-0.35).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
       const st=sim.out.stalled>0.05||(sim.aero&&sim.aero.alpha>sim.aero.crit-0.03&&!sim.wow);if(st){const k=0.004*(1+sim.out.stalled*3);cam.rotateX((Math.random()-0.5)*k);cam.rotateZ((Math.random()-0.5)*k);}
       const tq=(sim.wind.turb||0)+(sim.lee||0)*2;if(tq)cam.rotateZ((Math.random()-0.5)*0.0015*tq);cam.fov=68;}
@@ -274,11 +244,13 @@ W.build=function(host,opts){
     if(R.imcBase!=null&&R.baseFog){const inCloud=cam.position.y>R.imcBase&&(R.imcTop==null||cam.position.y<R.imcTop);fog.near=inCloud?1:R.baseFog[0];fog.far=inCloud?60:R.baseFog[1];scene.background.setHex(inCloud?(R.tod==="night"?0x1a1f28:0xc3c8cd):(R.baseBg||0xa9b6c4));}
     const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
     const tl=(window.FATC&&FATC.trafficList())||[];while(trafficMeshes.length<tl.length)trafficMeshes.push(trafficMesh());
-    trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.2,t.z);m.rotation.set(0,-t.hdg,0);}});
+    trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.set(0,-t.hdg,0);m.userData.p.animate(TRF,dt,false);}});
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}
     vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.baseFog&&fog.far<100);
     labels.forEach(l=>{const d=l.position.distanceTo(cam.position);l.visible=R.labels&&d<(l.userData.town?22000:45000)&&d>1500;});
-    renderer.render(scene,cam);};
+    renderer.render(scene,cam);
+    if(cockpitView){own.cockpit.position.copy(plane.position);own.cockpit.quaternion.copy(plane.quaternion);cHemi.intensity=hemi.intensity;cHemi.color.copy(hemi.color);cHemi.groundColor.copy(hemi.groundColor);cSun.intensity=sun.intensity;own.cabinLight(Math.min(1,hemi.intensity/0.75));cSun.color.copy(sun.color);cSun.position.copy(sun.position);
+      const n=cam.near;cam.near=0.02;cam.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();renderer.render(cockScene,cam);renderer.autoClear=true;cam.near=n;cam.updateProjectionMatrix();}};
   return R;
 };
 })();

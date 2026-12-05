@@ -157,8 +157,8 @@ Sim.prototype.forces=function(){
 
 Sim.prototype.gear=function(Fw,Tw){
   const s=this,pts=s.gearPts||(s.gearPts=[
-    {b:[1.20,0,1.17],k:42000,c:4200,nose:1,name:"nose"},{b:[-0.25,-1.2,1.17],k:52000,c:6000,main:1,name:"left main"},{b:[-0.25,1.2,1.17],k:52000,c:6000,main:1,name:"right main"},
-    {b:[-4.6,0,0.25],k:60000,c:6000,tail:1,name:"tail"},{b:[0.2,-5.5,-0.6],k:60000,c:6000,tip:1,name:"left wingtip"},{b:[0.2,5.5,-0.6],k:60000,c:6000,tip:1,name:"right wingtip"},{b:[2.0,0,0.62],k:60000,c:6000,prop:1,name:"propeller"}]);
+    {b:[1.40,0,1.17],k:42000,c:4200,nose:1,name:"nose"},{b:[-0.25,-1.2,1.17],k:52000,c:6000,main:1,name:"left main"},{b:[-0.25,1.2,1.17],k:52000,c:6000,main:1,name:"right main"},
+    {b:[-4.6,0,0.25],k:60000,c:6000,tail:1,name:"tail"},{b:[0.2,-5.5,-0.95],k:60000,c:6000,tip:1,name:"left wingtip"},{b:[0.2,5.5,-0.95],k:60000,c:6000,tip:1,name:"right wingtip"},{b:[2.0,0,0.62],k:60000,c:6000,prop:1,name:"propeller"}]);
   const q=s.q,wW=Q.rot(q,b2l(s.w)),fwd=Q.rot(q,[0,0,-1]);let fh=[fwd[0],0,fwd[2]];const fl=Math.hypot(fh[0],fh[2])||1;fh=[fh[0]/fl,0,fh[2]/fl];
   let wow=false,maxComp=0,contact=[];
   for(const g of pts){const rW=Q.rot(q,b2l(g.b)),P=V.add(s.pos,rW);if(P[1]-s.fieldElev>3)continue;const gp=s.ground(P[0],P[2]),h=P[1]-gp.h;if(h>=0)continue;

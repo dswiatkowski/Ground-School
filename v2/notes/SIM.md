@@ -72,3 +72,12 @@ Airspace. FAA Class B, C, D and E2 polygons with floors and ceilings are drawn o
 Graphics. Gradient sky dome with sun, instanced conifers in the 7,300 to 11,300 ft forest band on the nearest terrain, a contact shadow under the airplane, instrument cases with bezels, screws and glass, a frame-rate readout, and adaptive quality (pixel ratio, then trees, then terrain range) with a manual Quality button (Auto, High, Medium, Low).
 
 GPU test. The headless test machine renders on the CPU (SwiftShader) at 4 to 9 fps, so adaptive quality correctly dropped to Low there. A real GPU test needs the artifact opened in the account that owns it; the Chrome profile available was signed in to a different account and could not open it.
+
+
+## Update 2026-12-04 (evening): new airplane model and cockpit
+
+The old placeholder airplane was replaced with an original Cessna 172 style model (sim-plane.js), built in code from published overall dimensions: 11.0 m span, about 8.2 m length, 2.72 m height, a NACA 2412 wing with 1.7 degree dihedral, constant chord inboard and a tapered outer panel. It has a lofted fuselage with the right cabin, cowl and tail cone shape; painted windows; a spinner and two-bladed propeller with a blur disc; lift struts; spring-steel main gear with wheel fairings; a nose oleo; a swept fin with dorsal fairing; navy wingtips and stripe; registration N172GS; antennas; nav lights, strobes and a beacon. No third-party model, texture or livery was used. Flaps, ailerons, elevator and rudder move with the controls, and other traffic uses the same model in a red scheme.
+
+The cockpit view now has a cabin lining with real window openings, so you see the wing root, strut and cowl the way you would from the left seat. It also has a glareshield, a center windshield strip with the compass, and two ram's-horn yokes that move with pitch and roll. The cabin is drawn in a second pass with a 2 cm near clip, so nothing inside gets cut off.
+
+To match the model, the sim's nose wheel moved forward to the real 1.65 m wheelbase, and the wingtip strike points were raised to the actual wingtip height. All 29 lessons load with zero errors after the change. Takeoff, turns and the cruise engine-failure lessons still pass with the scripted pilot.

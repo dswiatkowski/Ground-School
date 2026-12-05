@@ -309,5 +309,75 @@ add({id:"divert",group:"xc",title:"Diversion: rough engine in the Arkansas valle
     until("Get it on the ground at the airport you chose. Announce on the CTAF.",s=>s.wow&&s.out.gs<3,{max:900,landing:true}),
     act((s,c,Ls)=>{const g=s.ground(s.pos[0],s.pos[2]);const ap=g.id?g.id.ap.id:null;Ls.divertTo=ap;Ls.note(ap==="KAEJ"?"Diverted to Buena Vista: closer, about 2,000 ft lower and with a longer runway than Leadville. The right call.":ap==="KLXV"?"Diverted to Leadville. You made it, but Buena Vista was behind you, closer and 2,000 ft lower, which matters with a sick engine.":"Landed off airport.",ap!=="KAEJ"&&ap!=="KLXV");})],
   landAnywhere:true,grade:(Ls)=>Ls.divertTo==="KAEJ"||Ls.divertTo==="KLXV"});
+
+/* =========================================================== */
+/* The aircraft ladder: each lesson sets its own type. Speeds and power settings are this simulator's numbers; the real airplane's POH governs. */
+G("ladder","Step up: bigger airplanes","After the 172: a high-performance 182, a complex R182, a turbocharged T182, a Cessna 310 twin and a Twin Otter turboprop. Each lesson is the checkout item that type is known for.");
+const E0=s=>(s.out.engs&&s.out.engs[0])||{};
+const failEng=(i,why)=>act(s=>{const e=s.engs[i];if(e){e.running=false;e.why=why||"engine failure";}});
+const KEYS_CS="<p>Keys for these airplanes: <kbd>=</kbd>/<kbd>-</kbd> throttle, <kbd>.</kbd>/<kbd>,</kbd> propeller RPM, <kbd>M</kbd>/<kbd>N</kbd> mixture, <kbd>K</kbd> cowl flaps, <kbd>G</kbd> gear, <kbd>T</kbd> select left, right or both engines' levers.</p>";
+add({id:"hp182",group:"ladder",type:"c182",title:"182: constant-speed prop and cowl flaps",where:"Centennial runway 35R",topics:["prop","engine"],
+  setup:()=>onRunway("KAPA","35R",{cowl:1}),
+  brief:"<p>The 182's 230 hp engine makes this a high-performance airplane (14 CFR 61.31(f)). Two new controls: the blue <b>propeller</b> lever sets RPM and a governor holds it, so the throttle now sets <b>manifold pressure</b>. Rule of thumb: to add power, mixture, then prop, then throttle; to reduce, throttle, then prop. Cowl flaps open for takeoff and climb, closed in cruise and descent, watching cylinder head temperature (CHT).</p>"+KEYS_CS+"<p>The panel's engine cluster shows manifold pressure, RPM, CHT and fuel flow.</p>",
+  steps:[
+    until("Mixture leaned for takeoff at this elevation, prop full forward, cowl flaps open. Full throttle, rotate about 55 knots, climb at 80.",s=>s.out.agl>600,{max:120,track:{ias:[80,10,8]},grade:true}),
+    until("Climb power: throttle back to about 25 inches, then prop to about 2,400 RPM. Keep the cowl flaps open.",s=>E0(s).mp<26&&E0(s).rpm<2450&&E0(s).rpm>2300,{max:90,track:{ias:[85,12,10]}}),
+    until("Climb to 8,500 ft at 85 to 90 knots and level off.",s=>s.inst.alt>=8450,{max:420,track:{ias:[88,10,10]}}),
+    until("Cruise: let speed build, throttle to about 23 inches, prop to about 2,300 RPM, close the cowl flaps (K).",s=>E0(s).mp<24&&E0(s).rpm<2350&&s.ctl.cowl<0.3,{max:120,track:{alt:[8500,150]}}),
+    hold("Hold 8,500 ft and watch the CHT settle in the green.",30,{alt:[8500,100]},{grade:true})]});
+add({id:"lxv182",group:"ladder",type:"c182",title:"182 at Leadville: a 9,927 ft field",where:"Leadville (KLXV) runway 16, warm day",topics:["densityalt","performance"],
+  setup:()=>onRunway("KLXV","16",{tempC:22,cowl:1,mix:0.75}),
+  brief:"<p>Leadville is the highest public airport in North America. On a warm day the density altitude is well above 12,000 ft, so the engine makes much less power and the wing needs more true airspeed. Lean the mixture for best power before takeoff: at full throttle, lean until RPM or fuel flow peaks, then slightly rich. Expect a long roll and a shallow climb; hold Vy, not a pitch attitude, and don't force it off.</p>"+KEYS_CS,
+  steps:[
+    until("Full throttle, prop full forward. Lean for best power (N leans, M richens), then go. Rotate about 55 knots.",s=>s.out.agl>50,{max:150}),
+    until("Climb at Vy, 78 knots, straight ahead down the valley. Note how slowly the altimeter moves.",s=>s.out.agl>800,{max:300,track:{ias:[78,8,6]},grade:true}),
+    hold("Keep climbing at Vy. Turns at this density altitude cost climb you may need to clear terrain.",30,{ias:[78,8,6]},{grade:true})]});
+add({id:"rg182",group:"ladder",type:"c182rg",title:"R182: gear, GUMPS and the gear horn",where:"Downwind for Centennial 35R, gear up",topics:["landing","pattern"],
+  setup:()=>downwind("KAPA","35R","right",{kias:110,thr:0.55,trim:-0.15,gearDown:false}),
+  brief:"<p>Retractable gear, flaps and a constant-speed prop make this a complex airplane (14 CFR 61.31(e)). The danger is the landing you make with the gear still up. Say GUMPS on downwind and again on final: <b>G</b>as on the fullest tank, <b>U</b>ndercarriage down with three green, <b>M</b>ixture rich, <b>P</b>rop forward, <b>S</b>eat belts and switches.</p><p>The gear horn sounds if you pull the power back or run the flaps down with the gear up. Gear comes down with <kbd>G</kbd>, about 6 seconds of travel, red light while it moves, three green when locked. Keep below 140 knots (Vle) with it down.</p>"+KEYS_CS,
+  steps:[
+    until("GUMPS on downwind: gear down (G) and confirm three green. Mixture rich, prop forward.",s=>s.gearPos>0.99&&s.ctl.mix>0.9,{max:60,track:{alt:[6885,150]}}),
+    until("Base and final. Flaps as needed, 70 knots on final, GUMPS again. Land.",s=>s.wow&&s.out.gs<30,{max:420,landing:true,track:{ias:[70,10,5]},grade:true}),
+    until("Clear of the runway in your head: flaps up, cowl flaps open. Don't touch the gear switch on the ground. Stop.",s=>s.out.gs<3,{max:90})]});
+add({id:"t182",group:"ladder",type:"t182",title:"T182: over the Divide at 15,500 ft",where:"Over Broomfield at 11,500 ft, climbing west toward the Continental Divide",topics:["densityalt","hypoxia","mountain"],
+  setup:()=>nearAp("KBJC",0,0,11500-5673,270,{kias:95,thr:0.9,trim:-0.05,cowl:1}),
+  brief:"<p>A turbocharger compresses the intake air, so this engine holds its rated manifold pressure far higher than a normal engine; in this simulator to about 17,000 ft. You manage manifold pressure with the throttle and don't exceed the red line on the gauge. Over the Divide you'll cross 12,500 ft, so oxygen rules apply: crew must use oxygen above 12,500 ft after 30 minutes and above 14,000 ft at all times (14 CFR 91.211). Watch CHT in the long climb and keep the cowl flaps open.</p><p>Use Time 2x or 4x to speed up the climb.</p>"+KEYS_CS,
+  steps:[
+    until("Climb at about 90 knots to 15,500 ft. Keep manifold pressure at or below 30 inches and RPM at 2,400. Cowl flaps open.",(s,c)=>{if(E0(s).mp>32.5)c.over=(c.over||0)+c.dt;return s.inst.alt>=15400;},{max:1200,track:{ias:[90,10,10]},grade:true}),
+    until("Level at 15,500 ft: cruise at about 28 inches and 2,300 RPM, lean the mixture, cowl flaps closed.",s=>E0(s).mp<29&&E0(s).rpm<2350&&s.ctl.cowl<0.3,{max:150,track:{alt:[15500,200]}}),
+    hold("Hold 15,500 ft westbound. Below you, the Divide runs north to south.",40,{alt:[15500,150],hdg:[270,15]},{grade:true})]});
+add({id:"vmc310",group:"ladder",type:"c310",title:"310: Vmc demonstration",where:"Practice area southeast of Centennial, 9,500 ft",topics:["multi"],
+  setup:()=>PRACTICE(9500,90,{kias:120,thr:0.75,trim:-0.35,gearDown:false}),
+  brief:"<p>Vmc is the slowest speed at which you can keep directional control with the critical engine failed and the other at full power. It's the red radial line on the airspeed indicator (80 knots in this simulator). On the 310 the left engine is critical: with both props turning clockwise from behind, the right engine's thrust line is farther from the centerline, so losing the left one yaws you hardest.</p><p>The demo: left engine at idle, right at full power, slow about 1 knot per second while holding heading with rudder and up to 5 degrees of bank toward the good engine. Recover at the first of: full rudder and the heading still going, a stall warning, or buffet. Recovery is power reduction on the good engine and lowering the nose at the same time, then climb at Vyse, the blue line (106 knots here).</p>"+KEYS_CS,
+  steps:[
+    failEng(0,"left engine at idle for the demonstration"),
+    until("Left engine is out. Full power on the right (T selects levers), rudder toward the good engine, 5 degrees of bank into it. Hold heading 090 and slow down about 1 knot per second.",(s,c)=>s.inst.ias<84||hd(s.out.hdg,90)>20,{max:120,track:{hdg:[90,10],bank:[5,5]},grade:true}),
+    until("Recover: reduce power on the right engine and lower the nose together. Accelerate to Vyse, 106 knots.",s=>s.inst.ias>=103,{max:60}),
+    hold("Hold Vyse and heading with the good engine. Blue line, wings almost level, ball half out toward the good engine.",25,{ias:[106,6,6],hdg:[90,15]},{grade:true}),
+    act(s=>{const e=s.engs[0];e.running=true;e.why=null;})]});
+add({id:"eft310",group:"ladder",type:"c310",title:"310: engine failure after takeoff",where:"Centennial runway 35R",topics:["multi","emergency"],
+  setup:()=>onRunway("KAPA","35R",{cowl:1}),
+  brief:"<p>An engine failure just after liftoff is the twin's most dangerous moment. Memorize the flow: <b>maintain control</b> (pitch for Vyse, rudder and up to 5 degrees of bank toward the good engine), <b>power up</b> (mixtures, props, throttles forward), <b>clean up</b> (gear and flaps up), <b>identify</b> (dead foot, dead engine), <b>verify</b> (close the throttle on the suspected engine; nothing changes), <b>feather</b> it.</p><p>Here at 5,885 ft, at gross weight, the 310's single-engine climb is close to zero. That's realistic: high-elevation airports cut single-engine performance hard. Holding Vyse and heading is the pass.</p>"+KEYS_CS,
+  steps:[
+    until("Full power on both, rotate at 90 knots, positive rate, gear up (G). Climb at Vy, 105 knots.",s=>s.out.agl>300,{max:120}),
+    failEng(0,"left engine failure"),
+    until("Left engine failure! Pitch for Vyse 106, rudder against the yaw. Then identify, verify, feather: select the left levers (T) and pull the left prop to feather (,).",s=>s.out.engs[0].feathered,{max:60,track:{ias:[106,8,6]},grade:true}),
+    hold("Feathered. Levers back to both (T). Hold Vyse, heading 350, half a ball toward the good engine.",40,{ias:[106,6,6],hdg:[350,15]},{grade:true})]});
+add({id:"se310",group:"ladder",type:"c310",title:"310: single-engine approach and landing",where:"4 NM final, Centennial 35R, left engine feathered",topics:["multi","landing"],
+  setup:()=>Object.assign(onFinal("KAPA","35R",4,{kias:110,thr:0.75,trim:0.1,flapIdx:0,gearDown:true}),{engineOut:[true,false],prop:1}),
+  brief:"<p>With one engine feathered, fly a normal approach but hold off on flaps and the gear until landing is assured, because a single-engine go-around may not be possible at this elevation. Keep at least Vyse until you're committed, use rudder trim for the yaw, and reduce power on the good engine slowly in the flare: the yaw goes away with the thrust.</p>"+KEYS_CS,
+  steps:[
+    act(s=>{s.ctl.propE[0]=0;s.ctl.sel=-1;}),
+    until("Fly the final at 100 to 110 knots on the glidepath. Gear is down. Flaps only when the runway is made.",s=>s.out.agl<200,{max:240,track:{ias:[105,10,8]},grade:true}),
+    until("Flaps as needed, slow to 95 over the fence, power off slowly, land on the centerline.",s=>s.wow&&s.out.gs<30,{max:180,landing:true}),
+    until("Stop on the runway.",s=>s.out.gs<3,{max:90})]});
+add({id:"ase6",group:"ladder",type:"dhc6",title:"Twin Otter: short field at Aspen with reverse",where:"3 NM final, Aspen (KASE) runway 15",topics:["mountain","landing"],
+  setup:()=>onFinal("KASE","15",3,{kias:80,thr:0.25,trim:0,flapIdx:2}),
+  brief:"<p>The Twin Otter's PT6A turboprops give you <b>beta</b> and <b>reverse</b>: pull the power levers back past idle (keep holding <kbd>-</kbd>) and the props flatten and then push air forward. That, not the brakes, is how it stops short. Turbine limits replace manifold pressure: watch <b>torque</b>, <b>ITT</b> (turbine temperature) and <b>Ng</b> (gas generator speed). The red lever is the condition lever; leave it high.</p><p>Aspen sits at 7,820 ft in a narrow valley. Fly a steady approach at 80 knots, touch down near the numbers, then reverse.</p>"+KEYS_CS,
+  steps:[
+    until("Stabilize at 80 knots on the glidepath with flaps 20.",s=>s.out.agl<150,{max:240,track:{ias:[80,8,6]},grade:true}),
+    until("Flare, power to idle, touch down.",s=>s.wow&&s.out.gs<50,{max:120,landing:true}),
+    until("Power levers back into beta and reverse (hold -), brakes as needed. Stop.",s=>s.out.gs<3,{max:90,grade:true,score:c=>c.done?1:0})]});
+
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

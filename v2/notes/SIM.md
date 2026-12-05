@@ -102,3 +102,10 @@ Airport briefings. A new Airport button in the flight screen opens a briefing fo
 - links to local procedures (the Centennial noise guide and FAA tower pilot information, Aspen approach and departure procedures, and others) and to statewide references (CDOT Colorado Airport Directory, FAA WeatherCams, FAA charts including the Denver TAC and VFR Flyway Planning Chart)
 
 The FAA documents are cycle-dated, so the briefing says to use current editions for real flight.
+
+## Aircraft ladder (Dec 2026)
+Types live in sim-types.js (FTYPES): c172 (calibrated c172p model in sim-core), c182, c182rg, t182, c310, dhc6. The non-172 types run the generic JSBSim expression evaluator (sim-jsb.js, converted from the LGPL c182, c310 and DHC6 XML) through sim-multi.js: constant-speed piston engines with optional turbo, PT6A turboprops with beta and reverse, retractable gear with squat switch and horn, cowl flaps, per-engine levers (T selects left, right or both), feathering, and twin asymmetric thrust with the left engine critical on the 310.
+3D models: sim-plane.js build(T,{type}). The 182 family reuses the 172 model with a 3-blade prop (182, T182), retracting gear (R182), turbo inlet and own liveries. The 310 and Twin Otter are separate builders in body axes (BV maps body x,y,z to model space), reusing the 172 cockpit lining shifted to each type's eye point.
+Panel: sim-panel.js draws an engine cluster (MP, RPM, CHT, fuel flow; or torque, ITT, prop RPM, Ng for turboprops), one needle per engine, lever bars, gear lever and lights, cowl flap state, and the Vmc red radial and Vyse blue line for twins.
+Lessons: group "ladder" (hp182, lxv182, rg182, t182, vmc310, eft310, se310, ase6). Free flight has an aircraft selector with per-type weight check.
+Known gaps: DHC-6 full flaps (37.5) cannot be trimmed even with the flap interconnect (flapTrim), so lessons use flaps 20. Cockpit interiors for the twins reuse the 172 cabin. V-speeds and power settings for the new types are simulator values, not POH numbers.

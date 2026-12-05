@@ -191,7 +191,7 @@ W.build=function(host,opts){
   function buildClouds(cx,cz){while(clouds.children.length)clouds.remove(clouds.children[0]);if(!cloudCfg||!cloudCfg.cover)return;const base=cloudCfg.baseFt*FT,rc=rnd(Math.floor(cx/20000)*7+Math.floor(cz/20000)*13+3);cloudC=[cx,cz];
     const n=Math.round(220*cloudCfg.cover);for(let c=0;c<n;c++){const x0=cx+(rc()-0.5)*60000,z0=cz+(rc()-0.5)*60000;for(let k=0;k<8;k++){const s=new T.Sprite(pmat);const sz=600+rc()*900;s.scale.set(sz*1.6,sz,1);s.position.set(x0+(rc()-0.5)*1800,base+rc()*(cloudCfg.tops?cloudCfg.tops*FT-base:400)+sz*0.25,z0+(rc()-0.5)*1800);clouds.add(s);}}}
   /* the airplane: an original Cessna 172 style model (sim-plane.js), with a cockpit for the inside view */
-  const own=FPLANE.build(T,{reg:"N172GS"});const plane=own.group;scene.add(plane);
+  let own=FPLANE.build(T,{type:"c172"}),plane=own.group,ownType="c172";scene.add(plane);
   /* the cockpit is drawn in a second pass with a near clip plane of 2 cm, so the cabin is never clipped and distant terrain keeps its depth precision */
   const cockScene=new T.Scene(),cHemi=hemi.clone(),cSun=sun.clone();cockScene.add(cHemi,cSun,own.cockpit);
   /* other traffic: the same model in a different paint scheme */
@@ -200,6 +200,9 @@ W.build=function(host,opts){
   const fog=scene.fog,eye=new T.Vector3(),look=new T.Vector3();
   if(window.FAIRPORT){FAIRPORT.init(T,W,scene);FAIRPORT.onLoad=()=>{if(typeof retree==='function')retree();};}
   const R={renderer,scene,cam,view:"cockpit",lookYaw:0,lookPitch:0,chaseYaw:0,chaseDist:16,labels:true,pending:0};W.R=R;
+  /* swap the airplane model when the aircraft type changes */
+  R.setAircraft=function(ac){const id=(ac&&ac.id)||"c172";if(id===ownType)return;ownType=id;scene.remove(plane);cockScene.remove(own.cockpit);
+    own=FPLANE.build(T,{type:id});plane=own.group;scene.add(plane);cockScene.add(own.cockpit);R.chaseDist=own.chase||16;if(shadow)shadow.scale.set(own.shadow[0],own.shadow[1],1);};
   /* adaptive quality: pixel ratio first, then trees, then terrain radius; the frame rate is measured every two seconds */
   const maxPR=Math.min(window.devicePixelRatio||1,1.75);R.q={pr:maxPR,trees:1,radDrop:0,auto:true};R.stats={fps:0,ms:0,n:0,t:0,good:0};
   function setPR(v){R.q.pr=v;renderer.setPixelRatio(v);const sz=renderer.getSize(new T.Vector2());renderer.setSize(sz.x,sz.y,false);}
@@ -239,7 +242,7 @@ W.build=function(host,opts){
     {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;shadow.visible=hh<120&&R.view!=="cockpit";if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
     plane.position.set(p[0],p[1]-0.12,p[2]);plane.quaternion.set(sim.q[1],sim.q[2],sim.q[3],sim.q[0]);
     const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);
-    if(cockpitView){eye.set(-0.3,0.62,-0.35).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
+    if(cockpitView){eye.set(own.eye[0],own.eye[1],own.eye[2]).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
       const st=sim.out.stalled>0.05||(sim.aero&&sim.aero.alpha>sim.aero.crit-0.03&&!sim.wow);if(st){const k=0.004*(1+sim.out.stalled*3);cam.rotateX((Math.random()-0.5)*k);cam.rotateZ((Math.random()-0.5)*k);}
       const tq=(sim.wind.turb||0)+(sim.lee||0)*2;if(tq)cam.rotateZ((Math.random()-0.5)*0.0015*tq);cam.fov=68;}
     else{const sp=Math.hypot(sim.vel[0],sim.vel[2]);const hdg=sp>3?Math.atan2(sim.vel[0],-sim.vel[2]):sim.out.hdgT*Math.PI/180;

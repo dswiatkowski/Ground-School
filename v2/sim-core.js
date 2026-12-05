@@ -51,7 +51,7 @@ function atmo(hm,dT,qnhPa){const T0=288.15,L=0.0065,p0=qnhPa||101325;const Tstd=
   return {T,p,rho,pa,da,sigma:rho/1.225};}
 
 /* --- the airplane --- */
-const AC={name:"High wing trainer (172 class)",S:16.17,b:10.91,c:1.494,AR:7.47,hp:180,empty:1680,gross:2550,
+const AC={id:"c172",flapMax:30,flapTime:7,name:"High wing trainer (172 class)",S:16.17,b:10.91,c:1.494,AR:7.47,hp:180,empty:1680,gross:2550,
   vs0:41,vs1:48,vr:55,vx:62,vy:74,vg:68,va:105,vfe:85,vno:129,vne:163,vapp:65,
   flapDetents:[0,10,20,30],
   /* aero */ CL0:0.30,CLa:4.9,acrit:0.279,CD0:0.040,k:0.042,flapCL:[0,0.33,0.55,0.75],flapCD:[0,0.008,0.028,0.055],
@@ -63,30 +63,33 @@ const AC={name:"High wing trainer (172 class)",S:16.17,b:10.91,c:1.494,AR:7.47,h
 function Sim(){this.reset({});}
 Sim.prototype.reset=function(o){
   const s=this;s.o=o;
+  const ac=s.ac=(root.FTYPES&&o.type&&o.type!=="c172")?root.FTYPES.get(o.type):AC;s.multi=ac!==AC;
+  s.gz=s.multi?Math.max(...ac.gearPts.filter(g=>g.main).map(g=>g.b[2])):1.17;   /* height of the body origin above the wheels' contact points */
   s.groundFn=o.groundFn||(()=>({h:(o.elevFt||0)*FT,rw:true,gx:0,gz:0}));    /* terrain: ground height (m MSL) and slope at x,z */
   const g0=s.groundFn(o.x||0,o.z||0);s.fieldElev=g0.h;
   s.dT=o.tempC!=null?(o.tempC-(15-0.0065*s.fieldElev)):0;/* temperature offset from ISA */
   s.qnh=(o.altimeter||29.92)*3386.39;s.magVar=o.magVar!=null?o.magVar:0;
-  s.weight=o.weight||2400; s.mass=s.weight*0.45359;
+  s.weight=o.weight||(s.multi?Math.min(ac.gross,ac.empty+340+(o.fuelGal!=null?o.fuelGal:ac.fuelGal*0.75)*ac.fuelLbGal):2400); s.mass=s.weight*0.45359;
   s.cg=o.cg!=null?o.cg:0.5;                              /* 0 forward limit, 1 aft limit */
-  const ms=s.mass/1089;s.I=[1285*ms,2667*ms,1825*ms];    /* body x roll, z yaw, y pitch: stored as [Ixx,Izz,Iyy] */
+  const ms=s.mass/1089;s.I=s.multi?ac.I.map(v=>v*s.mass/(ac.Imass*0.45359)):[1285*ms,2667*ms,1825*ms];    /* body x roll, z yaw, y pitch: stored as [Ixx,Izz,Iyy] */
   s.wind={from:o.windFrom||0,kt:o.windKt||0,gust:o.gustKt||0,turb:o.turb||0};
   const onGround=!!o.onGround;
-  const alt=onGround?s.fieldElev+1.17:(o.mslFt!=null?o.mslFt*FT:s.fieldElev+(o.aglFt!=null?o.aglFt:3000)*FT);
+  const alt=onGround?s.fieldElev+s.gz:(o.mslFt!=null?o.mslFt*FT:s.fieldElev+(o.aglFt!=null?o.aglFt:3000)*FT);
   s.pos=[o.x||0,alt,o.z||0];
   s.q=fromHPB(o.hdgT!=null?o.hdgT:(o.hdg||0)+(o.magVar||0),o.pitch!=null?o.pitch:(onGround?0:2),o.bank||0);
   const spd=onGround?0:(o.kias||100)*KT/Math.sqrt(atmo(alt,s.dT,s.qnh).sigma);
   s.gust=[0,0,0];const w0=onGround?[0,0,0]:s.windAt((alt-s.fieldElev)/1,g0);s.vel=V.add(Q.rot(s.q,b2l([spd,0,0])),onGround?[0,0,0]:[w0[0],0,w0[2]]);   /* airspeed through the air, plus the wind */
   s.w=[0,0,0];                                           /* body rates p,q,r rad/s */
-  s.ctl={ail:0,elev:0,rud:0,thr:o.thr!=null?o.thr:(onGround?0:0.62),flapIdx:o.flapIdx||0,flap:(AC.flapDetents[o.flapIdx||0]||0)/30,trim:o.trim!=null?o.trim:-0.06,mix:o.mix!=null?o.mix:1,carbHeat:false,brake:0,steer:0};
+  s.ctl={ail:0,elev:0,rud:0,thr:o.thr!=null?o.thr:(onGround?0:0.62),flapIdx:o.flapIdx||0,flap:(ac.flapDetents[o.flapIdx||0]||0)/(ac.flapMax||30),trim:o.trim!=null?o.trim:-0.06,mix:o.mix!=null?o.mix:1,carbHeat:false,brake:0,steer:0};
   s.surf={ail:0,elev:0,rud:0};
-  s.fuel=o.fuelGal!=null?o.fuelGal:40;s.fuelUsable=53;s.gph=0;             /* gallons; 172S usable fuel is about 53 gal */
+  s.fuel=o.fuelGal!=null?o.fuelGal:(s.multi?Math.round(ac.fuelGal*0.75):40);s.fuelUsable=ac.fuelGal||53;s.gph=0;             /* gallons; 172S usable fuel is about 53 gal */
   s.eng={running:o.engineOut?false:true,rpm:onGround?(o.thr?2000:700):2300,ice:0,iceRate:o.carbIce||0,failAt:o.failAt||null,rough:0};
   s.fail={pitot:false,static:false,vacuum:false,...(o.fail||{})};
   s.t=0;s.crashed=null;s.offRunway=false;s.lee=0;s.hyst=0;s.adot=0;s.alphaPrev=null;s.gnd=onGround;s.wow=onGround;s.touch=null;s.lastTouch=null;
   s.gust=[0,0,0];s.turbW=[0,0,0];
   s.inst={ias:onGround?0:o.kias||100,alt:0,vsi:0,hdg:o.hdg||0,ai:{p:0,b:0},drift:0,frozenP:null,frozenPt:null};
   s.ind={};s.vacuumTilt=[0,0];
+  s.gearPts=null;if(s.multi&&s.initType)s.initType(o);
   s.out={};s.forces();s.engineStep(1.5);s.eng.ice=0;s.step(0);   /* settle the RPM to the starting power */
 };
 Sim.prototype.windAt=function(agl,g){const w=this.wind,f=clamp(0.55+0.45*Math.pow(Math.max(agl,0)/150,0.5),0.55,1);
@@ -99,6 +102,7 @@ Sim.prototype.ground=function(x,z){return this.groundFn(x,z);};
 
 Sim.prototype.forces=function(){
   const s=this,ac=AC,q=s.q,qc=Q.conj(q);
+  if(s.multi)return s.forcesJSB();
   const gU=s.ground(s.pos[0],s.pos[2]);s.fieldElev=gU.h;s.gU=gU;
   const agl=s.pos[1]-gU.h-1.17;
   const A=atmo(s.pos[1],s.dT,s.qnh),rho=A.rho;
@@ -161,16 +165,17 @@ Sim.prototype.gear=function(Fw,Tw){
     {b:[-4.6,0,0.25],k:60000,c:6000,tail:1,name:"tail"},{b:[0.2,-5.5,-0.95],k:60000,c:6000,tip:1,name:"left wingtip"},{b:[0.2,5.5,-0.95],k:60000,c:6000,tip:1,name:"right wingtip"},{b:[2.0,0,0.62],k:60000,c:6000,prop:1,name:"propeller"}]);
   const q=s.q,wW=Q.rot(q,b2l(s.w)),fwd=Q.rot(q,[0,0,-1]);let fh=[fwd[0],0,fwd[2]];const fl=Math.hypot(fh[0],fh[2])||1;fh=[fh[0]/fl,0,fh[2]/fl];
   let wow=false,maxComp=0,contact=[];
-  for(const g of pts){const rW=Q.rot(q,b2l(g.b)),P=V.add(s.pos,rW);if(P[1]-s.fieldElev>3)continue;const gp=s.ground(P[0],P[2]),h=P[1]-gp.h;if(h>=0)continue;
+  for(const g of pts){if(g.retract&&(s.gearPos!=null&&s.gearPos<0.95))continue;if(g.belly&&!(s.gearPos!=null&&s.gearPos<0.95))continue;const rW=Q.rot(q,b2l(g.b)),P=V.add(s.pos,rW);if(P[1]-s.fieldElev>3)continue;const gp=s.ground(P[0],P[2]),h=P[1]-gp.h;if(h>=0)continue;
     const vp=V.add(s.vel,V.cross(wW,rW)),comp=-h;
+    if(g.belly&&!s.crashed&&Math.hypot(s.vel[0],s.vel[2])>3)s.crashed="Gear-up landing: the belly hit the runway";
     if(g.tip||g.prop||g.tail&&vp[1]<-1.5||g.tail&&comp>0.25){if(!s.crashed&&(g.tip||g.prop||comp>0.3))s.crashed=(g.prop?"Propeller strike":g.tip?"Wingtip struck the ground":"Tail strike")+"";}
     let N=Math.max(0,g.k*comp-g.c*vp[1]);
-    if(g.nose||g.main){wow=true;if(g.nose)maxComp=Math.max(maxComp,comp);}
+    if(g.nose||g.main||g.belly){wow=true;if(g.nose)maxComp=Math.max(maxComp,comp);}
     const rough=gp.rw?1:4;if(!gp.rw&&!s.offRunway)s.offRunway=true;
     let dir=fh;if(g.nose){const a=s.ctl.steer*10*D2R*clamp(1-Math.hypot(s.vel[0],s.vel[2])/35,0.25,1),c=Math.cos(a),sn=Math.sin(a);dir=[fh[0]*c-fh[2]*sn,0,fh[0]*sn+fh[2]*c];}
     const sideD=[-dir[2],0,dir[0]];
     const vl=V.dot(vp,dir),vs=V.dot(vp,sideD);
-    let mu=0.02*rough+(g.main?s.ctl.brake*0.55:0);if(g.tail||g.tip||g.prop)mu=0.5;
+    let mu=0.02*rough+(g.main?s.ctl.brake*0.55:0);if(g.tail||g.tip||g.prop||g.belly)mu=0.5;
     const Fl=-clamp(vl*4000,-mu*N,mu*N),Fs=-clamp(vs*9000,-0.8*N,0.8*N);
     const Fp=[dir[0]*Fl+sideD[0]*Fs,N,dir[2]*Fl+sideD[2]*Fs];
     for(let i=0;i<3;i++)Fw[i]+=Fp[i];const t=V.cross(rW,Fp);for(let i=0;i<3;i++)Tw[i]+=t[i];
@@ -181,10 +186,11 @@ Sim.prototype.gear=function(Fw,Tw){
 };
 
 Sim.prototype.integrate=function(dt){
-  const s=this,ac=AC;
+  const s=this,ac=s.ac;
   /* control surfaces follow the inputs at a realistic rate */
   for(const k of ["ail","elev","rud"]){const d=s.ctl[k]-s.surf[k];s.surf[k]+=clamp(d,-4*dt,4*dt);}
-  const ft=(AC.flapDetents[s.ctl.flapIdx]||0)/30,fd=ft-s.ctl.flap;s.ctl.flap+=clamp(fd,-dt/7,dt/7); /* flaps take about 7 s full travel */
+  const ft=(ac.flapDetents[s.ctl.flapIdx]||0)/(ac.flapMax||30),fd=ft-s.ctl.flap;s.ctl.flap+=clamp(fd,-dt/(ac.flapTime||7),dt/(ac.flapTime||7)); /* flaps take about 7 s full travel */
+  if(s.multi&&s.systemsStep)s.systemsStep(dt);
   s._dt=dt;const {F,M}=s.forces(),q=s.q;
   let Fw=Q.rot(q,b2l(F));const Tw=[0,0,0];
   const gr=s.gear(Fw,Tw);
@@ -222,6 +228,7 @@ Sim.prototype.step=function(dt){
 };
 
 Sim.prototype.engineStep=function(dt){
+  if(this.multi)return this.enginesStep(dt);
   const s=this,e=s.eng,ctl=s.ctl;
   /* fuel flow: about 0.45 lb per horsepower per hour at best power, more when rich of best power (an approximation) */
   if(e.running){const hp=(s.power||0)*AC.hp,rich=1+0.9*Math.max(0,ctl.mix-(s.mixOpt||1));s.gph=Math.max(0.8,hp*0.45/6*rich);const burn=s.gph*dt/3600;s.fuel=Math.max(0,s.fuel-burn);s.weight-=burn*6;s.mass=s.weight*0.45359;
@@ -235,7 +242,7 @@ Sim.prototype.engineStep=function(dt){
   const target=e.running?Math.min(2750,650+s.power*1700+Vkt*5.2):(e.restart?0:Math.min(2000,Vkt*12));
   e.rpm+=(target-e.rpm)*Math.min(1,dt*1.4);
 };
-Sim.prototype.tryRestart=function(){const e=this.eng;if(e.running)return false;
+Sim.prototype.tryRestart=function(){if(this.multi&&this.restartMulti)return this.restartMulti();const e=this.eng;if(e.running)return false;
   if(e.why==="engine failure"||e.why==="fuel exhaustion")return false;
   if(e.why==="carburetor ice"&&e.ice>0.3)return false;
   if(e.why==="mixture too lean"&&this.ctl.mix<this.mixOpt-0.25)return false;
@@ -266,12 +273,13 @@ Sim.prototype.update=function(dt){
     I.ai={p:I.ai.p+(Math.sin(s.t*0.3)*0.3)*dt*3,b:I.ai.b+0.6*dt};I.hdg=(I.hdg+dt*(1.2+Math.sin(s.t*0.07)))%360;}
   else{I.ai={p:pitch,b:bank};I.hdg=hdg;}
   const nb=s.nonGravB||[0,0,-s.mass*G];
-  s.out={hdg,hdgT,pitch,bank,track,gs:gs/KT,tas:(a.Vt||0)/KT,ias:I.ias,iasTrue,altInd,altMSL:s.pos[1]/FT,agl:(s.pos[1]-s.fieldElev-1.17)/FT,elevGnd:s.fieldElev/FT,lee:s.lee||0,updraft:s.aero&&s.aero.wind?s.aero.wind[1]/FT*60:0,
-    vs:s.vel[1]/FT*60,vsi:I.vsi,alpha:(a.alpha||0)*R2D,beta:(a.beta||0)*R2D,crit:(a.crit||AC.acrit)*R2D,stalled:a.stalled||0,
+  s.out={hdg,hdgT,pitch,bank,track,gs:gs/KT,tas:(a.Vt||0)/KT,ias:I.ias,iasTrue,altInd,altMSL:s.pos[1]/FT,agl:(s.pos[1]-s.fieldElev-s.gz)/FT,elevGnd:s.fieldElev/FT,lee:s.lee||0,updraft:s.aero&&s.aero.wind?s.aero.wind[1]/FT*60:0,
+    vs:s.vel[1]/FT*60,vsi:I.vsi,alpha:(a.alpha||0)*R2D,beta:(a.beta||0)*R2D,crit:(a.crit||s.ac.acrit||AC.acrit)*R2D,stalled:a.stalled||0,
     g:-nb[2]/(s.mass*G),ball:clamp(-nb[1]/(Math.max(1,-nb[2])),-0.25,0.25),turnRate:(s.w[2]*Math.cos(bank*D2R)+s.w[1]*Math.sin(bank*D2R))*R2D,
-    rollRate:s.w[0]*R2D,rpm:s.eng.rpm,running:s.eng.running,power:s.power,flaps:s.ctl.flap*30,flapSet:AC.flapDetents[s.ctl.flapIdx],
+    rollRate:s.w[0]*R2D,rpm:s.eng.rpm,running:s.eng.running,power:s.power,flaps:s.ctl.flap*(s.ac.flapMax||30),flapSet:s.ac.flapDetents[s.ctl.flapIdx],
     stallWarn:(a.alpha||0)>(a.crit||1)-0.075&&!s.wow&&(a.Vt||0)>10,da:A.da/FT,pa:Ash.pa/FT,rho:A.rho,oat:A.T-273.15,
     wow:s.wow,fuel:s.fuel,gph:s.gph,x:s.pos[0],z:s.pos[2],ice:s.eng.ice,mixOpt:s.mixOpt,mixFactor:s.mixFactor};
+  if(s.multi&&s.outMulti)s.outMulti(s.out);
 };
 /* VOR receiver: radial (station's own magnetic variation), CDI in dots of 2 degrees, TO/FROM, a simple
    line-of-sight check against terrain, and DME. */
@@ -284,5 +292,5 @@ Sim.prototype.vor=function(st,obs){if(!st)return {flag:"OFF",dots:0,dist:0,radia
   const ok=los&&dist<Math.min(130,radioH+10);
   return {radial,dist,flag:ok?(from?"FROM":"TO"):"OFF",dots:ok?clamp(from?-d/2:d/2,-5,5):0,los};};
 
-root.FSIM={Sim,AC,atmo,fromHPB,Q,V,b2l,l2b,KT,FT,D2R,R2D,clamp};
+root.FSIM={Sim,AC,atmo,fromHPB,Q,V,b2l,l2b,KT,FT,D2R,R2D,clamp,interp1,interp2,elevRad,ailRad};
 })(typeof window!=="undefined"?window:globalThis);

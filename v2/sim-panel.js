@@ -27,8 +27,9 @@ function hub(r){g.fillStyle="#333";g.beginPath();g.arc(0,0,r*0.08,0,TAU);g.fill(
 
 /* airspeed: 0 to 200 knots, the low end compressed as on a real dial */
 function asiAng(k){k=Math.max(0,Math.min(200,k));return (k<40?k/40*28:28+(k-40)/160*302)*D2R;}
-function asi(x,y,r,s,ac){face(x,y,r);const ias=s.ias;
-  arc(r*0.86,asiAng(ac.vs0),asiAng(ac.vfe),"#f2f2f2",r*0.07);arc(r*0.92,asiAng(ac.vs1),asiAng(ac.vno),"#20b04b",r*0.07);arc(r*0.92,asiAng(ac.vno),asiAng(ac.vne),"#f2c21b",r*0.07);
+function asi(x,y,r,s,ac){face(x,y,r);const ias=s.ias;const vfe=ac.vfeFull||ac.vfe;
+  arc(r*0.86,asiAng(ac.vs0),asiAng(vfe),"#f2f2f2",r*0.07);arc(r*0.92,asiAng(ac.vs1),asiAng(ac.vno),"#20b04b",r*0.07);arc(r*0.92,asiAng(ac.vno),asiAng(ac.vne),"#f2c21b",r*0.07);
+  if(ac.vmc){const m=asiAng(ac.vmc),b=asiAng(ac.vyse);g.lineWidth=r*0.05;g.strokeStyle="#e5302a";g.beginPath();g.moveTo(Math.sin(m)*r*0.98,-Math.cos(m)*r*0.98);g.lineTo(Math.sin(m)*r*0.78,-Math.cos(m)*r*0.78);g.stroke();g.strokeStyle="#2f7be0";g.beginPath();g.moveTo(Math.sin(b)*r*0.98,-Math.cos(b)*r*0.98);g.lineTo(Math.sin(b)*r*0.78,-Math.cos(b)*r*0.78);g.stroke();}
   g.strokeStyle="#e5302a";g.lineWidth=r*0.05;const a=asiAng(ac.vne);g.beginPath();g.moveTo(Math.sin(a)*r*0.98,-Math.cos(a)*r*0.98);g.lineTo(Math.sin(a)*r*0.78,-Math.cos(a)*r*0.78);g.stroke();
   for(let k=40;k<=200;k+=10){const a=asiAng(k);g.strokeStyle="#e8e8e8";g.lineWidth=k%20?1:2;g.beginPath();g.moveTo(Math.sin(a)*r*0.95,-Math.cos(a)*r*0.95);g.lineTo(Math.sin(a)*r*(k%20?0.86:0.8),-Math.cos(a)*r*(k%20?0.86:0.8));g.stroke();
     if(k%20===0&&k<=180)label(k,Math.sin(a)*r*0.64,-Math.cos(a)*r*0.64,r*0.17);}
@@ -83,7 +84,42 @@ function cdi(x,y,r,s){face(x,y,r);g.save();g.rotate(-s.obs*D2R);for(let d=0;d<36
 function bar(x,y,w,h,v,lbl,col,txt){g.fillStyle="#0c0f13";g.fillRect(x,y,w,h);g.fillStyle=col;const fh=h*Math.max(0,Math.min(1,v));g.fillRect(x+2,y+h-fh,w-4,fh);
   label(lbl,x+w/2,y+h+10,10,"#aaa");if(txt)label(txt,x+w/2,y-9,10,"#ddd");}
 
-P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=window.FSIM.AC,I=sim.inst;g.setTransform(dpr,0,0,dpr,0,0);
+
+/* small engine gauge: 240 degree scale, one needle per engine (numbered on twins), colored arcs */
+function eg(x,y,r,lbl,min,max,vals,arcs,step,fmt,unit){face(x,y,r);const A=v=>(-120+Math.max(min,Math.min(max*1.04,v))/1*0+(-0)+(Math.max(min,Math.min(max*1.04,v))-min)/(max-min)*240)*D2R;
+  (arcs||[]).forEach(([a,b,c])=>arc(r*0.86,A(a),A(b),c,r*0.11));
+  for(let v=min;v<=max+1e-6;v+=step){const a=A(v);g.strokeStyle="#e8e8e8";g.lineWidth=1.4;g.beginPath();g.moveTo(Math.sin(a)*r*0.95,-Math.cos(a)*r*0.95);g.lineTo(Math.sin(a)*r*0.78,-Math.cos(a)*r*0.78);g.stroke();
+    label(fmt?fmt(v):String(v),Math.sin(a)*r*0.58,-Math.cos(a)*r*0.58,r*0.2);}
+  label(lbl,0,r*0.36,r*0.17,"#aaa");if(unit)label(unit,0,r*0.58,r*0.15,"#888");
+  vals.forEach((v,i)=>{if(v==null)return;needle(A(v),r*0.84,r*0.07,i?"#9fd3ff":"#fff");if(vals.length>1){const a=A(v);label(String(i+1),Math.sin(a)*r*0.32,-Math.cos(a)*r*0.32,r*0.16,i?"#9fd3ff":"#fff");}});hub(r);done();}
+function engCluster(sim,o,x,y,r){const t=sim.ac,E=o.engs||[],k=t.engines[0].kind,s=r*0.5,dx=r*0.58,dy=r*0.58;
+  if(k==="tp"){eg(x-dx,y-dy,s,"TORQUE",0,60,E.map(e=>e.torque),[[10,50,"#20b04b"],[50,52,"#f2c21b"]],10,null,"PSI");
+    eg(x+dx,y-dy,s,"ITT",200,900,E.map(e=>e.itt),[[400,725,"#20b04b"],[725,740,"#f2c21b"],[740,900,"#e5302a"]],100,v=>v/100,"x100 °C");
+    eg(x-dx,y+dy,s,"PROP",0,24,E.map(e=>e.rpm/100),[[16,22,"#20b04b"]],4,null,"x100 RPM");
+    eg(x+dx,y+dy,s,"Ng",0,110,E.map(e=>e.ng),[[52,101.5,"#20b04b"]],20,null,"%");}
+  else{const e0=t.engines[0];eg(x-dx,y-dy,s,"MAN PRESS",10,35,E.map(e=>e.mp),[[15,e0.ratedMP,"#20b04b"]],5,null,"IN HG");
+    eg(x+dx,y-dy,s,"RPM",0,30,E.map(e=>e.rpm/100),[[e0.minGov/100,e0.maxRPM/100,"#20b04b"]],5,null,"x100");
+    eg(x-dx,y+dy,s,"CHT",100,500,E.map(e=>e.cht),[[200,460,"#20b04b"],[460,500,"#e5302a"]],100,v=>v/100,"x100 °F");
+    eg(x+dx,y+dy,s,"FUEL FLOW",0,t.engines.length>1?24:20,E.map(e=>e.ff),[[0,t.engines.length>1?20:17,"#20b04b"]],4,null,"GPH");}}
+function multiLevers(sim,o,lx,by,bh){const t=sim.ac,c=sim.ctl,n=t.engines.length,tp=t.engines[0].kind==="tp",bw=13;let x=lx;
+  const grp=(arr,col,lbl,fmtv)=>{arr.forEach((v,i)=>{const sel=c.sel===i;g.fillStyle="#0c0f13";g.fillRect(x,by,bw,bh);g.fillStyle=col;const vv=Math.max(0,v);g.fillRect(x+2,by+bh*(1-vv),bw-4,bh*vv);
+      if(tp&&lbl==="PWR"&&v<0){g.fillStyle="#e5302a";g.fillRect(x+2,by+bh,bw-4,Math.min(28,-v*80));}
+      if(sel){g.strokeStyle="#f2c21b";g.lineWidth=2;g.strokeRect(x-1,by-1,bw+2,bh+2);}x+=bw+3;});
+    label(lbl,x-(bw+3)*arr.length/2-1,by+bh+10,9,"#aaa");if(fmtv)label(fmtv,x-(bw+3)*arr.length/2-1,by-9,9,"#ddd");x+=6;};
+  grp(c.thrE,"#d9d9d9",tp?"PWR":"THR",tp&&Math.min(...c.thrE)<0?"BETA":Math.round(c.thr*100)+"%");
+  grp(c.propE,"#3a7bd5","PROP",Math.min(...c.propE)<0.04&&n>1?"FEATH":null);
+  grp(c.mixE,"#d23d2c",tp?"COND":"MIX",tp?(c.mix<0.05?"CUT":c.mix<0.5?"LOW":"HIGH"):(c.mix>=0.995?"RICH":Math.round(c.mix*100)+"%"));
+  /* flaps */const fm=t.flapMax,fd=t.flapDetents;g.fillStyle="#0c0f13";g.fillRect(x,by,20,bh);fd.forEach((d,i)=>label(d,x+30,by+bh*d/fm+4,9,"#aaa"));g.fillStyle="#fff";g.fillRect(x+2,by+bh*(o.flaps/fm)-2,16,4);g.fillStyle="#f5a21b";g.fillRect(x+2,by+bh*(o.flapSet/fm)-1,16,2);label("FLAPS",x+10,by+bh+10,9,"#aaa");x+=42;
+  /* trim */g.fillStyle="#0c0f13";g.fillRect(x+3,by,10,bh);g.fillStyle="#fff";g.fillRect(x,by+bh/2-c.trim*bh/2-2,16,4);label("TRIM",x+8,by+bh+10,9,"#aaa");x+=24;
+  /* gear */if(t.gear==="retract"){const gp=o.gearPos;g.fillStyle="#0c0f13";g.fillRect(x,by,30,bh*0.55);
+    g.fillStyle="#cfd3d8";const ky=c.gearDown?by+bh*0.55-18:by+4;g.beginPath();g.arc(x+15,ky+7,8,0,TAU);g.fill();label(c.gearDown?"DN":"UP",x+15,ky+7,8,"#000");
+    const lights=gp>0.99?"#25d65b":gp>0.01?"#e5302a":null;for(let i=0;i<3;i++){g.fillStyle=lights||"#22262b";g.beginPath();g.arc(x+6+i*9,by+bh*0.55+12,3.6,0,TAU);g.fill();}
+    label("GEAR",x+15,by+bh*0.55+26,9,"#aaa");if(o.horn&&Math.floor(performance.now()/250)%2){g.fillStyle="#e5302a";g.fillRect(x-4,by+bh*0.55+34,38,14);label("HORN",x+15,by+bh*0.55+41,9,"#fff");}x+=40;}
+  if(t.cowl){label("COWL",x+12,by+bh+10,9,"#aaa");g.fillStyle="#0c0f13";g.fillRect(x+4,by+bh*0.6,16,bh*0.4);g.fillStyle="#9aa1a8";g.fillRect(x+6,by+bh-bh*0.4*c.cowl,12,bh*0.4*c.cowl);label(c.cowl>0.75?"OPEN":c.cowl>0.25?"HALF":"CL",x+12,by+bh*0.6-9,8,"#ddd");x+=28;}
+  label("FUEL "+sim.fuel.toFixed(0)+" gal  "+sim.gph.toFixed(1)+" gph",lx+80,by+bh+28,10,sim.fuel<15?"#ff9d8f":"#ddd");
+  if(n>1)label("Levers: "+(c.sel<0?"both":c.sel===0?"left":"right")+" (T)",lx+80,by+bh+42,9,"#aaa");
+  if(sim.ctl.brake>0.05&&o.wow){g.fillStyle="#d23d2c";g.fillRect(lx,by+bh+50,96,14);label("BRAKES",lx+48,by+bh+57,9,"#fff");}}
+P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=sim.ac||window.FSIM.AC,I=sim.inst;g.setTransform(dpr,0,0,dpr,0,0);
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#2b3038");gr.addColorStop(1,"#1d2128");g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.fillStyle="rgba(255,255,255,.05)";g.fillRect(0,0,W,2);
   const narrow=W<760;const rows=narrow?2:2;
@@ -91,8 +127,9 @@ P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=window.FSIM.AC,I=sim.in
   const gx=r*1.15,colW=r*2.3,x0=narrow?gx+6:Math.max(gx+10,W*0.5-colW*2.15),y1=H*0.27,y2=H*0.73;
   const S={ias:I.ias,aiPitch:I.ai.p,aiBank:I.ai.b,alt:I.alt,baro:sim.qnh/3386.39,turnRate:o.turnRate,ball:o.ball,hiHdg:I.hdg,vsi:I.vsi,rpm:o.rpm,rough:sim.eng.rough,obs:ext.obs,dots:ext.vor.dots,flag:ext.vor.flag,nav:ext.navLabel,vacFail:!!sim.fail.vacuum};
   asi(x0,y1,r,S,ac);ai(x0+colW,y1,r,S);alt(x0+colW*2,y1,r,S);tc(x0,y2,r,S);hi(x0+colW,y2,r,S);vsi(x0+colW*2,y2,r,S);
-  const xr=x0+colW*3;if(xr+r<W){tach(xr,y1,r*0.9,S);cdi(xr,y2,r*0.9,S);}
-  const lx=xr+r*1.25;if(lx+170<W||narrow&&lx+150<W){const bw=22,bh=H*0.5,by=H*0.2;
+  const xr=x0+colW*3;if(xr+r<W){if(sim.multi)engCluster(sim,o,xr,y1,r);else tach(xr,y1,r*0.9,S);cdi(xr,y2,r*0.9,S);}
+  if(sim.multi){const lx=xr+r*1.25;if(lx+150<W)multiLevers(sim,o,lx,H*0.16,H*0.48);}
+  else{const lx=xr+r*1.25;if(lx+170<W||narrow&&lx+150<W){const bw=22,bh=H*0.5,by=H*0.2;
     bar(lx,by,bw,bh,sim.ctl.thr,"THR","#d9d9d9",Math.round(sim.ctl.thr*100)+"%");
     bar(lx+34,by,bw,bh,sim.ctl.mix,"MIX","#d23d2c",sim.ctl.mix>=0.995?"RICH":Math.round(sim.ctl.mix*100)+"%");
     if(o.mixOpt&&sim.ctl.mix<0.99){g.fillStyle="#20b04b";g.fillRect(lx+32,by+bh*(1-o.mixOpt)-1,bw+4,2);}
@@ -100,9 +137,9 @@ P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=window.FSIM.AC,I=sim.in
     /* trim */g.fillStyle="#0c0f13";g.fillRect(lx+128,by,14,bh);g.fillStyle="#fff";const tr=sim.ctl.trim;g.fillRect(lx+124,by+bh/2-tr*bh/2-2,22,4);label("TRIM",lx+135,by+bh+10,10,"#aaa");label("UP",lx+135,by-9,9,"#888");
     label("FUEL "+sim.fuel.toFixed(1)+" gal  "+sim.gph.toFixed(1)+" gph",lx+48,by+bh+64,10,sim.fuel<10?"#ff9d8f":"#ddd");
     if(sim.ctl.carbHeat){g.fillStyle="#f2c21b";g.fillRect(lx,by+bh+22,96,16);label("CARB HEAT ON",lx+48,by+bh+30,10,"#000");}
-    if(sim.ctl.brake>0.05&&o.wow){g.fillStyle="#d23d2c";g.fillRect(lx,by+bh+40,96,16);label("BRAKES",lx+48,by+bh+48,10,"#fff");}}
+    if(sim.ctl.brake>0.05&&o.wow){g.fillStyle="#d23d2c";g.fillRect(lx,by+bh+40,96,16);label("BRAKES",lx+48,by+bh+48,10,"#fff");}}}
   /* stall warning light */
   if(o.stallWarn){g.fillStyle="#e5302a";g.fillRect(8,6,74,18);label("STALL",45,15,11,"#fff");}
-  if(!o.running){g.fillStyle="#f2c21b";g.fillRect(8,28,74,18);label("ENGINE",45,37,11,"#000");}
+  if(!o.running){g.fillStyle="#f2c21b";g.fillRect(8,28,74,18);label(sim.multi&&sim.engs.length>1?(o.engs.map((e,i)=>e.running?"":i?"R ENG":"L ENG").filter(Boolean).join(" ")||"ENGINE"):"ENGINE",45,37,11,"#000");}
 };
 })();

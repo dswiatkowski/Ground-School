@@ -35,9 +35,13 @@ I.apply=function(sim,dt,ui){const ctl=sim.ctl,act={};const shift=keys.has("Shift
   const drive=(name,neg,pos)=>{const want=(keys.has(pos)?1:0)-(keys.has(neg)?1:0);if(want)k[name]=Math.max(-lim,Math.min(lim,k[name]+want*rate));else k[name]-=Math.sign(k[name])*Math.min(Math.abs(k[name]),ret);};
   drive("ail","ArrowLeft","ArrowRight");drive("elev","ArrowUp","ArrowDown");drive("rud","KeyZ","KeyX");
   let ail=k.ail,elev=k.elev,rud=k.rud,thrAbs=null,brakes=keys.has("Space")?1:0;
-  const tr=dt*0.45;if(keys.has("Equal")||keys.has("NumpadAdd")||keys.has("PageUp"))ctl.thr=Math.min(1,ctl.thr+tr);if(keys.has("Minus")||keys.has("NumpadSubtract")||keys.has("PageDown"))ctl.thr=Math.max(0,ctl.thr-tr);
+  const tr=dt*0.45,up=keys.has("Equal")||keys.has("NumpadAdd")||keys.has("PageUp"),dn=keys.has("Minus")||keys.has("NumpadSubtract")||keys.has("PageDown");
+  if(sim.multi){if(up)sim.lever("thr",tr);if(dn)sim.lever("thr",-tr);if(keys.has("Period"))sim.lever("prop",dt*0.35);if(keys.has("Comma"))sim.lever("prop",-dt*0.35);
+    if(keys.has("KeyM"))sim.lever("mix",dt*0.12);if(keys.has("KeyN"))sim.lever("mix",-dt*0.12);
+    if(I.pressed("KeyG"))act.gear=1;if(I.pressed("KeyK"))act.cowl=1;if(I.pressed("KeyT"))act.sel=1;}
+  else{if(up)ctl.thr=Math.min(1,ctl.thr+tr);if(dn)ctl.thr=Math.max(0,ctl.thr-tr);}
   if(keys.has("BracketRight"))ctl.trim=Math.min(1,ctl.trim+dt*0.25);if(keys.has("BracketLeft"))ctl.trim=Math.max(-1,ctl.trim-dt*0.25);
-  if(keys.has("KeyM"))ctl.mix=Math.min(1,ctl.mix+dt*0.12);if(keys.has("KeyN"))ctl.mix=Math.max(0,ctl.mix-dt*0.12);
+  if(!sim.multi){if(keys.has("KeyM"))ctl.mix=Math.min(1,ctl.mix+dt*0.12);if(keys.has("KeyN"))ctl.mix=Math.max(0,ctl.mix-dt*0.12);}
   if(I.pressed("KeyF"))act.flapDown=1;if(I.pressed("KeyR"))act.flapUp=1;if(I.pressed("KeyH"))act.carb=1;if(I.pressed("KeyC"))act.view=1;if(I.pressed("KeyP")||I.pressed("Escape"))act.pause=1;
   for(let d=1;d<=6;d++)if(I.pressed("Digit"+d))act.radio=d-1;
   if(I.pressed("KeyO"))act.obs=shift?-5:5;if(I.pressed("KeyI"))act.obs=shift?-1:1;if(I.pressed("KeyL"))act.labels=1;if(I.pressed("KeyS"))act.start=1;if(I.pressed("KeyV"))act.nav=1;

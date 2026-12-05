@@ -80,6 +80,7 @@ Sim.prototype.reset=function(o){
   s.w=[0,0,0];                                           /* body rates p,q,r rad/s */
   s.ctl={ail:0,elev:0,rud:0,thr:o.thr!=null?o.thr:(onGround?0:0.62),flapIdx:o.flapIdx||0,flap:(AC.flapDetents[o.flapIdx||0]||0)/30,trim:o.trim!=null?o.trim:-0.06,mix:o.mix!=null?o.mix:1,carbHeat:false,brake:0,steer:0};
   s.surf={ail:0,elev:0,rud:0};
+  s.fuel=o.fuelGal!=null?o.fuelGal:40;s.fuelUsable=53;s.gph=0;             /* gallons; 172S usable fuel is about 53 gal */
   s.eng={running:o.engineOut?false:true,rpm:onGround?(o.thr?2000:700):2300,ice:0,iceRate:o.carbIce||0,failAt:o.failAt||null,rough:0};
   s.fail={pitot:false,static:false,vacuum:false,...(o.fail||{})};
   s.t=0;s.crashed=null;s.offRunway=false;s.lee=0;s.hyst=0;s.adot=0;s.alphaPrev=null;s.gnd=onGround;s.wow=onGround;s.touch=null;s.lastTouch=null;
@@ -131,7 +132,7 @@ Sim.prototype.forces=function(){
   let mf=mx>=mopt?1-1.6*Math.pow(mx-mopt,2):1-7*Math.pow(mopt-mx,2);
   if(mx<mopt-0.32)mf=0;                                         /* too lean: engine quits */
   const thrEff=0.06+0.94*ctl.thr;
-  let P=0;if(e.running){P=Pmax*thrEff*Math.max(0,mf)*(1-e.ice)*(ctl.carbHeat?0.9:1);if(mf<=0||e.ice>0.92){e.running=false;e.why=mf<=0?"mixture too lean":"carburetor ice";}}
+  let P=0;if(e.running){P=Pmax*thrEff*Math.max(0,mf)*(1-e.ice)*(ctl.carbHeat?0.9:1)*(e.partial!=null?e.partial:1);if(mf<=0||e.ice>0.92){e.running=false;e.why=mf<=0?"mixture too lean":"carburetor ice";}}
   const Vkt=Vt/KT;const eta=0.58+0.32*clamp(Vt/40,0,1);                          /* fixed pitch prop: less efficient at low speed */
   let T=e.running?eta*P/Math.sqrt(Vt*Vt+33*33):-(0.07*Vt*Vt);
   if(!e.running&&Vt<12)T=0;
@@ -222,16 +223,20 @@ Sim.prototype.step=function(dt){
 
 Sim.prototype.engineStep=function(dt){
   const s=this,e=s.eng,ctl=s.ctl;
+  /* fuel flow: about 0.45 lb per horsepower per hour at best power, more when rich of best power (an approximation) */
+  if(e.running){const hp=(s.power||0)*AC.hp,rich=1+0.9*Math.max(0,ctl.mix-(s.mixOpt||1));s.gph=Math.max(0.8,hp*0.45/6*rich);const burn=s.gph*dt/3600;s.fuel=Math.max(0,s.fuel-burn);s.weight-=burn*6;s.mass=s.weight*0.45359;
+    if(s.fuel<=0){e.running=false;e.why="fuel exhaustion";}}else s.gph=0;
+  if(e.partial!=null&&e.running)s.power*=1;
   if(e.failAt!=null&&s.t>=e.failAt&&e.running){e.running=false;e.why="engine failure";e.failAt=null;}
   if(e.iceRate&&e.running){if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.04*dt);else if(ctl.thr<0.95)e.ice=Math.min(1,e.ice+e.iceRate*dt);}
   else if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.04*dt);
-  e.rough=ctl.carbHeat&&e.ice>0.05?0.5:(s.mixFactor<0.75?0.6:0);
+  e.rough=e.partial!=null?0.7:ctl.carbHeat&&e.ice>0.05?0.5:(s.mixFactor<0.75?0.6:0);
   const Vkt=(s.aero?s.aero.Vt:0)/KT;
   const target=e.running?Math.min(2750,650+s.power*1700+Vkt*5.2):(e.restart?0:Math.min(2000,Vkt*12));
   e.rpm+=(target-e.rpm)*Math.min(1,dt*1.4);
 };
 Sim.prototype.tryRestart=function(){const e=this.eng;if(e.running)return false;
-  if(e.why==="engine failure")return false;
+  if(e.why==="engine failure"||e.why==="fuel exhaustion")return false;
   if(e.why==="carburetor ice"&&e.ice>0.3)return false;
   if(e.why==="mixture too lean"&&this.ctl.mix<this.mixOpt-0.25)return false;
   e.running=true;e.why=null;return true;};
@@ -266,7 +271,7 @@ Sim.prototype.update=function(dt){
     g:-nb[2]/(s.mass*G),ball:clamp(-nb[1]/(Math.max(1,-nb[2])),-0.25,0.25),turnRate:(s.w[2]*Math.cos(bank*D2R)+s.w[1]*Math.sin(bank*D2R))*R2D,
     rollRate:s.w[0]*R2D,rpm:s.eng.rpm,running:s.eng.running,power:s.power,flaps:s.ctl.flap*30,flapSet:AC.flapDetents[s.ctl.flapIdx],
     stallWarn:(a.alpha||0)>(a.crit||1)-0.075&&!s.wow&&(a.Vt||0)>10,da:A.da/FT,pa:Ash.pa/FT,rho:A.rho,oat:A.T-273.15,
-    wow:s.wow,x:s.pos[0],z:s.pos[2],ice:s.eng.ice,mixOpt:s.mixOpt,mixFactor:s.mixFactor};
+    wow:s.wow,fuel:s.fuel,gph:s.gph,x:s.pos[0],z:s.pos[2],ice:s.eng.ice,mixOpt:s.mixOpt,mixFactor:s.mixFactor};
 };
 /* VOR receiver: radial (station's own magnetic variation), CDI in dots of 2 degrees, TO/FROM, a simple
    line-of-sight check against terrain, and DME. */

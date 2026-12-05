@@ -240,5 +240,73 @@ add({id:"imc",group:"inst",title:"Into the clouds: the 180 degree turn",where:"N
     hold("You're in cloud. Eyes inside: wings level, hold altitude for 10 seconds.",10,{alt:[8000,200],bankAbs:[0,10]},{grade:true}),
     until("Standard rate turn left to 180, holding altitude.",s=>hd(s.out.hdg,180)<15,{max:120,track:{alt:[8000,200],ias:[95,10,10],bankAbs:[15,10]},grade:true}),
     hold("Roll out on 180 and hold it until you're back in the clear.",30,{alt:[8000,200],hdg:[180,20]},{grade:true})]});
+
+/* =========================================================== */
+G("radio","Radio and towered airports","Talk to Centennial and Rocky Mountain Metro towers, and self-announce at a non-towered field. Other traffic is flying the pattern.");
+const ATC=()=>window.FATC&&FATC.state();
+add({id:"twrpattern",group:"radio",title:"Towered departure and closed traffic, Centennial",where:"KAPA runway 35R, tower 118.9, two other airplanes in the pattern",topics:["towered","radio","phrase","pattern"],atc:{enforce:true,traffic:2,required:true,ap:"KAPA"},
+  setup:()=>onRunway("KAPA","35R",{tempC:8,windFrom:350+W().magVarAt(0,0),windKt:6}),
+  brief:"<p>Centennial is one of the busiest general aviation airports in the country. This lesson simulates its tower with two other airplanes in the pattern. You're at the end of runway 35R, ready to go.</p><p>Listen to the ATIS first and note the letter. Call the tower, ready for departure, closed traffic. <b>Don't roll until you hear \"cleared for takeoff\"</b>: starting a takeoff without it is a runway incursion. Fly the pattern the tower assigns, report midfield downwind, and don't land without \"cleared to land\". If the tower says follow traffic, find it before you turn base.</p><p>The radio panel is at the bottom left. Press <kbd>1</kbd> to <kbd>6</kbd> to pick a call. The tower answers out loud.</p><p class=\"small\">Simplified simulation: no ground control or taxi, and the tower's wording is generic AIM phraseology, not Centennial's actual procedures.</p>",
+  steps:[
+    until("Listen to the ATIS, then call the tower: ready for departure, closed traffic.",()=>ATC()&&ATC().cleared.to,{max:180,grade:true,score:c=>c.done?1:0}),
+    until("Cleared for takeoff. Full power, centerline, rotate at 55, climb at Vy.",s=>!s.wow&&s.out.agl>300,{max:90}),
+    until("Fly the right closed traffic at about 6,800 ft. Report midfield downwind when the radio offers it.",()=>ATC()&&ATC().cleared.land,{max:420,track:{alt:[6800,150]},grade:true}),
+    until("Cleared to land. Follow any traffic you were given, then base and final, flaps 30, 65 knots.",s=>s.wow&&s.lastTouch,{max:420}),
+    until("Slow down and stop on the runway.",s=>s.out.gs<3,{max:80,landing:true}),
+    until("Tell the tower you're clear of the runway.",()=>ATC()&&ATC().clear,{max:60,grade:true,score:c=>c.done?1:0})]});
+add({id:"bjcarrive",group:"radio",title:"Arrival at Rocky Mountain Metro with the tower",where:"12 NM southeast of KBJC, 8,000 ft, tower 118.6",topics:["towered","atcservices","radio"],atc:{enforce:true,traffic:1,required:true,ap:"KBJC"},
+  setup:()=>{const a=W().ap("KBJC");const mv=W().magVarAt(a.x,a.z);const x=a.x+8*NM,z=a.z+9*NM;return {x,z,mslFt:8000,hdg:(315-mv+360)%360,kias:98,thr:0.85,trim:-0.03,windFrom:300+mv,windKt:9,tempC:6,magVar:mv,_rw:["KBJC","30R"]};},
+  brief:"<p>You're southeast of Rocky Mountain Metro heading in to land. Class D airspace requires two-way radio contact before you enter it: the tower must answer with your callsign. Here the simulated Class D extends about 4 NM from the field and up to 2,500 ft above it. The real airspace around Denver is more complex, so check the sectional.</p><p>Get the ATIS, then call the tower well before 4 NM out with your position, altitude and the ATIS letter. Enter the pattern as instructed, report midfield, land with a clearance, then report clear of the runway.</p>",
+  steps:[
+    until("Listen to the ATIS and note the letter.",()=>ATC()&&ATC().heardAtis,{max:120,grade:true,score:c=>c.done?1:0}),
+    until("Call the tower, inbound for landing, before you're 4 miles out.",()=>ATC()&&ATC().contact.tower,{max:240,grade:true,score:c=>c.done?1:0}),
+    until("Enter downwind as instructed and report midfield.",()=>ATC()&&ATC().cleared.land,{max:600}),
+    until("Cleared to land. Base, final, flaps 30, 65 knots.",s=>s.wow&&s.lastTouch,{max:400}),
+    until("Stop on the runway.",s=>s.out.gs<3,{max:80,landing:true}),
+    until("Report clear of the runway.",()=>ATC()&&ATC().clear,{max:60})]});
+add({id:"ctaf",group:"radio",title:"Non-towered pattern at Erie: self-announce",where:"8 NM south of KEIK, 7,000 ft, CTAF from the airport data",topics:["nontowered","radio","pattern"],atc:{traffic:1,required:true,ap:"KEIK"},
+  setup:()=>{const a=W().ap("KEIK");const mv=W().magVarAt(a.x,a.z);const x=a.x-1*NM,z=a.z+8*NM;return {x,z,mslFt:7000,hdg:(355-mv+360)%360,kias:95,thr:0.8,trim:-0.03,windFrom:340+mv,windKt:6,tempC:6,magVar:mv,_rw:["KEIK","34"]};},
+  brief:"<p>No tower here. Everyone shares one frequency, the CTAF, and announces where they are and what they're doing, ending the call with the airport name. Check the AWOS for wind and altimeter. Announce 10 or so miles out, then downwind, base, final, and clear of the runway. Look for the other airplane in the pattern.</p><p>Erie's frequencies here come from the OurAirports data. Confirm the current CTAF in the Chart Supplement.</p>",
+  steps:[
+    until("Listen to the AWOS, then announce your position and intentions.",()=>ATC()&&ATC().announced.ctaf_in,{max:240,grade:true,score:c=>c.done?1:0}),
+    until("Enter the downwind for runway 34 and announce it.",()=>ATC()&&ATC().announced.ctaf_downwind,{max:400,grade:true,score:c=>c.done?1:0}),
+    until("Announce base, then final, and land.",s=>s.wow&&s.lastTouch,{max:400}),
+    until("Stop, then announce clear of the runway.",()=>ATC()&&ATC().announced.ctaf_clear,{max:120,landing:true})]});
+
+/* =========================================================== */
+G("xc","Cross-country","A real mountain trip from Centennial to Leadville with a navigation log, fuel planning, radio calls and a diversion.");
+function town(n){const t=(W().feat&&W().feat.towns||[]).find(t=>t.n===n);return t?{x:t.x,z:t.z}:null;}
+function xcRoute(){const a=W().ap("KAPA"),b=W().ap("KAEJ"),l=W().ap("KLXV");const [kx,kz]=W().llToXZ(39.413,-105.757),[tx,tz]=W().llToXZ(38.912,-105.975);
+  const T=(n,note)=>Object.assign({n},town(n),{note});
+  return [{n:"KAPA",x:a.x,z:a.z},T("Bailey","US 285 enters the foothills"),T("Grant","Follow the US 285 valley: a direct line to the pass crosses an 11,500 ft ridge"),
+    {n:"Kenosha Pass",x:kx,z:kz,note:"About 10,000 ft. Cross 2,000 ft above in wind"},T("Fairplay","South Park, ground about 9,900 ft"),{n:"Trout Creek Pass",x:tx,z:tz,note:"About 9,500 ft, US 24/285"},
+    {n:"KAEJ",x:b.x,z:b.z,note:"Buena Vista, 7,946 ft, the best alternate on this route"},{n:"KLXV",x:l.x,z:l.z,note:"Leadville, 9,927 ft. Lean for the approach"}];}
+const wpIs=(Ls,name)=>{const R=Ls.lesson.route;const i=R.findIndex(w=>w.n===name);return (Ls.wp||1)>i;};
+add({id:"xc",group:"xc",title:"Cross-country: Centennial to Leadville through the passes",where:"KAPA › Bailey › Grant › Kenosha Pass › Fairplay › Trout Creek Pass › Buena Vista › KLXV, about 125 NM",topics:["xcplan","navlog","deadreck","fuelplan","pilotage"],
+  atc:{enforce:true,ap:"KAPA",depDir:"southwest",traffic:1},cruise:{ias:100,alt:12500,thr:0.9},
+  setup:function(){this.route=xcRoute();return onRunway("KAPA","35R",{tempC:5,windFrom:250+W().magVarAt(0,0),windKt:15,fuelGal:40,weight:2400});},
+  brief:"<p>A trip many Denver pilots make: southwest up the US 285 corridor, over Kenosha Pass into South Park, south over Trout Creek Pass into the Arkansas valley at Buena Vista, then north up the valley to Leadville. It avoids crossing the Mosquito Range, the highest terrain, by flying around it.</p><p>The navigation log is worked out from this flight's wind, with magnetic headings from the World Magnetic Model. Open <b>Nav log</b> any time. The data strip shows your next checkpoint with its bearing, distance and time. Cruise at 12,500 ft, the legal VFR altitude for westbound courses and the highest you can fly for more than 30 minutes without supplemental oxygen for the crew (14 CFR 91.211). Lean as you climb. Watch the fuel against the plan, and keep a 30 minute reserve.</p><p>Use <b>Time</b> to fly at 2x or 4x on the long legs.</p><p class=\"small\">Checkpoint towns come from public map data, and the two pass positions were checked against the terrain. This is practice for the decisions, not a substitute for a sectional and a mountain checkout.</p>",
+  steps:[
+    until("Get the ATIS, then call Centennial Tower ready for departure, southwest departure.",()=>window.FATC&&FATC.state()&&FATC.state().cleared.to,{max:240,grade:true,score:c=>c.done?1:0}),
+    until("Take off, turn toward Bailey (see NEXT on the data strip) and climb to 12,500 ft. Lean as you climb.",(s,c,Ls)=>s.inst.alt>12300||wpIs(Ls,"Bailey"),{max:1500}),
+    until("Bailey, then Grant, then Kenosha Pass. Hold 12,500 ft. Follow US 285 past Grant.",(s,c,Ls)=>wpIs(Ls,"Kenosha Pass"),{max:2400,track:{alt:[12500,200]},grade:true}),
+    until("Across South Park to Fairplay, then Trout Creek Pass.",(s,c,Ls)=>wpIs(Ls,"Trout Creek Pass"),{max:2400,track:{alt:[12500,200]},grade:true}),
+    until("Down to Buena Vista. Check the fuel against the log. Then turn north up the valley to Leadville.",(s,c,Ls)=>wpIs(Ls,"KAEJ"),{max:1500}),
+    until("Leadville: announce on the CTAF, lean for the approach, enter the pattern and land.",s=>s.wow&&s.lastTouch,{max:2400}),
+    until("Stop on the runway.",s=>s.out.gs<3,{max:100,landing:true}),
+    act((s,c,Ls)=>{const P=Ls.plan,res=P.gph/2;Ls.note("Fuel at shutdown "+s.fuel.toFixed(1)+" gal. The plan called for "+P.totF.toFixed(1)+" gal en route; a 30 minute reserve here is about "+res.toFixed(1)+" gal.",s.fuel<res);})]});
+add({id:"divert",group:"xc",title:"Diversion: rough engine in the Arkansas valley",where:"Trout Creek Pass › Buena Vista › Leadville, engine trouble north of Buena Vista",topics:["lost","precaution","enginetrouble","adm"],
+  atc:{traffic:0},cruise:{ias:95,alt:11500,thr:0.85},
+  setup:function(){const R=xcRoute();this.route=R.slice(5);const t=R[5],b=R[6];const mv=W().magVarAt(t.x,t.z);const hT=(Math.atan2(b.x-t.x,-(b.z-t.z))*180/Math.PI+360)%360;
+    return {x:t.x,z:t.z,mslFt:11500,hdg:(hT-mv+360)%360,kias:95,thr:0.85,mix:0.85,tempC:0,windFrom:200+mv,windKt:10,fuelGal:24,weight:2350,magVar:mv};},
+  brief:"<p>You're over Trout Creek Pass at 11,500 ft headed for Buena Vista, then north up the valley to Leadville. A few minutes past Buena Vista, the engine will start running rough and lose power.</p><p>The decision is yours: where's the nearest <i>suitable</i> airport? Not just the closest dot, but the one you can reach with the power you have, at a density altitude where you can still land and stop. The map shows the nearest airport with its bearing and distance. Announce on that airport's CTAF and land.</p>",
+  steps:[
+    until("Fly to Buena Vista (KAEJ), then turn north toward Leadville.",(s,c,Ls)=>wpIs(Ls,"KAEJ"),{max:900}),
+    until("Continue north up the valley.",(s,c,Ls)=>{const b=W().ap("KAEJ");return Math.hypot(s.pos[0]-b.x,s.pos[2]-b.z)/NM>6;},{max:600}),
+    act((s,c,Ls)=>{s.eng.partial=0.62;s.eng.rough=0.6;Ls.failT=s.t;}),
+    until("The engine is running rough and losing power. Fly the airplane, pick the nearest suitable airport, and turn now.",(s,c,Ls)=>{const b=W().ap("KAEJ"),l=W().ap("KLXV");const tb=(Math.atan2(b.x-s.pos[0],-(b.z-s.pos[2]))*180/Math.PI+360)%360;return Math.abs(((s.out.hdgT-tb+540)%360)-180)<30||s.t-Ls.failT>60;},{max:70,grade:true,score:(c,s,Ls)=>c.time<30?1:c.time<60?0.6:0.3}),
+    until("Get it on the ground at the airport you chose. Announce on the CTAF.",s=>s.wow&&s.out.gs<3,{max:900,landing:true}),
+    act((s,c,Ls)=>{const g=s.ground(s.pos[0],s.pos[2]);const ap=g.id?g.id.ap.id:null;Ls.divertTo=ap;Ls.note(ap==="KAEJ"?"Diverted to Buena Vista: closer, about 2,000 ft lower and with a longer runway than Leadville. The right call.":ap==="KLXV"?"Diverted to Leadville. You made it, but Buena Vista was behind you, closer and 2,000 ft lower, which matters with a sick engine.":"Landed off airport.",ap!=="KAEJ"&&ap!=="KLXV");})],
+  landAnywhere:true,grade:(Ls)=>Ls.divertTo==="KAEJ"||Ls.divertTo==="KLXV"});
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

@@ -89,6 +89,7 @@ P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=window.FSIM.AC,I=sim.in
     if(o.mixOpt&&sim.ctl.mix<0.99){g.fillStyle="#20b04b";g.fillRect(lx+32,by+bh*(1-o.mixOpt)-1,bw+4,2);}
     /* flaps */g.fillStyle="#0c0f13";g.fillRect(lx+70,by,26,bh);[0,10,20,30].forEach((d,i)=>label(d,lx+108,by+bh*i/3+4,10,"#aaa"));g.fillStyle="#fff";g.fillRect(lx+72,by+bh*(o.flaps/30)-2,22,4);g.fillStyle="#f5a21b";g.fillRect(lx+72,by+bh*(o.flapSet/30)-1,22,2);label("FLAPS",lx+83,by+bh+10,10,"#aaa");
     /* trim */g.fillStyle="#0c0f13";g.fillRect(lx+128,by,14,bh);g.fillStyle="#fff";const tr=sim.ctl.trim;g.fillRect(lx+124,by+bh/2-tr*bh/2-2,22,4);label("TRIM",lx+135,by+bh+10,10,"#aaa");label("UP",lx+135,by-9,9,"#888");
+    label("FUEL "+sim.fuel.toFixed(1)+" gal  "+sim.gph.toFixed(1)+" gph",lx+48,by+bh+64,10,sim.fuel<10?"#ff9d8f":"#ddd");
     if(sim.ctl.carbHeat){g.fillStyle="#f2c21b";g.fillRect(lx,by+bh+22,96,16);label("CARB HEAT ON",lx+48,by+bh+30,10,"#000");}
     if(sim.ctl.brake>0.05&&o.wow){g.fillStyle="#d23d2c";g.fillRect(lx,by+bh+40,96,16);label("BRAKES",lx+48,by+bh+48,10,"#fff");}}
   /* stall warning light */

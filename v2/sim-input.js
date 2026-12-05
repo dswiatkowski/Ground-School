@@ -39,6 +39,7 @@ I.apply=function(sim,dt,ui){const ctl=sim.ctl,act={};const shift=keys.has("Shift
   if(keys.has("BracketRight"))ctl.trim=Math.min(1,ctl.trim+dt*0.25);if(keys.has("BracketLeft"))ctl.trim=Math.max(-1,ctl.trim-dt*0.25);
   if(keys.has("KeyM"))ctl.mix=Math.min(1,ctl.mix+dt*0.12);if(keys.has("KeyN"))ctl.mix=Math.max(0,ctl.mix-dt*0.12);
   if(I.pressed("KeyF"))act.flapDown=1;if(I.pressed("KeyR"))act.flapUp=1;if(I.pressed("KeyH"))act.carb=1;if(I.pressed("KeyC"))act.view=1;if(I.pressed("KeyP")||I.pressed("Escape"))act.pause=1;
+  for(let d=1;d<=6;d++)if(I.pressed("Digit"+d))act.radio=d-1;
   if(I.pressed("KeyO"))act.obs=shift?-5:5;if(I.pressed("KeyI"))act.obs=shift?-1:1;if(I.pressed("KeyL"))act.labels=1;if(I.pressed("KeyS"))act.start=1;if(I.pressed("KeyV"))act.nav=1;
   if(keys.has("KeyQ"))ui.lookYaw=Math.min(2.6,ui.lookYaw+dt*2.2);else if(keys.has("KeyE"))ui.lookYaw=Math.max(-2.6,ui.lookYaw-dt*2.2);else ui.lookYaw*=Math.max(0,1-dt*4);
   /* game controllers, yokes, pedals */

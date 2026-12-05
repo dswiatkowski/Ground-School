@@ -10,6 +10,8 @@ I.bindings=()=>bindings||{};
 I.saveBindings=b=>{bindings=b;try{localStorage.setItem("gs-sim-bind",JSON.stringify(b));}catch(e){}};
 const k={ail:0,elev:0,rud:0};
 I.state={yoke:{x:0,y:0},touch:null,lastPad:null};
+/* mouse or finger head-look: drag the view to look around, it stays where you leave it; double-click (or double-tap) recenters */
+I.look={held:false};
 I.onKey=function(e,down){const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return false;
   const c=e.code;const handled=/^(Arrow|Key|Digit|Space|Equal|Minus|BracketLeft|BracketRight|PageUp|PageDown|Period|Comma|Slash|Escape|Backquote|NumpadAdd|NumpadSubtract)/.test(c);
   if(down){if(!keys.has(c))edge.add(c);keys.add(c);}else keys.delete(c);
@@ -45,7 +47,7 @@ I.apply=function(sim,dt,ui){const ctl=sim.ctl,act={};const shift=keys.has("Shift
   if(I.pressed("KeyF"))act.flapDown=1;if(I.pressed("KeyR"))act.flapUp=1;if(I.pressed("KeyH"))act.carb=1;if(I.pressed("KeyC"))act.view=1;if(I.pressed("KeyP")||I.pressed("Escape"))act.pause=1;
   for(let d=1;d<=6;d++)if(I.pressed("Digit"+d))act.radio=d-1;
   if(I.pressed("KeyO"))act.obs=shift?-5:5;if(I.pressed("KeyI"))act.obs=shift?-1:1;if(I.pressed("KeyL"))act.labels=1;if(I.pressed("KeyS"))act.start=1;if(I.pressed("KeyV"))act.nav=1;
-  if(keys.has("KeyQ"))ui.lookYaw=Math.min(2.6,ui.lookYaw+dt*2.2);else if(keys.has("KeyE"))ui.lookYaw=Math.max(-2.6,ui.lookYaw-dt*2.2);else ui.lookYaw*=Math.max(0,1-dt*4);
+  if(keys.has("KeyQ")){I.look.held=false;ui.lookYaw=Math.min(2.6,ui.lookYaw+dt*2.2);}else if(keys.has("KeyE")){I.look.held=false;ui.lookYaw=Math.max(-2.6,ui.lookYaw-dt*2.2);}else if(!I.look.held){ui.lookYaw*=Math.max(0,1-dt*4);ui.lookPitch*=Math.max(0,1-dt*4);}
   /* game controllers, yokes, pedals */
   const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);pollLearn(pads);
   const B=bindings||{};const axisOf=fn=>{const b=B[fn];if(!b)return null;const p=pads.find(x=>x.id===b.pad);if(!p)return null;const v=p.axes[b.axis];return v==null?null:(b.inv?-v:v);};

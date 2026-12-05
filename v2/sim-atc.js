@@ -37,7 +37,7 @@ const W2=()=>window.FWORLD;
 function dTop(ap){const A=W2().feat&&W2().feat.airspace;const a=A&&A.find(a=>a.c==="D"&&"K"+a.id===ap.id);return a&&a.hiFt?a.hiFt.toLocaleString()+" ft MSL":null;}
 /* ---------- messages ---------- */
 function push(who,text,spoken){st.log.push({who,text,t:st.sim.t});if(st.log.length>40)st.log.shift();
-  if(who!=="you"&&st.voice&&window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(spoken||text);u.rate=1.12;u.pitch=who==="atis"?0.9:1.0;speechSynthesis.speak(u);}catch(e){}
+  if(who!=="you"&&window.FAUDIO){FAUDIO.squelch();}if(who!=="you"&&st.voice&&window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(spoken||text);u.rate=1.12;u.pitch=who==="atis"?0.9:1.0;u.onstart=()=>{if(window.FAUDIO)FAUDIO.radio(true);};u.onend=u.onerror=()=>{if(window.FAUDIO){FAUDIO.radio(false);FAUDIO.squelch();}};speechSynthesis.speak(u);}catch(e){}
   if(A.onMessage)A.onMessage(who,text);}
 A.atisText=function(){const s=st.sim,ap=st.ap,rw=st.rw;const wd=Math.round(((s.wind.from-s.magVar+360)%360)/10)*10||360,wk=s.wind.kt;
   const T=Math.round(s.out.oat),alt=(s.qnh/3386.39).toFixed(2);const cl=st.cloud;const vis=st.vis||10;

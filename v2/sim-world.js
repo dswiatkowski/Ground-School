@@ -188,8 +188,21 @@ W.build=function(host,opts){
   /* clouds: a field of soft sprites that follows the airplane */
   const puff=new T.CanvasTexture(canvas(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,"rgba(255,255,255,.95)");gr.addColorStop(0.55,"rgba(248,250,253,.55)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
   const clouds=new T.Group();scene.add(clouds);const pmat=new T.SpriteMaterial({map:puff,depthWrite:false,fog:true});let cloudCfg=null,cloudC=[1e9,1e9];
-  function buildClouds(cx,cz){while(clouds.children.length)clouds.remove(clouds.children[0]);if(!cloudCfg||!cloudCfg.cover)return;const base=cloudCfg.baseFt*FT,rc=rnd(Math.floor(cx/20000)*7+Math.floor(cz/20000)*13+3);cloudC=[cx,cz];
-    const n=Math.round(220*cloudCfg.cover);for(let c=0;c<n;c++){const x0=cx+(rc()-0.5)*60000,z0=cz+(rc()-0.5)*60000;for(let k=0;k<8;k++){const s=new T.Sprite(pmat);const sz=600+rc()*900;s.scale.set(sz*1.6,sz,1);s.position.set(x0+(rc()-0.5)*1800,base+rc()*(cloudCfg.tops?cloudCfg.tops*FT-base:400)+sz*0.25,z0+(rc()-0.5)*1800);clouds.add(s);}}}
+  /* cloud layers (from the weather: few, scattered, broken, overcast, cumulonimbus). Sprites give texture; broken and overcast layers also get a solid deck */
+  const deckMatB=new T.MeshBasicMaterial({color:0x9aa3ad,fog:true,side:T.DoubleSide,transparent:true,opacity:0.97,depthWrite:false}),deckMatT=new T.MeshBasicMaterial({color:0xf2f5f8,fog:true,side:T.DoubleSide,transparent:true,opacity:0.97,depthWrite:false});
+  const cbMat=new T.SpriteMaterial({map:puff,depthWrite:false,fog:true,color:0xb9c0c8});const decks=[];
+  function buildClouds(cx,cz){while(clouds.children.length)clouds.remove(clouds.children[0]);decks.length=0;cloudC=[cx,cz];if(!cloudCfg||!cloudCfg.length)return;
+    cloudCfg.forEach((ly,li)=>{if(!ly||!ly.cover)return;const base=ly.baseFt*FT,top=(ly.tops||ly.baseFt+1500)*FT,rc=rnd(Math.floor(cx/20000)*7+Math.floor(cz/20000)*13+3+li*101);
+      if(ly.cb){/* towering cumulonimbus: a few tall stacks */const nc=Math.max(2,Math.round(6*ly.cover));for(let c=0;c<nc;c++){const x0=cx+(rc()-0.5)*70000,z0=cz+(rc()-0.5)*70000;const hgt=Math.min(top-base,11000);
+          for(let k=0;k<40;k++){const u=k/40,sp=new T.Sprite(k<6?cbMat:pmat);const sz=1800+rc()*1600+(u>0.85?2500:0);sp.scale.set(sz*1.5,sz,1);sp.position.set(x0+(rc()-0.5)*2600*(1+u*1.6*(u>0.85?2:0.4)),base+u*hgt,z0+(rc()-0.5)*2600*(1+u*0.6));clouds.add(sp);}}return;}
+      const thick=Math.min(top-base,1500),n=Math.round(240*ly.cover);for(let c=0;c<n;c++){const x0=cx+(rc()-0.5)*60000,z0=cz+(rc()-0.5)*60000;for(let k=0;k<8;k++){const sp=new T.Sprite(pmat);const sz=600+rc()*900;sp.scale.set(sz*1.6,sz,1);sp.position.set(x0+(rc()-0.5)*1800,base+rc()*thick*0.6+sz*0.25,z0+(rc()-0.5)*1800);clouds.add(sp);}}
+      if(ly.cover>=0.7){const g=new T.PlaneGeometry(90000,90000);g.rotateX(-Math.PI/2);const b=new T.Mesh(g,deckMatB),t2=new T.Mesh(g,deckMatT);b.position.y=base+60;t2.position.y=Math.min(top,base+2500)-60;b.renderOrder=-1;clouds.add(b,t2);decks.push({b,t:t2,cover:ly.cover});}});}
+  /* rain and snow around the camera */
+  const PN=2600,pGeo=new T.BufferGeometry(),pPos=new Float32Array(PN*3);for(let i=0;i<PN;i++){pPos[i*3]=(Math.random()-0.5)*240;pPos[i*3+1]=(Math.random()-0.5)*160;pPos[i*3+2]=(Math.random()-0.5)*240;}pGeo.setAttribute("position",new T.BufferAttribute(pPos,3));
+  const pMat=new T.PointsMaterial({color:0xdfe6ee,size:0.6,transparent:true,opacity:0.6,depthWrite:false,fog:false});const precipPts=new T.Points(pGeo,pMat);precipPts.visible=false;precipPts.frustumCulled=false;scene.add(precipPts);let precip=null;
+  function precipStep(dt,camPos,vel){if(!precip||!precipPts.visible)return;const fall=precip.kind==="snow"?1.6:9,a=pGeo.attributes.position.array;const vx=vel?vel[0]:0,vy=vel?vel[1]:0,vz=vel?vel[2]:0;
+    for(let i=0;i<PN;i++){let x=a[i*3]-vx*dt,y=a[i*3+1]-(fall+vy)*dt,z=a[i*3+2]-vz*dt;if(precip.kind==="snow"){x+=Math.sin(i+performance.now()*0.001)*0.02;}if(y<-80)y+=160;if(y>80)y-=160;if(x<-120)x+=240;if(x>120)x-=240;if(z<-120)z+=240;if(z>120)z-=240;a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z;}
+    pGeo.attributes.position.needsUpdate=true;precipPts.position.copy(camPos);}
   /* the airplane: an original Cessna 172 style model (sim-plane.js), with a cockpit for the inside view */
   let own=FPLANE.build(T,{type:"c172"}),plane=own.group,ownType="c172";scene.add(plane);
   /* the cockpit is drawn in a second pass with a near clip plane of 2 cm, so the cabin is never clipped and distant terrain keeps its depth precision */
@@ -216,8 +229,14 @@ W.build=function(host,opts){
   const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));shadow.rotation.x=-Math.PI/2;shadow.scale.set(11,8.5,1);scene.add(shadow);
   let lastReal=performance.now();
   R.resize=function(w,h){renderer.setSize(w,h,false);renderer.domElement.style.width=w+"px";renderer.domElement.style.height=h+"px";cam.aspect=w/h;cam.updateProjectionMatrix();};
-  R.setWeather=function(o){const m=(o.visSM||40)*1609;fog.near=Math.min(9000,m*0.12);fog.far=Math.max(300,m);cloudCfg=o.cloud||null;buildClouds(cloudC[0]<1e8?cloudC[0]:0,cloudC[1]<1e8?cloudC[1]:0);cloudC=[1e9,1e9];
-    const dim=o.cloud&&o.cloud.cover>0.8?0.75:1;R.ovc=dim<1;sun.intensity=0.95*dim;scene.background.setHex(dim<1?0xa9b6c4:0x8fb8e2);fog.color.setHex(dim<1?0xbcc6d0:0xb4cde6);R.imcBase=o.cloud&&o.cloud.cover>0.85?o.cloud.baseFt*FT:null;R.imcTop=o.cloud&&o.cloud.tops?o.cloud.tops*FT:null;R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
+  R.setWeather=function(o){o=o||{};const m=(o.visSM||40)*1609;fog.near=Math.min(9000,m*0.12);fog.far=Math.max(300,m);
+    cloudCfg=(o.layers&&o.layers.length)?o.layers:(o.cloud?[o.cloud]:[]);buildClouds(cloudC[0]<1e8?cloudC[0]:0,cloudC[1]<1e8?cloudC[1]:0);cloudC=[1e9,1e9];
+    const ovc=cloudCfg.filter(l=>l.cover>=0.7&&!l.cb).sort((a,b)=>a.baseFt-b.baseFt);const lowest=ovc[0];
+    const dim=lowest&&lowest.cover>0.85?0.72:lowest?0.78:o.ts?0.85:1;R.ovc=dim<0.8;sun.intensity=0.95*dim;
+    const hz=o.haze;scene.background.setHex(dim<1?0xa9b6c4:hz?0xb9b4a6:0x8fb8e2);fog.color.setHex(dim<1?0xbcc6d0:hz?0xc4bba6:0xb4cde6);
+    /* the instrument conditions bands: inside any broken or overcast layer */R.imcBands=ovc.map(l=>[l.baseFt*FT,(l.tops||l.baseFt+3000)*FT]);R.imcBase=R.imcBands.length?R.imcBands[0][0]:null;R.imcTop=R.imcBands.length?R.imcBands[0][1]:null;
+    precip=o.precip||null;precipPts.visible=!!precip;if(precip){pMat.size=precip.kind==="snow"?0.9:0.35;pMat.opacity=precip.kind==="snow"?0.85:0.45*(0.5+precip.heavy);pMat.color.setHex(precip.kind==="snow"?0xffffff:0xc8d2dc);}
+    R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
   /* night: runway edge lights, airport beacons, town lights */
   const nightGroup=new T.Group();nightGroup.visible=false;scene.add(nightGroup);
   {const dot=new T.CanvasTexture(canvas(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,.8)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
@@ -244,16 +263,18 @@ W.build=function(host,opts){
     const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);
     if(cockpitView){eye.set(own.eye[0],own.eye[1],own.eye[2]).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
       const st=sim.out.stalled>0.05||(sim.aero&&sim.aero.alpha>sim.aero.crit-0.03&&!sim.wow);if(st){const k=0.004*(1+sim.out.stalled*3);cam.rotateX((Math.random()-0.5)*k);cam.rotateZ((Math.random()-0.5)*k);}
-      const tq=(sim.wind.turb||0)+(sim.lee||0)*2;if(tq)cam.rotateZ((Math.random()-0.5)*0.0015*tq);cam.fov=68;}
+      const tq=(sim.wind.turb||0)+(sim.lee||0)*2;if(tq)cam.rotateZ((Math.random()-0.5)*0.0015*tq);cam.fov=68*(R.zoom||1);}
     else{const sp=Math.hypot(sim.vel[0],sim.vel[2]);const hdg=sp>3?Math.atan2(sim.vel[0],-sim.vel[2]):sim.out.hdgT*Math.PI/180;
       const a=hdg+Math.PI+R.chaseYaw+R.lookYaw,d=R.chaseDist;cam.position.set(plane.position.x+Math.sin(a)*d,plane.position.y+3.5+R.lookPitch*-20,plane.position.z-Math.cos(a)*d);
-      const gh=W.ground(cam.position.x,cam.position.z).h+1.5;if(cam.position.y<gh)cam.position.y=gh;cam.up.set(0,1,0);look.copy(plane.position);cam.lookAt(look);cam.fov=55;}
+      const gh=W.ground(cam.position.x,cam.position.z).h+1.5;if(cam.position.y<gh)cam.position.y=gh;cam.up.set(0,1,0);look.copy(plane.position);cam.lookAt(look);cam.fov=55*(R.zoom||1);}
     cam.updateProjectionMatrix();
     R.pending=updateChunks(p[0],p[2],p[1]-sim.fieldElev);if(window.FAIRPORT)FAIRPORT.update(p[0],p[2]);
     if(Math.hypot(p[0]-cloudC[0],p[2]-cloudC[1])>18000&&cloudCfg)buildClouds(p[0],p[2]);
     /* inside a cloud layer the world disappears */
-    if(R.imcBase!=null&&R.baseFog){const inCloud=cam.position.y>R.imcBase&&(R.imcTop==null||cam.position.y<R.imcTop);fog.near=inCloud?1:R.baseFog[0];fog.far=inCloud?60:R.baseFog[1];scene.background.setHex(inCloud?(R.tod==="night"?0x1a1f28:0xc3c8cd):(R.baseBg||0xa9b6c4));}
-    const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
+    decks.forEach(d=>{d.b.position.x=d.t.position.x=cam.position.x;d.b.position.z=d.t.position.z=cam.position.z;});
+    if(precipPts.visible){const below=R.imcBase==null||cam.position.y<R.imcBase+300;precipPts.visible=true;pMat.visible=below;precipStep(dt,cam.position,sim.vel);}
+    if(R.imcBands&&R.imcBands.length&&R.baseFog){const y=cam.position.y,inCloud=R.imcBands.some(b=>y>b[0]&&y<b[1]);fog.near=inCloud?1:R.baseFog[0];fog.far=inCloud?60:R.baseFog[1];scene.background.setHex(inCloud?(R.tod==="night"?0x1a1f28:0xc3c8cd):(R.baseBg||0xa9b6c4));}
+    R.inCloud=!!(R.imcBands&&R.imcBands.some(b=>cam.position.y>b[0]&&cam.position.y<b[1]));const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
     const tl=(window.FATC&&FATC.trafficList())||[];while(trafficMeshes.length<tl.length)trafficMeshes.push(trafficMesh());
     trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.set(0,-t.hdg,0);m.userData.p.animate(TRF,dt,false);}});
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}

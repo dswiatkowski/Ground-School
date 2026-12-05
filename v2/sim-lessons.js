@@ -224,8 +224,8 @@ add({id:"vacuum",group:"inst",title:"Vacuum failure: partial panel",where:"South
     act(s=>{s.fail.vacuum=true;}),
     hold("Keep flying by your panel.",45,null),
     {quiz:{q:"Your attitude indicator shows a growing bank, but the turn coordinator is level and the altimeter steady. Which instruments can you trust?",a:["The turn coordinator, airspeed, altimeter and VSI. The vacuum gyros have failed","The attitude and heading indicators. The turn coordinator is wrong","None of them"],why:"The attitude and heading indicators are vacuum driven in this airplane and the turn coordinator is electric. When the vacuum gyros disagree with everything else, they're the ones that failed. Cover them and fly partial panel."}},
-    until("Partial panel: use the turn coordinator for bank and the magnetic compass for heading. Turn to 180 at standard rate.",s=>hd(s.out.hdg,180)<15,{max:120,track:{alt:[8500,200],ias:[95,10,10]},grade:true}),
-    hold("Hold 180 and 8,500 ft.",30,{alt:[8500,200],hdg:[180,20],ias:[95,10,10]},{grade:true})]});
+    until("Partial panel: use the turn coordinator for bank and the magnetic compass for heading. Turn to 180 at standard rate.",s=>hd(s.out.hdg,180)<15,{max:120,track:{alt:[8500,200],ias:[90,10,10]},grade:true}),
+    hold("Hold 180 and 8,500 ft.",30,{alt:[8500,200],hdg:[180,20],ias:[90,10,10]},{grade:true})]});
 add({id:"vor",group:"inst",title:"VOR: intercept and track to Falcon",where:"East of Denver, tracking to Falcon VOR (FQF)",topics:["voruse","vortrack","vor"],acs:"ACS (navigation): altitude ±200 ft, heading ±15°.",
   setup:()=>{const v=W().vor("FQF");const x=v.x+16*NM,z=v.z+4*NM;return {x,z,mslFt:8500,hdg:270,kias:98,thr:0.86,trim:-0.03,magVar:W().magVarAt(x,z),nav:"FQF",obs:270};},
   brief:"<p>The NAV radio is tuned to Falcon VOR (FQF). To fly <b>to</b> the station on the 090 radial, set the OBS to 270, the reciprocal of 090. The flag should read TO. If the needle is right, the course is to your right. Turn toward the needle: intercept at 30 degrees, then turn onto 270 as the needle centers.</p><p>OBS: <kbd>O</kbd> turns it 5 degrees, <kbd>I</kbd> 1 degree, add <kbd>Shift</kbd> to turn it the other way. Station data comes from OurAirports, so check that FQF is still in service before you rely on it.</p>",
@@ -239,7 +239,7 @@ add({id:"imc",group:"inst",title:"Into the clouds: the 180 degree turn",where:"N
     until("Continue north. The clouds are lowering ahead.",(s,c)=>c.time>12,{max:20}),
     act((s,c,Ls)=>{Ls.setWeather({visSM:3,cloud:{baseFt:7700,tops:11000,cover:1}});}),
     hold("You're in cloud. Eyes inside: wings level, hold altitude for 10 seconds.",10,{alt:[8000,200],bankAbs:[0,10]},{grade:true}),
-    until("Standard rate turn left to 180, holding altitude.",s=>hd(s.out.hdg,180)<15,{max:120,track:{alt:[8000,200],ias:[95,10,10],bankAbs:[15,10]},grade:true}),
+    until("Standard rate turn left to 180, holding altitude.",s=>hd(s.out.hdg,180)<15,{max:120,track:{alt:[8000,200],ias:[90,10,10],bankAbs:[15,10]},grade:true}),
     hold("Roll out on 180 and hold it until you're back in the clear.",30,{alt:[8000,200],hdg:[180,20]},{grade:true})]});
 
 /* =========================================================== */
@@ -378,6 +378,49 @@ add({id:"ase6",group:"ladder",type:"dhc6",title:"Twin Otter: short field at Aspe
     until("Stabilize at 70 knots on the glidepath with full flaps, 37.5 degrees.",s=>s.out.agl<150,{max:240,track:{ias:[70,7,5]},grade:true}),
     until("Flare, power to idle, touch down.",s=>s.wow&&s.out.gs<50,{max:120,landing:true}),
     until("Power levers back into beta and reverse (hold -), brakes as needed. Stop.",s=>s.out.gs<3,{max:90,grade:true,score:c=>c.done?1:0})]});
+
+/* =========================================================== */
+/* Mock private pilot practical test. Tasks and tolerances from the Private Pilot Airplane ACS (FAA-S-ACS-6C).
+   The pass rule for a task is this course's reading of the ACS: brief excursions promptly corrected are fine; sustained ones, or ones past
+   one and a half times the tolerance, are unsatisfactory. Weather is a random Colorado scenario; the airplane is repositioned twice to save time. */
+G("checkride","Mock checkride","One continuous flight from Centennial graded to the Private Pilot ACS, with random weather and an examiner's debrief. Each task's result goes into your readiness record.");
+const CR={wx:null};
+const crWx=()=>{const ids=["calm","gusty","hot","haze"];const sc=window.FWX.scenarios.find(x=>x.id===ids[Math.floor(Math.random()*ids.length)]);const w=window.FWX.parse(window.FWX.scenarioMetar(sc,"KAPA"));CR.sc=sc;CR.w=w;CR.wx=window.FWX.toSim(w,W().ap("KAPA"));return CR.wx;};
+const crOpts=extra=>{const o=Object.assign({},CR.wx||{});delete o.weather;return Object.assign(o,extra||{});};
+const T_=(task,name,tol,est,extra)=>({task,name,tol,est,extra});
+const stallStep=(say,task,name,estFn)=>until(say,(s,c)=>{if(s.out.stalled>0.3||s.out.stallWarn&&s.out.alpha>s.out.crit-1){if(!c.st){c.st=true;c.alt0=s.inst.alt;}}if(c.st){c.minAlt=Math.min(c.minAlt||1e9,s.inst.alt);if(s.out.stalled>0.3&&c.rec)c.second=true;if(!s.out.stalled&&s.out.vs>-100&&s.inst.ias>62)return true;if(s.out.stalled<0.1&&!s.out.stallWarn)c.rec=true;}return false;},
+  {max:150,grade:true,acs:T_(task,name,{hdg:[90,10]},estFn,(s,c)=>{if(!c.st)return {bad:true,m:"The stall was never reached."};const lost=Math.round((c.alt0||0)-(c.minAlt||c.alt0||0));return {bad:!!c.second||lost>400,m:"Altitude lost in the recovery: "+lost+" ft"+(c.second?"; a secondary stall happened, which is unsatisfactory":lost>400?" (this course's target is under 400 ft)":"")+"."};}),track:{hdg:[90,10]}});
+add({id:"checkride",group:"checkride",title:"Private pilot checkride (mock)",where:"Centennial runway 35R and the practice area southeast of the field",topics:["acs","stalls","turns","landing"],atc:{traffic:1},
+  acs:"Graded to the Private Pilot Airplane ACS (FAA-S-ACS-6C). A task passes if you stay inside the ACS tolerance at least 85% of the time once established and never go past one and a half times the tolerance. That pass rule is this course's reading of the ACS, not the FAA's wording. Ground reference maneuvers, soft and short field, navigation and the oral exam are not covered here.",
+  setup:()=>onRunway("KAPA","35R",crWx()),
+  brief:"<p>This is a mock practical test, flown the way an examiner runs one: a weather decision on the ground, a normal takeoff, the airwork, a simulated engine failure, a go-around and a landing. The weather is a random Colorado scenario, so read the METAR. To save time you'll be repositioned twice: to the practice area after takeoff, and to the downwind after the engine failure.</p><p>Each task is graded to the ACS. The examiner watches how you fly once you're established, so a quick correction is fine; a sustained deviation, or a big one, isn't. Your results go into the readiness record on the lessons page.</p><p>ACS tolerances used: takeoff and go-around at Vy (74 knots here) +10/−5; steep turns at 90 knots: 45° ±5°, altitude ±100 ft, airspeed ±10 knots, rollout ±10°; slow flight altitude ±100 ft, heading ±10°, airspeed +10/−0; stalls heading ±10°; engine failure best glide (68 knots) ±10; approach 65 knots +10/−5; touchdown within 400 ft beyond the 1,000 ft markers.</p>",
+  steps:[
+    act((s,c,Ls)=>{const w=CR.w,raw=w.raw,o=CR.wx,i=Ls.lesson.steps.findIndex(x=>x.quiz);const dir=String(w.windFrom).padStart(3,"0"),g=w.gustKt?" gusting "+(w.windKt+w.gustKt):"";
+      const other=w.cat==="VFR"?"MVFR":"VFR",right="Wind from "+dir+"° true at "+w.windKt+" knots"+g+"; "+w.cat+" conditions.";
+      Ls.lesson.steps[i].quiz={label:"PA.I.C Weather information: read the METAR",q:"Before you start, the examiner hands you this METAR for Centennial and asks you to read it: "+raw+". Which reading is correct?",
+        a:[right,"Wind from "+dir+"° magnetic at "+w.windKt+" knots"+g+"; "+w.cat+" conditions.",w.gustKt?"Wind from "+dir+"° true at "+w.windKt+" knots with gusts of "+w.gustKt+" knots on top of that, "+(w.windKt+2*w.gustKt)+" total; "+w.cat+" conditions.":"Wind from "+dir+"° true at "+w.windKt+" knots gusting "+(w.windKt+10)+"; "+w.cat+" conditions.","Wind from "+dir+"° true at "+w.windKt+" knots"+g+"; "+other+" conditions."],
+        why:"METAR wind is from true north (the ATIS and tower give magnetic). A gust group like G29 means the peak is 29 knots. "+w.decoded.slice(1).join(" ")+(CR.sc?" Scenario: "+CR.sc.blurb:"")};
+      Ls.setWeather(o.weather);}),
+    {quiz:{q:"",a:["","","",""],why:""}},
+    until("Normal takeoff: full power, rotate about 55 knots, climb at Vy 74 knots, runway heading.",s=>s.out.agl>800,{max:180,track:{ias:[74,10,5]},acs:T_("PA.IV.A","Normal takeoff and climb",{ias:[74,10,5]},s=>s.out.agl>100)}),
+    act((s,c,Ls)=>{s.reset(Object.assign(PRACTICE(8500,90,crOpts({kias:90,thr:0.8,trim:0})),{groundFn:W().groundFn,type:"c172"}));Ls.note("Repositioned to the practice area at 8,500 ft to save time.");}),
+    hold("Practice area, 8,500 ft heading 090. Make clearing turns in your head, then set up for steep turns at 90 knots.",15,null),
+    until("Steep turn left: 45 degrees, a full 360 back to 090. Add power and back pressure.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,90)<15;},{max:160,enter:(s,c)=>{c.turned=0;},track:{alt:[8500,100],bankAbs:[45,5],ias:[90,10,10]},acs:T_("PA.V.A","Steep turns, left",{alt:[8500,100],bankAbs:[45,5],ias:[90,10,10]},s=>Math.abs(s.out.bank)>40)}),
+    hold("Roll out on 090.",6,{hdg:[90,10],alt:[8500,100]},{acs:T_("PA.V.A","Steep turns, left rollout",{hdg:[90,10],alt:[8500,100]},s=>Math.abs(s.out.bank)<15)}),
+    until("Steep turn right: 45 degrees, a full 360 back to 090.",(s,c)=>{c.turned=(c.turned||0)+Math.abs(s.out.turnRate)*c.dt;return c.turned>330&&hd(s.out.hdg,90)<15;},{max:160,enter:(s,c)=>{c.turned=0;},track:{alt:[8500,100],bankAbs:[45,5],ias:[90,10,10]},acs:T_("PA.V.A","Steep turns, right",{alt:[8500,100],bankAbs:[45,5],ias:[90,10,10]},s=>Math.abs(s.out.bank)>40)}),
+    hold("Roll out on 090.",6,{hdg:[90,10],alt:[8500,100]},{acs:T_("PA.V.A","Steep turns, right rollout",{hdg:[90,10],alt:[8500,100]},s=>Math.abs(s.out.bank)<15)}),
+    until("Slow flight: flaps full, slow to 55 knots, hold 8,500 ft and heading 090 for 30 seconds.",(s,c)=>{if(c.est)c.held=(c.held||0)+c.dt;return c.held>30;},{max:180,track:{alt:[8500,100],hdg:[90,10],ias:[55,10,0]},acs:T_("PA.VII.A","Slow flight",{alt:[8500,100],hdg:[90,10],ias:[55,10,0]},s=>s.inst.ias<62&&s.out.flaps>=25)}),
+    stallStep("Power-off stall: stay in the landing configuration, throttle to idle, hold heading 090 and raise the nose until the stall. Recover: nose down, full power, level.","PA.VII.B","Power-off stall",s=>s.ctl.thr<0.2),
+    until("Clean up: flaps up in stages, climb back to 8,500 ft at Vy.",s=>s.inst.alt>8350&&s.out.flaps<5,{max:180}),
+    stallStep("Power-on stall: flaps up, slow to 60 knots, then full power and raise the nose until the stall. Hold heading 090. Recover.","PA.VII.C","Power-on stall",s=>s.ctl.thr>0.8&&s.out.flaps<5),
+    until("Climb back to 8,500 ft.",s=>s.inst.alt>8350,{max:180}),
+    until("The examiner pulls your power: \"Engine failure.\" Throttle to idle, pitch for best glide, 68 knots. Pick a field and run the checklist.",(s,c)=>c.time>45,{track:{ias:[68,10,10]},acs:T_("PA.IX.B","Emergency approach (simulated engine failure), best glide",{ias:[68,10,10]},(s,c)=>s.ctl.thr<0.12&&c.time>8,(s,c)=>s.ctl.thr>0.15?{bad:true,m:"Power wasn't at idle at the end of the glide."}:null)}),
+    act((s,c,Ls)=>{s.reset(Object.assign(downwind("KAPA","35R","right",crOpts({kias:90,thr:0.55})),{groundFn:W().groundFn,type:"c172"}));Ls.note("Repositioned to the right downwind for 35R at pattern altitude.");}),
+    until("Right downwind for 35R at pattern altitude. Fly the pattern; 65 knots on final.",(s,c,Ls)=>Ls.onFinalLine(s)&&s.out.agl<350,{max:420}),
+    until("\"Go around!\" Full power, pitch for Vy 74 knots, flaps up in stages, climb straight ahead.",(s,c)=>s.out.agl>900,{max:150,track:{ias:[74,10,5]},acs:T_("PA.IV.N","Go-around",{ias:[74,10,5]},(s,c)=>c.time>5,(s,c)=>s.out.flaps>12?{bad:true,m:"Flaps weren't retracted during the climb."}:null)}),
+    until("Closed traffic: fly the pattern and set up a stabilized final at 65 knots.",(s,c,Ls)=>c.est&&(s.out.agl<100||s.wow),{max:600,track:{ias:[65,10,5]},acs:T_("PA.IV.B","Normal approach",{ias:[65,10,5]},(s,c,Ls)=>Ls.onFinalLine(s)&&s.out.agl<500)}),
+    until("Land on the centerline, aim at the 1,000 ft markers.",s=>s.wow&&s.out.gs<35,{max:120,landing:true}),
+    until("Stop on the runway.",s=>s.out.gs<3,{max:90})]});
 
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

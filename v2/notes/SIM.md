@@ -37,6 +37,14 @@ Terrain against known elevations: Kenosha Pass 10,023 ft (actual 10,001), Pikes 
 
 Browser: headless Chrome with software WebGL. Lesson brief, flight, coaching, map, instruments, crash, debrief, mastery write-back (topics into Re-teach on a miss, flights record saved), and the course page all ran with no script errors. Not tested: real GPU frame rate, iPad touch, a physical yoke or pedals, sound, the AI debrief (runs only inside Claude).
 
+## Full test, 2026-12-04 (evening)
+Headless Chrome, software WebGL. A scripted test pilot flew each lesson at accelerated time through `GS.sim._advance` (test hook in sim-ui.js).
+- All 24 lessons load, start in a valid state (on the runway centerline and aligned, or airborne with terrain clearance ahead) and fly with zero script errors.
+- Passed by the scripted pilot: takeoff, pattern (approach), turns, trim, power-off stall, power-on stall, Leadville takeoff, Kenosha, downdrafts, engine failure in cruise and after takeoff, carb ice, steep turns (left 96%, right 74%, leaned at 7,500 ft). Approaches at KBJC, KLXV, KASE and KEGE track 100% on centerline and speed with 60 to 350 fpm touchdowns; the robot flares early and lands 300 to 700 ft short of the aim point, a pilot limit. VOR, slow flight and spin recovery beat the robot pilot, not the lessons.
+- Interface: desktop 1280, iPad 1024 with touch, phone 390. Free flight, controls, pause, exit, course "Fly it" links, debrief. No horizontal overflow, no errors.
+- Bugs found and fixed by the test: VOR lesson crash on its first frame; tailwind starts set ground speed instead of airspeed; Aspen and Kenosha starts inside or toward terrain; stall flag held by lift hysteresis after recovery (false secondary stalls); g warning from runway bumps; ground roll measured at 10 ft instead of liftoff; time limits shorter than realistic climb and approach times; off-runway landings and timed-out steps could pass; carb ice passable without symptoms; cruise power settings too low for the speed targets at 8,500 ft; free flight ended at start; debrief topic links rendered as URLs; empty tolerance list scored Infinity.
+- Physics findings kept as realistic: 45° steep turns at 8,500 ft can't hold 95 kt; Leadville at 25°C and gross weight climbs under 100 fpm (near the service ceiling); a 172 at forward CG with full flaps can run out of elevator before the stall.
+
 ## Known limits
 - OurAirports data can lag FAA changes (Rocky Mountain Metro's runways have been reconfigured in recent years, for example). No PAPI or VASI is drawn, because their positions aren't in the data.
 - No buildings, roads, lakes or imagery. Ground color comes from elevation, slope, farm sections and city areas.

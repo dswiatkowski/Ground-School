@@ -104,7 +104,7 @@ function keyHelp(){return el("div",{class:"small",html:`<table>
 <tr><td>Game controller</td><td>Left stick yoke, triggers rudder, right stick throttle, A/B flaps, X brakes, bumpers trim, Y view, Start pause.</td></tr>
 <tr><td>Yoke and pedals</td><td>Plug them in, then Controls › Bind each axis.</td></tr></table>`});}
 /* ---------- lesson runner ---------- */
-function newRunner(lesson,setup){const r={lesson,stepIdx:-1,c:null,notes:[],results:[],log:[],obs:setup.obs||0,navId:setup.nav||null,start:performance.now(),
+function newRunner(lesson,setup){const r={lesson,stepIdx:-1,c:null,notes:[],results:[],log:[],vor:{dots:0,flag:"OFF",dist:0,radial:0},obs:setup.obs||0,navId:setup.nav||null,start:performance.now(),
   note:(m,bad)=>{if(!r.notes.some(n=>n.m===m))r.notes.push({m,bad:!!bad});},setWeather:o=>R.setWeather(o)};
   if(setup._rw){const e=FWORLD.rwEnd(setup._rw[0],setup._rw[1]);r.rw=e;r.rwName=setup._rw[0]+" runway "+setup._rw[1];r.rwHdgM=(e.hdgT-FWORLD.magVarAt(e.x,e.z)+360)%360;}
   r.distFromThr=s=>{const e=r.rw;if(!e)return 0;return (s.pos[0]-e.x)*e.ux+(s.pos[2]-e.z)*e.uz-(e.dt||0);};
@@ -119,7 +119,7 @@ function tolText(k,spec){const u={alt:" ft",hdg:"°",ias:" kt",bank:"°",bankAbs
   if(k==="ias")return spec[0]+" +"+spec[1]+"/−"+spec[2]+u;if(k==="agl")return "≥ "+spec[0]+u;if(k==="altMax")return "≤ "+spec[0]+" ft";if(k==="hdgRw")return "runway ±"+spec[1]+"°";if(k==="cl")return "centerline ±"+spec[1]+u;if(k==="ball")return "centered";
   return (k==="hdg"?String(spec[0]).padStart(3,"0"):spec[0])+" ±"+spec[1]+u;}
 const PNAME={alt:"Altitude",hdg:"Heading",hdgRw:"Heading",ias:"Airspeed",bank:"Bank",bankAbs:"Bank",ball:"Ball",vsi:"Vertical speed",cl:"Centerline",cdi:"Needle",agl:"Terrain clearance",altMax:"Altitude"};
-function nextStep(r){const L=r.lesson;r.stepIdx++;r.c={time:0,dt:0,samples:{},n:0};const st=L.steps[r.stepIdx];if(!st){finish(false);return;}
+function nextStep(r){const L=r.lesson;r.stepIdx++;r.c={time:0,dt:0,samples:{},n:0};const st=L.steps[r.stepIdx];if(!st){if(L.steps.length)finish(false);return;}
   if(st.act){try{st.act(sim,r.c,r);}catch(e){console.warn(e);}return nextStep(r);}
   if(st.quiz){paused=true;const q=st.quiz;const opts=q.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-0.5);const fb=el("div");
     const card=el("div",{class:"card"},el("h2",{text:"What do you see?"}),el("p",{text:q.q}),el("div",{class:"row",style:"flex-direction:column;align-items:stretch"},opts.map(o=>el("button",{class:"btn",style:"text-align:left",text:o.t,onclick:()=>{
@@ -136,10 +136,10 @@ function tickRunner(r,dt){const L=r.lesson,st=L.steps[r.stepIdx];if(!st)return;c
   if(st.secs!=null){done=c.time>=st.secs;if(st.stopIf&&st.stopIf(sim,c,r))done=true;}
   else if(st.until){done=!!st.until(sim,c,r);if(!done&&st.max&&c.time>st.max){done=true;timeout=true;}}
   if(done){c.done=!timeout;let score=null;
-    if(st.score)score=st.score(c,sim,r);else if(st.track&&c.n){score=Math.min(...Object.keys(st.track).map(k=>(c.samples[k]||0)/c.n));}
-    if(timeout&&(st.grade||st.track))score=Math.min(score==null?0:score,0.3);
-    const graded=st.grade!=null?!!st.grade:!!st.track&&st.secs!=null&&st.grade!==false;
-    const det=st.track&&c.n?Object.keys(st.track).map(k=>PNAME[k]+" "+Math.round((c.samples[k]||0)/c.n*100)+"% within "+tolText(k,st.track[k])).join("; "):timeout?"Ran out of time":"";
+    if(st.score)score=st.score(c,sim,r);else if(st.track&&c.n&&Object.keys(st.track).length){score=Math.min(...Object.keys(st.track).map(k=>(c.samples[k]||0)/c.n));}
+    if(timeout)score=Math.min(score==null?0:score,0.3);
+    const graded=timeout&&!st.optional?true:st.grade!=null?!!st.grade:!!st.track&&st.secs!=null&&st.grade!==false;
+    const det=st.track&&c.n&&Object.keys(st.track).length?Object.keys(st.track).map(k=>PNAME[k]+" "+Math.round((c.samples[k]||0)/c.n*100)+"% within "+tolText(k,st.track[k])).join("; "):timeout?"Ran out of time":"";
     r.results.push({say:st.say,score,grade:graded&&score!=null,detail:det+(timeout?" (timed out)":"")});
     if(st.landing)assessLanding(r);
     nextStep(r);}}
@@ -149,6 +149,7 @@ function assessLanding(r){const t=sim.lastTouch;if(!t){return;}const e=r.rw;let 
     msgs.push("Touched down "+Math.round(along)+" ft past the threshold, "+(beyond>=0?beyond+" ft beyond":Math.abs(beyond)+" ft short of")+" the 1,000 ft aim point, "+Math.round(Math.abs(lat))+" ft "+(lat>0?"right":"left")+" of centerline.");
     if(beyond<-200||beyond>400){ok=false;msgs.push("ACS normal landing: within 400 ft beyond the aim point.");}
     const drift=hd(t.track,t.hdg);msgs.push("Drift at touchdown "+Math.round(drift)+"°"+(drift>5?": the airplane was moving sideways. Use more sideslip.":"."));if(drift>5)ok=false;}
+  else if(e&&!r.lesson.landAnywhere){ok=false;msgs.push(t.rw?"Landed on the wrong runway.":"Landed off the runway.");}
   else if(t.rw){msgs.push("Landed on a runway.");}else{msgs.push("Landed off airport.");}
   r.landing={ok,msgs};r.results.push({say:"Landing",score:ok?1:0.4,grade:!!e,detail:msgs.join(" ")});}
 function finish(crashed){if(!Ls||Ls.finished)return;Ls.finished=true;paused=true;const L=Ls.lesson;
@@ -168,7 +169,7 @@ function debrief(crashed,pass,pct){const L=Ls.lesson,api=GS.api;
     L.acs?el("div",{class:"acs",text:L.acs}):null,
     Ls.notes.length?el("ul",null,Ls.notes.map(n=>el("li",{class:n.bad?"note-bad":"",text:n.m}))):null,tbl,
     el("p",{class:"small",style:"margin-top:10px;color:#55627a",text:"Profile: your altitude (blue) over the terrain below you (brown), for the whole flight."}),prof,
-    L.topics&&L.topics.length&&api?el("p",{class:"small",style:"margin-top:10px"},"Course topics: ",L.topics.filter(id=>api.C[id]).map((id,i)=>[i?", ":"",el("a",{href:"#",text:api.C[id].t,onclick:e=>{e.preventDefault();exitFlight();api.review(id);}})])," ",pass?"(marked as practiced)":"(added to Re-teach)"):null,
+    L.topics&&L.topics.length&&api?el("p",{class:"small",style:"margin-top:10px"},"Course topics: ",L.topics.filter(id=>api.C[id]).map((id,i)=>[i?", ":"",el("a",{href:"#",text:api.C[id].t,onclick:e=>{e.preventDefault();exitFlight();api.review(id);}})]).flat()," ",pass?"(marked as practiced)":"(added to Re-teach)"):null,
     ask,
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Fly it again",onclick:()=>{closeDlg();restart();}}),
       api&&api.ai?el("button",{class:"btn",text:"Ask the instructor about this flight",onclick:()=>api.ai(ask,"Flight debrief","Debrief my simulator flight. Lesson: "+L.title+" at "+(L.where||"")+". Result: "+(crashed||(pass?"passed":"not passed"))+" "+pct+"%. Step results: "+Ls.results.map(x=>x.say.split(".")[0]+" "+(x.score!=null?Math.round(x.score*100)+"%":"")+" "+(x.detail||"")).join(" | ")+". Notes: "+Ls.notes.map(n=>n.m).join(" ")+". Explain what most likely went wrong in my technique, the aerodynamics behind it, and one thing to do differently next time. Keep it short.")}):null,
@@ -186,7 +187,7 @@ function frame(ts){raf=requestAnimationFrame(frame);let dt=Math.min(0.2,(ts-last
   if(act.flapDown)sim.ctl.flapIdx=Math.min(3,sim.ctl.flapIdx+1);if(act.flapUp)sim.ctl.flapIdx=Math.max(0,sim.ctl.flapIdx-1);if(act.carb){sim.ctl.carbHeat=!sim.ctl.carbHeat;flash(sim.ctl.carbHeat?"Carb heat ON":"Carb heat OFF",1200);}
   if(act.obs&&Ls){Ls.obs=(Ls.obs+act.obs+360)%360;}if(act.nav&&Ls){const vs=nearVors();const i=vs.findIndex(v=>v.id===Ls.navId);Ls.navId=vs[(i+1)%vs.length].id;flash("NAV: "+navLabel(),1400);}
   if(!paused){sim.step(dt);if(!sim.eng.running&&sim.ctl.thr>0.5&&sim.eng.why!=="engine failure"&&Math.random()<dt*0.5&&sim.tryRestart())flash("Engine restarted",1500);
-    if(Ls){tickRunner(Ls,dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
+    if(Ls){Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);tickRunner(Ls,dt);Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
       globalWatch(dt);}
     if(sim.crashed&&Ls&&!Ls.finished){flash(sim.crashed,3000);setTimeout(()=>finish(sim.crashed),1200);}}
   R.frame(sim,paused?0:dt);
@@ -198,7 +199,7 @@ function navLabel(){if(!Ls||!Ls.navId)return "NAV –";const v=FWORLD.vor(Ls.nav
 function globalWatch(dt){const o=sim.out,L=Ls.lesson;
   if(o.flapSet>10&&sim.inst.ias>87&&o.flaps>10)Ls.note("Flaps beyond 10° above 85 knots (Vfe). That can damage the flaps.",true);
   if(sim.inst.ias>163)Ls.note("Exceeded Vne, the never exceed speed (163 knots).",true);
-  if(o.g>3.8)Ls.note("Load factor reached "+o.g.toFixed(1)+" g, above the 3.8 g normal category limit.",true);
+  if(o.g>3.8&&!o.wow&&o.agl>15)Ls.note("Load factor reached "+o.g.toFixed(1)+" g, above the 3.8 g normal category limit.",true);
   if(L.noStall&&o.stalled>0.3)Ls.note("Unintended stall.",true);
   /* coaching nudges */
   const cz=Ls.cz=Ls.cz||{};const nudge=(k,cond,msg)=>{if(cond){cz[k]=(cz[k]||0)+dt;if(cz[k]>2.5&&!(cz[k+"t"]>0)){flash(msg);cz[k+"t"]=8;}}else cz[k]=0;if(cz[k+"t"]>0)cz[k+"t"]-=dt;};
@@ -325,5 +326,10 @@ function freeDlg(main){const aps=()=>FWORLD.airports||[];
   const obs=new MutationObserver(()=>{const m=card.querySelector("p.muted");if(card.children.length>1&&m&&m.textContent==="Loading airports…")m.remove();});obs.observe(card,{childList:true});}
 /* the 'Fly this' links from course topics */
 S._dbg=()=>({sim,Ls,R});
+/* test hook: run the lesson faster than real time, optionally with a scripted pilot */
+S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||Ls.finished||paused&&!Ls.quizOpen)break;if(pilot)pilot(sim,Ls);sim.step(dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);tickRunner(Ls,dt);globalWatch(dt);
+  Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
+  if(sim.crashed&&!Ls.finished){finish(sim.crashed);break;}}return {step:Ls?Ls.stepIdx:-1,finished:Ls?!!Ls.finished:true,crashed:sim.crashed,paused};};
+S._begin=()=>{closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);};
 S.forTopic=id=>FLESSONS.list.filter(l=>(l.topics||[]).includes(id));
 })();

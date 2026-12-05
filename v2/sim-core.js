@@ -76,7 +76,7 @@ Sim.prototype.reset=function(o){
   s.pos=[o.x||0,alt,o.z||0];
   s.q=fromHPB(o.hdgT!=null?o.hdgT:(o.hdg||0)+(o.magVar||0),o.pitch!=null?o.pitch:(onGround?0:2),o.bank||0);
   const spd=onGround?0:(o.kias||100)*KT/Math.sqrt(atmo(alt,s.dT,s.qnh).sigma);
-  s.vel=Q.rot(s.q,b2l([spd,0,0]));
+  s.gust=[0,0,0];const w0=onGround?[0,0,0]:s.windAt((alt-s.fieldElev)/1,g0);s.vel=V.add(Q.rot(s.q,b2l([spd,0,0])),onGround?[0,0,0]:[w0[0],0,w0[2]]);   /* airspeed through the air, plus the wind */
   s.w=[0,0,0];                                           /* body rates p,q,r rad/s */
   s.ctl={ail:0,elev:0,rud:0,thr:o.thr!=null?o.thr:(onGround?0:0.62),flapIdx:o.flapIdx||0,flap:(AC.flapDetents[o.flapIdx||0]||0)/30,trim:o.trim!=null?o.trim:-0.06,mix:o.mix!=null?o.mix:1,carbHeat:false,brake:0,steer:0};
   s.surf={ail:0,elev:0,rud:0};
@@ -86,7 +86,7 @@ Sim.prototype.reset=function(o){
   s.gust=[0,0,0];s.turbW=[0,0,0];
   s.inst={ias:onGround?0:o.kias||100,alt:0,vsi:0,hdg:o.hdg||0,ai:{p:0,b:0},drift:0,frozenP:null,frozenPt:null};
   s.ind={};s.vacuumTilt=[0,0];
-  s.out={};s.forces();s.step(0);
+  s.out={};s.forces();s.engineStep(1.5);s.eng.ice=0;s.step(0);   /* settle the RPM to the starting power */
 };
 Sim.prototype.windAt=function(agl,g){const w=this.wind,f=clamp(0.55+0.45*Math.pow(Math.max(agl,0)/150,0.5),0.55,1);
   const sp=(w.kt*f)*KT,a=w.from*D2R,wx=-Math.sin(a)*sp,wz=Math.cos(a)*sp;
@@ -120,7 +120,7 @@ Sim.prototype.forces=function(){
   let CL=(CLw+interp1(J.CLDf,flapDeg))*kCLge+0.43*deRad+3.9*qr*ci+1.7*s.adot*ci;
   const CD=0.027+(interp2(J.CDwbh,alpha,flapDeg)+interp1(J.CDDf,flapDeg))*kCDge+0.06*Math.abs(deRad)+0.17*Math.abs(beta)+(Math.abs(alpha)>0.35?1.2*Math.sin(Math.abs(alpha))-0.4:0);
   const CY=lerp(-0.3925,-0.3037,flapDeg/30)*beta+0.187*drRad+interp2(J.CYp,alpha,flapDeg)*p*bi+interp2(J.CYr,alpha,flapDeg)*r*bi;
-  const stalled=s.hyst?1:clamp((alpha-0.26)/0.03,0,1);
+  const stalled=s.hyst?clamp((alpha-0.17)/0.05,0,1):clamp((alpha-0.275)/0.02,0,1);   /* the wing is stalled above the critical angle; after a stall it needs a lower angle to re-attach */
   const crit=0.28-0.01*ctl.flap;
   const lift=qbar*ac.S*CL,drag=qbar*ac.S*CD,side=qbar*ac.S*CY;
   const vh=[u/Vt,v/Vt,w/Vt];
@@ -132,7 +132,7 @@ Sim.prototype.forces=function(){
   if(mx<mopt-0.32)mf=0;                                         /* too lean: engine quits */
   const thrEff=0.06+0.94*ctl.thr;
   let P=0;if(e.running){P=Pmax*thrEff*Math.max(0,mf)*(1-e.ice)*(ctl.carbHeat?0.9:1);if(mf<=0||e.ice>0.92){e.running=false;e.why=mf<=0?"mixture too lean":"carburetor ice";}}
-  const Vkt=Vt/KT;const eta=0.7+0.2*clamp(Vt/40,0,1);                          /* fixed pitch prop: less efficient at low speed */
+  const Vkt=Vt/KT;const eta=0.58+0.32*clamp(Vt/40,0,1);                          /* fixed pitch prop: less efficient at low speed */
   let T=e.running?eta*P/Math.sqrt(Vt*Vt+33*33):-(0.07*Vt*Vt);
   if(!e.running&&Vt<12)T=0;
   F[0]+=T;

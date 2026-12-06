@@ -81,16 +81,17 @@ R.checkReadback=function(p,items){const miss=[];items.forEach(it=>{let ok=true;c
       case"word":ok=new RegExp(" "+it.v+" ").test(n);break;}
     if(!ok)miss.push(it);});return miss;};
 /* ---------- speech out ---------- */
-let tts=null,ttsTried=false,ttsReady=null;const VOICE={tower:"glassy",ground:"rounded",approach:"airy",atis:"rounded",ctaf:"buttery",pilot:"buttery",other:"buttery",clearance:"rounded",lab:"glassy"};
+let tts=null,ttsTried=false,ttsReady=null;const VOICE={tower:"glassy",ground:"rounded",approach:"airy",atis:"rounded",ctaf:"buttery",pilot:"buttery",other:"buttery",clearance:"rounded",lab:"glassy",coach:"airy"};
 R.ttsInit=function(){if(ttsTried)return ttsReady;ttsTried=true;ttsReady=(async()=>{try{if(window.claude&&claude.use){tts=await claude.use("tts");}}catch(e){tts=null;}return tts;})();return ttsReady;};
 let q=Promise.resolve(),speaking=false;R.rate=1.05;R.useClaude=true;R.muted=false;
 R.speak=function(text,who,opts){opts=opts||{};if(R.muted)return Promise.resolve();
   const job=async()=>{speaking=true;try{if(opts.before)opts.before();
     if(R.useClaude&&tts){try{await tts.speak(text,{voice:VOICE[who]||"buttery",rate:opts.rate||R.rate,language:"en"});return;}catch(e){if(e&&e.code==="not_granted")tts=null;}}
-    await new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.rate=(opts.rate||R.rate)*1.08;u.pitch=who==="tower"?1.05:who==="ground"?0.85:who==="approach"?0.95:who==="atis"?0.8:who==="other"?1.2:1;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,text.length*110));}catch(e){res();}});}
+    await new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.rate=(opts.rate||R.rate)*1.08;u.pitch=who==="tower"?1.05:who==="ground"?0.85:who==="approach"?0.95:who==="atis"?0.8:who==="other"?1.2:who==="coach"?0.9:1;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,text.length*110));}catch(e){res();}});}
     finally{speaking=false;if(opts.after)opts.after();}};
   q=q.then(job,job);return q;};
 R.busy=()=>speaking;
+R.listening=()=>!!live;
 R.stop=function(){q=Promise.resolve();try{tts&&tts.stop();}catch(e){}try{speechSynthesis.cancel();}catch(e){}speaking=false;};
 R.hasClaudeVoice=()=>!!tts;
 /* ---------- speech in: push to talk ---------- */

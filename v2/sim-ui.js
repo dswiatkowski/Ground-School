@@ -236,10 +236,10 @@ function debrief(crashed,pass,pct){const L=Ls.lesson,api=GS.api;Ls.crashMsg=cras
     L.topics&&L.topics.length&&api?el("p",{class:"small",style:"margin-top:10px"},"Course topics: ",L.topics.filter(id=>api.C[id]).map((id,i)=>[i?", ":"",el("a",{href:"#",text:api.C[id].t,onclick:e=>{e.preventDefault();exitFlight();api.review(id);}})]).flat()," ",pass?"(marked as practiced)":"(added to Re-teach)"):null,
     ask,
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Fly it again",onclick:()=>{closeDlg();restart();}}),
-      api&&api.ai?el("button",{class:"btn",text:"Ask the instructor about this flight",onclick:()=>api.ai(ask,"Flight debrief","Debrief my simulator flight. Lesson: "+L.title+" at "+(L.where||"")+". Result: "+(crashed||(pass?"passed":"not passed"))+" "+pct+"%. Step results: "+Ls.results.map(x=>x.say.split(".")[0]+" "+(x.score!=null?Math.round(x.score*100)+"%":"")+" "+(x.detail||"")).join(" | ")+". Notes: "+Ls.notes.map(n=>n.m).join(" ")+". Explain what most likely went wrong in my technique, the aerodynamics behind it, and one thing to do differently next time. Keep it short.")}):null,
+      api&&api.ai?el("button",{class:"btn",text:"Ask the instructor about this flight",onclick:()=>api.ai(ask,"Flight debrief","Debrief my simulator flight. Lesson: "+L.title+" at "+(L.where||"")+". Result: "+(crashed||(pass?"passed":"not passed"))+" "+pct+"%. Step results: "+Ls.results.map(x=>x.say.split(".")[0]+" "+(x.score!=null?Math.round(x.score*100)+"%":"")+" "+(x.detail||"")).join(" | ")+". Notes: "+Ls.notes.map(n=>n.m).join(" ")+". "+(window.FREVIEW?FREVIEW.aiText(Ls):"")+" Explain what most likely went wrong in my technique, the aerodynamics behind it, and one thing to do differently next time. Keep it short.")}):null,
       Ls.rec&&Ls.rec.length>10?el("button",{class:"btn",text:"Watch the replay",onclick:()=>startReplay()}):null,
       el("button",{class:"btn",text:"Back to lessons",onclick:()=>exitFlight()})));
-  dialog(card);drawProfile(prof);}
+  dialog(card);drawProfile(prof);if(window.FREVIEW)try{FREVIEW.debrief(card,prof,Ls,{crashed,pass,pct});}catch(e){console.warn(e);}}
 function drawProfile(cv){const g=cv.getContext("2d"),lg=Ls.log;if(lg.length<2)return;const W=cv.width,H=cv.height;let dist=[0];for(let i=1;i<lg.length;i++)dist.push(dist[i-1]+Math.hypot(lg[i].x-lg[i-1].x,lg[i].z-lg[i-1].z));
   const D=dist[dist.length-1]||1,hs=lg.map(p=>p.a).concat(lg.map(p=>p.g));const lo=Math.min(...hs)-200,hi=Math.max(...hs)+200;const X=d=>40+d/D*(W-50),Y=h=>H-20-(h-lo)/(hi-lo)*(H-30);
   g.fillStyle="#b59a6e";g.beginPath();g.moveTo(X(0),H-20);lg.forEach((p,i)=>g.lineTo(X(dist[i]),Y(p.g)));g.lineTo(X(D),H-20);g.fill();
@@ -269,6 +269,7 @@ function nearVors(){return FWORLD.vors.slice().sort((a,b)=>Math.hypot(a.x-sim.po
 function navLabel(){if(!Ls||!Ls.navId)return "NAV –";const v=FWORLD.vor(Ls.navId);return v?v.id+" "+v.mhz:"";}
 function globalWatch(dt){const o=sim.out,L=Ls.lesson;
   if(window.FFAIL)try{FFAIL.update(sim,dt,Ls);}catch(e){}
+  if(window.FCOACH)try{FCOACH.update(sim,dt,Ls);}catch(e){console.warn(e);}
   if(o.flapSet>10&&sim.inst.ias>87&&o.flaps>10)Ls.note("Flaps beyond 10° above 85 knots (Vfe). That can damage the flaps.",true);
   if(sim.inst.ias>163)Ls.note("Exceeded Vne, the never exceed speed (163 knots).",true);
   if(o.g>3.8&&!o.wow&&o.agl>15)Ls.note("Load factor reached "+o.g.toFixed(1)+" g, above the 3.8 g normal category limit.",true);
@@ -468,7 +469,7 @@ function restart(first){const lesson=current;const o=lesson.setup();sim=sim||new
     el("details",null,el("summary",{text:"Controls"}),keyHelp()),
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Start flying",onclick:()=>{startAudio();closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);}}),el("button",{class:"btn",text:"Back to lessons",onclick:()=>exitFlight()})),
     el("p",{class:"small",style:"color:#55627a;margin-top:12px",text:"Terrain: public elevation data (Mapzen/AWS Terrain Tiles). Airports, runways and frequencies: OurAirports. The airplane is a 172-class trainer tuned to book numbers within a few percent. Practice, not a substitute for a CFI or the current Chart Supplement."}));
-  dialog(card);}
+  dialog(card);if(window.FCOACH)try{FCOACH.onStart(sim,Ls,ui);}catch(e){console.warn(e);}}
 function metar(ap){if(!ap)return "";if(Ls&&Ls.weather&&Ls.weather.metar&&Ls.weather.metar.indexOf(ap.id)===0)return Ls.weather.metar;const o=sim.out,w=sim.wind;const d=new Date();const dd=String(d.getUTCDate()).padStart(2,"0")+String(d.getUTCHours()).padStart(2,"0")+"55Z";
   const wd=String(Math.round(((w.from-sim.magVar+360)%360)/10)*10||360).padStart(3,"0");const wind=w.kt<3?"00000KT":wd+String(w.kt).padStart(2,"0")+(w.gust?"G"+String(w.kt+w.gust).padStart(2,"0"):"")+"KT";
   /* the METAR reports wind true; this simplified one gives the magnetic direction the tower would also use */
@@ -597,6 +598,7 @@ S.mapBase=()=>mapStyle==="chart"&&chart?chart:relief;S.mapInset=v=>{if(v!=null&&
 S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||Ls.finished||paused&&!Ls.quizOpen)break;if(pilot)pilot(sim,Ls);sim.step(dt);record(dt);if(window.FATC&&FATC.state())FATC.update(dt);if(window.FELEC)FELEC.update(sim,dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);trackNav(Ls,sim);tickRunner(Ls,dt);globalWatch(dt);
   Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
   if(sim.crashed&&!Ls.finished){finish(sim.crashed);break;}}return {step:Ls?Ls.stepIdx:-1,finished:Ls?!!Ls.finished:true,crashed:sim.crashed,paused};};
-S._sim=()=>sim;S._begin=()=>{closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);};
+S._sim=()=>sim;S._restart=()=>{if(replay&&replay.bar)replay.bar.remove();replay=null;closeDlg();restart();};S._replayState=()=>replay;
+S._replayAt=function(t){if(!Ls||!Ls.rec||Ls.rec.length<5)return null;if(!replay)startReplay();const rec=Ls.rec;let i=rec.findIndex(r=>r.t>=t);if(i<0)i=rec.length-1;replay.i=Math.max(0,i);replay.t=rec[replay.i].t;replay.play=true;return replay;};S._begin=()=>{closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);};
 S.forTopic=id=>FLESSONS.list.filter(l=>(l.topics||[]).includes(id));
 })();

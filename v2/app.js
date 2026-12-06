@@ -171,6 +171,7 @@ const keyHtml=c=>c.key?"<ul>"+c.key.map(k=>"<li>"+k+"</li>").join("")+"</ul>":""
 const ytSearch=t=>"https://www.youtube.com/results?search_query="+encodeURIComponent(t);
 function resources(c){const box=el("div",{class:"res"});
   const fl=GS.sim&&GS.sim.forTopic?GS.sim.forTopic(c.id):[];if(fl.length){box.append(el("h3",{text:"Fly it"}));const ul=el("ul");fl.forEach(l=>ul.append(el("li",null,el("a",{href:"#sim",text:l.title,onclick:e=>{e.preventDefault();GS.sim.fly(l);}}),el("span",{class:"muted small",text:"  "+l.where}))));box.append(ul);}
+  if(GS.radioLab&&GS.radioLab.forTopic(c.id)){box.append(el("h3",{text:"Practice out loud"}),el("p",null,el("a",{href:"#radio",text:"Radio Lab"}),el("span",{class:"muted small",text:"  phonetics, readbacks, building calls and copying the ATIS, with your voice"})));}
   if(c.vid&&c.vid.length){box.append(el("h3",{text:"Watch"}));const ul=el("ul");c.vid.forEach(v=>ul.append(el("li",null,el("a",{href:v[1],target:"_blank",rel:"noopener",text:v[0]}),v[2]?el("span",{class:"muted small",text:"  "+v[2]}):null)));box.append(ul);}
   if(c.find)box.append(el("p",{class:"small"},el("a",{href:ytSearch(c.find),target:"_blank",rel:"noopener",text:"Search YouTube for more: "+c.find})));
   if(c.src&&c.src.length){box.append(el("h3",{text:"Read the source"}));const ul=el("ul");c.src.forEach(v=>ul.append(el("li",null,v[1]?el("a",{href:v[1],target:"_blank",rel:"noopener",text:v[0]}):v[0])));box.append(ul);}
@@ -402,7 +403,8 @@ GS.api={state:()=>state,save,grade,C,acs:acsOf,route:()=>{location.hash="#sim";r
   ai:(host,title,input)=>aiRun(host,"Instructor: "+title,RULES+"\n\n"+studentBrief()+"\n\n"+input)};
 function pageSim(){if(GS.sim&&GS.sim.page)GS.sim.page(main);else main.append(el("p",{text:"The flight simulator did not load."}));}
 /* ---------- router ---------- */
-const PAGES={home:pageHome,course:pageCourse,reteach:pageReteach,exam:pageExam,instructor:pageInstructor,reference:pageReference,sim:pageSim};
+function pageRadio(){if(GS.radioLab&&GS.radioLab.page)GS.radioLab.page(main);else main.append(el("p",{text:"The Radio Lab did not load."}));}
+const PAGES={home:pageHome,course:pageCourse,reteach:pageReteach,exam:pageExam,instructor:pageInstructor,reference:pageReference,sim:pageSim,radio:pageRadio};
 function route(){clearInterval(examTick);inSession=false;const r=(location.hash||"#home").slice(1),name=PAGES[r]?r:"home";main.textContent="";main.classList.remove("wide");
   document.querySelectorAll("nav.rail a").forEach(a=>{if(a.dataset.r===name)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
   PAGES[name]();badge();}

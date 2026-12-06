@@ -98,6 +98,14 @@ const CSS=`
 .fsim .fs-radio .fs-log{max-height:120px;overflow:auto;margin:6px 0;display:flex;flex-direction:column;gap:3px}
 .fsim .fs-radio .fs-log div{line-height:1.3}.fsim .fs-radio .fs-log .you{color:#cfe1f3}.fsim .fs-radio .fs-log .tower{color:#7ee2a4}.fsim .fs-radio .fs-log .atis{color:#f2c21b}
 .fsim .fs-radio .fs-opts{display:flex;flex-direction:column;gap:4px}.fsim .fs-radio .fs-opts button{text-align:left;font:500 13px var(--body,system-ui);background:rgba(255,255,255,.07);color:#e9eef5;border:1px solid rgba(255,255,255,.15);border-radius:5px;padding:7px 8px;min-height:36px;cursor:pointer}
+.fsim .rp{width:min(560px,calc(100vw - 24px))}.fsim .rp .rp-top{display:flex;flex-wrap:wrap;gap:4px 10px;font:600 12px var(--mono,monospace);color:#9fb2c8}
+.fsim .rp .rp-com{display:flex;align-items:center;gap:4px}.fsim .rp .rp-lbl{color:#8aa0b8;font:600 11px var(--mono,monospace)}.fsim .rp .rp-act{color:#7ee2a4;font:700 14px var(--mono,monospace);min-width:58px}
+.fsim .rp .rp-stby{background:#0b1118;color:#f2c21b;border:1px solid #33465c;border-radius:4px;font:600 13px var(--mono,monospace);padding:2px 4px;width:auto}
+.fsim .rp .tb.rp-tx,.fsim .rp .tb.rp-flip{min-height:24px;padding:2px 6px;font-size:11px}.fsim .rp .rp-row{display:flex;gap:6px;margin-top:6px}
+.fsim .rp .rp-ptt{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:6px;border:1px solid #2f6db0;background:#1b3d66;color:#fff;font:600 13px var(--body,system-ui);touch-action:none}
+.fsim .rp .rp-ptt.on{background:#c0392b;border-color:#e5302a}.fsim .rp .rp-inp{flex:1;min-width:0;background:#0b1118;color:#e8eef5;border:1px solid #33465c;border-radius:6px;padding:6px 8px;font:13px var(--body,system-ui)}
+.fsim .rp .rp-live{min-height:0;color:#f2c21b;font:13px var(--body,system-ui)}.fsim .rp .rp-card{display:flex;gap:4px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.fsim .rp .fs-log .sys{color:#f2b36b}.fsim .rp .fs-log .other{color:#9aa7b4}.fsim .rp .fs-log .ground{color:#8fd3ff}.fsim .rp .fs-log .approach{color:#c9a3ff}
 .fsim .fs-radio .fs-opts kbd{font:11px var(--mono,monospace);background:#2459a6;color:#fff;border-radius:3px;padding:1px 5px;margin-right:6px}
 .fsim .fs-load{position:absolute;inset:0;display:grid;place-items:center;font:600 16px var(--display,system-ui);color:#cfe1f3}
 @media (max-width:700px){.fsim .fs-gp{position:absolute;right:40px;top:50%;transform:translateY(-50%);width:26px;height:150px;background:rgba(13,20,30,.72);border-radius:6px}
@@ -200,7 +208,8 @@ function assessLanding(r){const t=sim.lastTouch;if(!t){return;}const e=r.rw;let 
   else if(t.rw){msgs.push("Landed on a runway.");}else{msgs.push("Landed off airport.");}
   r.landing={ok,msgs};r.results.push({say:"Landing",score:ok?1:0.4,grade:!!e,detail:msgs.join(" ")});}
 function finish(crashed){if(!Ls||Ls.finished)return;Ls.finished=true;paused=true;const L=Ls.lesson;if(Ls.graded){debrief(crashed,Ls.lastPass,Ls.lastPct);return;}Ls.graded=true;
-  if(window.FATC&&FATC.state()&&L.atc&&L.atc.required){const sc=FATC.score();const ok=sc.contact||sc.announced.length>=2;Ls.results.push({say:"Radio work",score:ok?1:0,grade:true,detail:(sc.heardAtis?"Listened to ATIS. ":"Didn't check ATIS. ")+sc.calls+" calls made."});}
+  if(window.FATC&&FATC.state()&&FATC.state().full){const cr=FATC.commsResult();if(cr){if(FATC.state().atisCard===false)cr.lines.push("ATIS card had errors.");Ls.results.push({say:cr.task+" "+cr.name+". ",score:cr.sat?1:0.5,grade:true,detail:(cr.sat?"Satisfactory. ":"Unsatisfactory. ")+cr.lines.join(" "),acs:cr});Ls.acsTasks=(Ls.acsTasks||[]).concat([cr]);}}
+  else if(window.FATC&&FATC.state()&&L.atc&&L.atc.required){const sc=FATC.score();const ok=sc.contact||sc.announced.length>=2;Ls.results.push({say:"Radio work",score:ok?1:0,grade:true,detail:(sc.heardAtis?"Listened to ATIS. ":"Didn't check ATIS. ")+sc.calls+" calls made."});}
   const graded=Ls.results.filter(x=>x.grade);const avg=graded.length?graded.reduce((a,x)=>a+x.score,0)/graded.length:(crashed?0:1);
   let pass=!crashed&&graded.every(x=>x.score>=0.8)&&(!L.grade||L.grade(Ls))&&!Ls.notes.some(n=>n.bad);
   if(L.id==="free")pass=!crashed;
@@ -366,18 +375,65 @@ async function apDlg(id){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airpor
 S.airportBrief=apDlg;
 /* ---------- radio panel ---------- */
 let radioSig="";
-function drawRadio(force){if(!ov||!window.FATC||!FATC.state())return;if(!radioEl){radioEl=el("div",{class:"fs-radio"});ui.view.append(radioEl);}
-  radioEl.hidden=!radioOn;if(!radioOn)return;const st=FATC.state();const opts=FATC.options();const sig=st.log.length+"|"+opts.map(o=>o.k).join(",")+"|"+(st.ap&&st.ap.id);if(!force&&sig===radioSig)return;radioSig=sig;
-  radioEl.textContent="";const f=st.f||{};
-  radioEl.append(el("div",{class:"fs-hdr"},el("span",{text:st.ap?(st.ap.id+"  "+(f.twr?"TWR "+f.twr:"CTAF "+(f.ctaf||""))+(f.atis?"  ATIS "+f.atis:f.awos?"  AWOS "+f.awos:"")):"No airport in range"}),
-    el("button",{class:"tb",style:"min-height:28px;padding:4px 8px",text:st.voice?"Voice on":"Voice off",onclick:e=>{e.stopPropagation();st.voice=!st.voice;if(!st.voice&&window.speechSynthesis)speechSynthesis.cancel();drawRadio(true);}})));
-  const log=el("div",{class:"fs-log"});st.log.slice(-6).forEach(m=>log.append(el("div",{class:m.who,text:(m.who==="you"?"You: ":m.who==="atis"?"ATIS: ":"Tower: ")+m.text})));radioEl.append(log);
-  const ob=el("div",{class:"fs-opts"});opts.slice(0,6).forEach((o,i)=>ob.append(el("button",{onclick:e=>{e.stopPropagation();FATC.call(o.k);drawRadio(true);}},el("kbd",{text:String(i+1)}),o.label)));radioEl.append(ob);
-  log.scrollTop=log.scrollHeight;}
+/* ---------- the radio panel: COM1 and COM2 (active, standby, flip), transponder, push to talk, typed calls, log, suggestions, ATIS card ---------- */
+let RP=null;
+function drawRadio(force){if(!ov||!window.FATC||!FATC.state())return;const st=FATC.state();
+  if(!radioEl||!RP||RP.st!==st){if(radioEl)radioEl.remove();radioEl=el("div",{class:"fs-radio rp"});ui.view.append(radioEl);RP=buildRadio(st);}
+  radioEl.hidden=!radioOn;if(!radioOn)return;const r=st.radio;
+  const sig=st.log.length+"|"+FATC.options().map(o=>o.k).join(",")+"|"+r.com1.a+r.com1.s+r.com2.a+r.com2.s+r.tx+r.mon2+r.xpdr.code+(r.xpdr.ident>sim.t)+(st.ap&&st.ap.id)+RP.hints+(st.airBusy?1:0)+RP.talking;
+  if(!force&&sig===radioSig)return;radioSig=sig;RP.refresh();}
+function buildRadio(st){const r=st.radio,P={st,hints:st.hints,talking:false};const fr=v=>v?(+v).toFixed(3).replace(/0$/,""):"---.--";
+  const comBox=n=>{const c=r["com"+n];const act=el("b",{class:"rp-act"}),stby=el("input",{class:"rp-stby",inputmode:"decimal","aria-label":"COM"+n+" standby frequency",size:7});
+    stby.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){if(FATC.tune(n,"s",stby.value)){FATC.flip(n);stby.blur();}else stby.style.outline="2px solid #e5302a";drawRadio(true);}});
+    stby.addEventListener("change",()=>{FATC.tune(n,"s",stby.value);drawRadio(true);});stby.addEventListener("focus",()=>stby.select());
+    const flip=el("button",{class:"tb rp-flip",title:"Flip active and standby",text:"⇄",onclick:e=>{e.stopPropagation();FATC.tune(n,"s",stby.value)||0;FATC.flip(n);drawRadio(true);}});
+    const tx=el("button",{class:"tb rp-tx",title:"Transmit on COM"+n,text:"TX",onclick:e=>{e.stopPropagation();FATC.setTx(n);drawRadio(true);}});
+    const mon=n===2?el("button",{class:"tb rp-tx",title:"Listen to COM2",text:"MON",onclick:e=>{e.stopPropagation();FATC.setMon2(!r.mon2);drawRadio(true);}}):null;
+    const box=el("div",{class:"rp-com"},el("span",{class:"rp-lbl",text:"COM"+n}),act,flip,stby,tx,mon);return {box,act,stby,tx,mon,n};};
+  const c1=comBox(1),c2=comBox(2);
+  const xp=el("input",{class:"rp-stby",size:4,maxlength:4,inputmode:"numeric","aria-label":"Transponder code"});xp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){if(!FATC.squawk(xp.value))xp.style.outline="2px solid #e5302a";else{xp.style.outline="";xp.blur();}drawRadio(true);}});
+  xp.addEventListener("change",()=>{FATC.squawk(xp.value);drawRadio(true);});
+  const idt=el("button",{class:"tb rp-tx",text:"IDENT",onclick:e=>{e.stopPropagation();FATC.ident();drawRadio(true);}});
+  const voice=el("button",{class:"tb rp-tx",text:"Voice",onclick:e=>{e.stopPropagation();st.voice=!st.voice;if(!st.voice&&window.FRADIO)FRADIO.stop();drawRadio(true);}});
+  const hintB=el("button",{class:"tb rp-tx",text:"Hints",onclick:e=>{e.stopPropagation();P.hints=!P.hints;drawRadio(true);}});
+  const top=el("div",{class:"rp-top"},c1.box,c2.box,el("div",{class:"rp-com"},el("span",{class:"rp-lbl",text:"XPDR"}),xp,idt,voice,hintB));
+  const log=el("div",{class:"fs-log"});
+  const ptt=el("button",{class:"rp-ptt",title:"Hold to talk (or hold the ` key)",text:"Hold to talk"});
+  const live=el("div",{class:"rp-live"});
+  const inp=el("input",{class:"rp-inp",placeholder:"Type your call and press Enter",autocomplete:"off","aria-label":"Type a radio call"});
+  inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"){const t=inp.value.trim();inp.value="";if(t){checkCard();FATC.transmit(t,"typed");drawRadio(true);}inp.blur();}if(e.key==="Escape")inp.blur();});
+  const down=e=>{e.preventDefault();e.stopPropagation();talkStart();};const up=e=>{e.preventDefault();talkEnd();};
+  ptt.addEventListener("pointerdown",down);ptt.addEventListener("pointerup",up);ptt.addEventListener("pointerleave",e=>{if(P.talking)talkEnd();});
+  const row=el("div",{class:"rp-row"},ptt,inp);
+  const opts=el("div",{class:"fs-opts"});
+  /* ATIS card: what you copied, checked when you first call Ground or Tower */
+  let card=null;if(st.full&&st.f&&st.f.atis){const fld=(id,ph,w)=>el("input",{class:"rp-stby",placeholder:ph,size:w,"data-k":id,onkeydown:e=>e.stopPropagation()});
+    card=el("div",{class:"rp-card"},el("span",{class:"rp-lbl",text:"ATIS card"}),fld("letter","Letter",6),fld("wind","Wind",8),fld("alt","Altimeter",9),fld("rw","Runway",7));P.card=card;}
+  radioEl.append(top,log,live,row);if(card)radioEl.append(card);radioEl.append(opts);
+  radioEl.addEventListener("pointerdown",e=>e.stopPropagation());radioEl.addEventListener("wheel",e=>e.stopPropagation());
+  P.input=inp;P.live=live;P.ptt=ptt;
+  P.refresh=()=>{[c1,c2].forEach(c=>{const R2=r["com"+c.n];c.act.textContent=fr(R2.a);if(document.activeElement!==c.stby)c.stby.value=R2.s?fr(R2.s):"";c.tx.classList.toggle("on",r.tx===c.n);if(c.mon)c.mon.classList.toggle("on",r.mon2);});
+    if(document.activeElement!==xp)xp.value=r.xpdr.code;idt.classList.toggle("on",r.xpdr.ident>sim.t);voice.classList.toggle("on",st.voice);hintB.classList.toggle("on",P.hints);
+    ptt.classList.toggle("on",P.talking);ptt.textContent=P.talking?"Talking: release to send":(window.FRADIO&&FRADIO.canDictate()?"Hold to talk (`)":"Talk: type below");
+    const LBL={you:"You",tower:"Tower",ground:"Ground",approach:"Approach",atis:"ATIS",clearance:"Clearance",guard:"Guard",other:"",sys:""};
+    log.textContent="";st.log.slice(-7).forEach(m=>{const d=el("div",{class:m.who+(m.kind?" k-"+m.kind:""),text:(LBL[m.who]?LBL[m.who]+": ":m.who==="sys"?"• ":"")+m.text});log.append(d);});log.scrollTop=log.scrollHeight;
+    opts.textContent="";opts.hidden=!P.hints;if(P.hints)FATC.options().slice(0,6).forEach((o,i)=>opts.append(el("button",{onclick:e=>{e.stopPropagation();FATC.call(o.k);drawRadio(true);}},el("kbd",{text:String(i+1)}),o.label+(o.text?": ":""),el("span",{class:"small",style:"opacity:.75",text:o.text||""}))));};
+  return P;}
+function talkStart(){if(!RP)return;if(window.FRADIO&&FRADIO.canDictate()&&!RP.talking){const ok=FRADIO.pttDown(t=>{RP.live.textContent=t;},(state,reason)=>{if(state==="idle"&&RP.talking&&reason&&reason!=="stopped"&&reason!=="viewer_stopped"){RP.talking=false;drawRadio(true);}});if(ok){RP.talking=true;RP.live.textContent="Listening…";if(window.FAUDIO)FAUDIO.squelch();drawRadio(true);return;}}
+  RP.input.focus();}
+async function talkEnd(){if(!RP||!RP.talking)return;RP.talking=false;drawRadio(true);const t=await FRADIO.pttUp();RP.live.textContent="";if(t){checkCard();FATC.transmit(t,"voice");}else RP.live.textContent="(nothing heard)";drawRadio(true);}
+function checkCard(){const st=FATC.state();if(!RP||!RP.card||RP.cardChecked||!st)return;RP.cardChecked=true;const v=k=>(RP.card.querySelector('[data-k="'+k+'"]').value||"").trim().toUpperCase();const sim2=st.sim;
+  const wd=String(Math.round(((sim2.wind.from-sim2.magVar+360)%360)/10)*10||360).padStart(3,"0"),alt=(sim2.qnh/3386.39).toFixed(2);const errs=[];
+  if(v("letter")&&v("letter")[0]!==st.atisLetter[0])errs.push("letter");if(!v("letter"))errs.push("letter (blank)");if(v("alt").replace(/\D/g,"")!==alt.replace(".",""))errs.push("altimeter "+alt);if(v("rw")&&v("rw")!==st.rw.id)errs.push("runway "+st.rw.id);if(!v("wind").includes(wd.slice(0,2)))errs.push("wind "+wd);
+  const msg=errs.length?"ATIS card check: fix "+errs.join(", ")+".":"ATIS card check: all correct.";st.notes.push({text:msg,serious:false,kind:"atiscard",t:sim2.t});st.atisCard=errs.length===0;if(Ls)Ls.note(msg,false);}
 /* ---------- start / stop ---------- */
 let current=null;
 S.fly=async function(lesson){current=lesson;buildScreen();paused=true;
   ui.view.addEventListener("pointerdown",()=>{startAudio();});
+  /* push to talk: hold the backquote key. dictation must start straight from the key press */
+  if(!window.__gsPtt){window.__gsPtt=true;window.addEventListener("keydown",e=>{if(!ov||!RP)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+      if(e.code==="Backquote"&&!e.repeat){e.preventDefault();talkStart();}else if(e.code==="Enter"&&!e.repeat){e.preventDefault();RP.input.focus();}},true);
+    window.addEventListener("keyup",e=>{if(e.code==="Backquote"&&RP&&RP.talking){e.preventDefault();talkEnd();}},true);}
   /* head-look: drag anywhere on the outside view; wheel or pinch zooms; double-click recenters */
   {let drag=null,lastTap=0;const v=ui.view;const isBg=e=>e.target===v||e.target.tagName==="CANVAS";
     v.addEventListener("pointerdown",e=>{if(!isBg(e)||!R)return;const now=performance.now();if(now-lastTap<320){R.lookYaw=0;R.lookPitch=0;R.zoom=1;FINPUT.look.held=false;lastTap=0;return;}lastTap=now;drag={x:e.clientX,y:e.clientY,id:e.pointerId};try{v.setPointerCapture(e.pointerId);}catch(_){}});
@@ -415,7 +471,7 @@ function metar(ap){if(!ap)return "";if(Ls&&Ls.weather&&Ls.weather.metar&&Ls.weat
   const cl=Ls&&Ls.weather&&Ls.weather.cloud;const sky=cl&&cl.cover>0?(cl.cover>0.85?"OVC":cl.cover>0.55?"BKN":cl.cover>0.25?"SCT":"FEW")+String(Math.round((cl.baseFt-ap.elev)/100)).padStart(3,"0"):"CLR";
   const vis=Math.min(10,Math.round((Ls&&Ls.weather&&Ls.weather.visSM)||10));const T=Math.round(o.oat);const t=(T<0?"M":"")+String(Math.abs(T)).padStart(2,"0");
   return ap.id+" "+dd+" AUTO "+wind+" "+vis+"SM "+sky+" "+t+"/ A"+Math.round(sim.qnh/3386.39*100)+" RMK SIMULATED";}
-function exitFlight(){cancelAnimationFrame(raf);if(window.FATC)FATC.stop();radioEl=null;paused=true;if(audio&&window.FAUDIO){FAUDIO.stop();}audio=null;if(ov){if(R&&R.renderer.domElement.parentNode)R.renderer.domElement.remove();ov.remove();ov=null;}window.removeEventListener("resize",sizeAll);Ls=null;
+function exitFlight(){cancelAnimationFrame(raf);if(window.FATC)FATC.stop();if(radioEl)radioEl.remove();radioEl=null;RP=null;paused=true;if(audio&&window.FAUDIO){FAUDIO.stop();}audio=null;if(ov){if(R&&R.renderer.domElement.parentNode)R.renderer.domElement.remove();ov.remove();ov=null;}window.removeEventListener("resize",sizeAll);Ls=null;
   if(GS.api)GS.api.route();}
 window.addEventListener("keydown",e=>{if(!ov)return;if(FINPUT.onKey(e,true))e.preventDefault();},true);
 window.addEventListener("keyup",e=>{if(!ov)return;FINPUT.onKey(e,false);},true);

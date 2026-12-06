@@ -31,7 +31,7 @@ async function start(){if(!window.claude||!claude.use)return;let desktop=null;tr
       {label:"Flight plan",accelerator:"CmdOrCtrl+1",click:go("#home")},{label:"Course",accelerator:"CmdOrCtrl+2",click:go("#course")},
       {label:"Re-teach",accelerator:"CmdOrCtrl+3",click:go("#reteach")},{label:"Flight simulator",accelerator:"CmdOrCtrl+4",click:go("#sim")},
       {label:"Practice test",accelerator:"CmdOrCtrl+5",click:go("#exam")},{label:"Instructor",accelerator:"CmdOrCtrl+6",click:go("#instructor")},
-      {label:"Figures and visual aids",accelerator:"CmdOrCtrl+7",click:go("#reference")}]},
+      {label:"Figures and visual aids",accelerator:"CmdOrCtrl+7",click:go("#reference")},{label:"Radio Lab",accelerator:"CmdOrCtrl+8",click:go("#radio")}]},
       {label:"View",submenu:[{role:"togglefullscreen"},{role:"zoomIn"},{role:"zoomOut"},{role:"resetZoom"}]},{role:"windowMenu"}]).catch(()=>{});
     return;}
   if(!btn||!desktop||!desktop.install)return;

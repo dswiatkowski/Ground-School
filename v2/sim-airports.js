@@ -10,7 +10,7 @@ let T=null,W=null,scene=null,meta=null,feat=null,base="terrain/airports/";
 const mats={},imgs={},pending=[];let alphaTex=null;let dim=1;
 A.load=async function(b){if(b)base=b;try{meta=await (await fetch(base+"imagery.json")).json();}catch(e){meta=null;}
   try{feat=await (await fetch(base+"features.json")).json();}catch(e){feat=null;}return !!meta;};
-A.info=id=>feat&&feat.ap&&feat.ap[id];
+A.info=id=>feat&&feat.ap&&feat.ap[id];A.featuresFor=A.info;
 A.lighting=id=>feat&&feat.light&&feat.light[id];
 function lat(z){return W.T.lat0-z/110574;}
 function lon(x,z){return W.T.lon0+x/(111320*Math.cos(lat(z)*Math.PI/180));}

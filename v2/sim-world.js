@@ -214,6 +214,11 @@ W.build=function(host,opts){
   if(window.FAIRPORT){FAIRPORT.init(T,W,scene);FAIRPORT.onLoad=()=>{if(typeof retree==='function')retree();};}
   const R={renderer,scene,cam,view:"cockpit",lookYaw:0,lookPitch:0,chaseYaw:0,chaseDist:16,labels:true,pending:0};W.R=R;
   /* swap the airplane model when the aircraft type changes */
+  /* the tower's light gun (lost communications): a bright beam pointed at you from the tower cab */
+  const lgTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.25,"rgba(255,255,255,0.8)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
+  const lgSprite=new T.Sprite(new T.SpriteMaterial({map:lgTex,color:0x2bff6a,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,fog:false}));lgSprite.visible=false;lgSprite.renderOrder=10;scene.add(lgSprite);let lgState=null;
+  R.lightGun=function(o){lgState=o;if(!o){lgSprite.visible=false;return;}lgSprite.material.color.setHex(o.color);lgSprite.position.set(o.tower[0],o.tower[1],o.tower[2]);};
+  R.lightGunTick=function(camPos){if(!lgState){lgSprite.visible=false;return;}const on=!lgState.flash||(performance.now()%1000)<500;lgSprite.visible=on;const d=camPos.distanceTo(lgSprite.position);const sz=Math.max(18,d*0.018);lgSprite.scale.set(sz,sz,1);};
   R.setAircraft=function(ac){const id=(ac&&ac.id)||"c172";if(id===ownType)return;ownType=id;scene.remove(plane);cockScene.remove(own.cockpit);
     own=FPLANE.build(T,{type:id});plane=own.group;scene.add(plane);cockScene.add(own.cockpit);R.chaseDist=own.chase||16;if(shadow)shadow.scale.set(own.shadow[0],own.shadow[1],1);};
   /* adaptive quality: pixel ratio first, then trees, then terrain radius; the frame rate is measured every two seconds */
@@ -278,7 +283,7 @@ W.build=function(host,opts){
     const tl=(window.FATC&&FATC.trafficList())||[];while(trafficMeshes.length<tl.length)trafficMeshes.push(trafficMesh());
     trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.set(0,-t.hdg,0);m.userData.p.animate(TRF,dt,false);}});
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}
-    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.baseFog&&fog.far<100);
+    R.lightGunTick(cam.position);    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.baseFog&&fog.far<100);
     labels.forEach(l=>{const d=l.position.distanceTo(cam.position);l.visible=R.labels&&d<(l.userData.town?22000:45000)&&d>1500;});
     renderer.render(scene,cam);
     if(cockpitView){own.cockpit.position.copy(plane.position);own.cockpit.quaternion.copy(plane.quaternion);cHemi.intensity=hemi.intensity;cHemi.color.copy(hemi.color);cHemi.groundColor.copy(hemi.groundColor);cSun.intensity=sun.intensity;own.cabinLight(Math.min(1,hemi.intensity/0.75));cSun.color.copy(sun.color);cSun.position.copy(sun.position);

@@ -422,5 +422,67 @@ add({id:"checkride",group:"checkride",title:"Private pilot checkride (mock)",whe
     until("Land on the centerline, aim at the 1,000 ft markers.",s=>s.wow&&s.out.gs<35,{max:120,landing:true}),
     until("Stop on the runway.",s=>s.out.gs<3,{max:90})]});
 
+/* =========================================================== */
+/* Radio work: you talk (hold ` or the Talk button) or type; controllers answer in their own voices and expect readbacks.
+   Graded as ACS task PA.III.A (Communications, light signals and runway lighting systems). */
+G("radio","Radio work","Talk to Ground, Tower and Denver Approach yourself: tune the radios, copy the ATIS, read back clearances, listen for your call sign, handle lost communications and a Mayday. Graded to ACS task PA.III.A.");
+const RS=()=>window.FATC&&FATC.state();
+const RADIO_BRIEF="<p><b>How to talk:</b> hold the <kbd>`</kbd> key (or the Hold to talk button) and say your call, then let go. In Safari or on the iPad, type the call and press Enter. <b>Tune</b> by typing a frequency into a standby box and pressing Enter (or the ⇄ button). TX picks the radio you transmit on; MON lets you listen to COM2 at the same time. The transponder box takes a four digit code.</p><p>A good first call has four parts: who you're calling, who you are, where you are, what you want, plus the ATIS letter. Read back runway assignments, hold short instructions, line up and wait, and takeoff and landing clearances, and end with your call sign. Your call sign is <b>Skyhawk One Seven Two Golf Sierra</b>, shortened to <b>Skyhawk Two Golf Sierra</b> once the controller does. There's another Skyhawk on frequency, <b>Two Golf Foxtrot</b>; don't answer for it. Hints shows suggested calls if you're stuck, but using more than two counts against you.</p>";
+const apaWind={windFrom:350,windKt:8,gustKt:0};
+add({id:"radioapa",group:"radio",title:"Centennial ramp to ramp on the radio",where:"Centennial, parallel taxiway for runway 35R",topics:["radio","towered","atis"],
+  atc:{radio:"full",ap:"KAPA",rw:"35R",side:"right",traffic:2,closed:true,tune:{com1:"121.8",com1s:"118.9",com2:"132.75",com2s:"120.3"}},
+  setup:()=>Object.assign(FATC.taxiStart("KAPA","35R")||onRunway("KAPA","35R"),apaWind),
+  brief:"<p>A complete local flight at Centennial with every radio call: ATIS, Ground for taxi, Tower for takeoff and closed traffic, the landing, the exit and Ground to parking. You start on the parallel taxiway, short of the hold point for runway 35R. COM1 is on Ground (121.8) with Tower (118.9) in standby; COM2 has the ATIS (120.3) in standby.</p>"+RADIO_BRIEF,
+  steps:[
+    until("Flip COM2 to the ATIS (120.3) and copy it on the ATIS card: letter, wind, altimeter, runway.",()=>RS()&&RS().heardAtis,{max:150}),
+    until("Call Centennial Ground on COM1 for taxi: who, who, where (on Alpha near the ramp), what (VFR closed traffic), and the ATIS letter. Read back the clearance.",()=>RS()&&RS().taxiOK&&!RS().rb,{max:180}),
+    until("Taxi as cleared and stop at the hold short line. Don't cross onto the runway.",s=>{const S=RS();if(!S)return false;const h=S.holdPt;return s.out.gs<1.5&&(h?Math.hypot(s.pos[0]-h.x,s.pos[2]-h.z)<70:FATC.state().sim.wow);},{max:400}),
+    until("Flip COM1 to Tower (118.9). Call ready for departure, closed traffic. Read back what Tower says, and wait for your takeoff clearance.",()=>RS()&&RS().cleared.to&&!RS().rb,{max:240}),
+    until("Take off and fly right closed traffic. Report midfield downwind when asked, read back your landing clearance, and land.",()=>RS()&&RS().landed,{max:900}),
+    until("Exit the runway. Read back the frequency change, switch to Ground and ask to taxi to parking.",()=>RS()&&RS().parkOK,{max:240})]});
+add({id:"radioff",group:"radio",title:"Flight following with Denver Approach",where:"14 miles east of Centennial, 7,500 ft, westbound",topics:["radio","radarsvc","atcservices"],
+  atc:{radio:"full",ap:"KAPA",rw:"35R",side:"right",traffic:1,tune:{com1:"122.75",com1s:"132.75",com2:"118.9",com2s:"120.3"}},
+  setup:()=>nearAp("KAPA",14,0,7500-5885,270,Object.assign({kias:105,thr:0.75},apaWind)),
+  brief:"<p>Flight following is how you get radar traffic advisories as a VFR pilot. The first call can be short (\"Denver Approach, Skyhawk One Seven Two Golf Sierra, request\") or complete: who you are, where, altitude and what you want. Read back and set the squawk code, answer traffic calls with \"looking\" or \"traffic in sight\", and when the controller terminates radar service, squawk 1200 and change to Tower.</p>"+RADIO_BRIEF,
+  steps:[
+    until("Put Denver Approach (132.75) on COM1 and request flight following.",()=>RS()&&RS().ff.code,{max:180}),
+    until("Read back the squawk code and set it in the transponder.",()=>RS()&&RS().ff.radar,{max:120}),
+    until("Answer the traffic call when it comes.",()=>RS()&&RS().ff.traffic&&RS().ff.traffic.acked,{max:150}),
+    until("Tell Approach you're landing at Centennial. Get the ATIS on COM2 while you wait to be released.",()=>RS()&&RS().ff.terminated,{max:300}),
+    until("Squawk VFR (1200), switch COM1 to Centennial Tower (118.9) and call inbound with the ATIS letter.",()=>RS()&&RS().contact.inbound,{max:180}),
+    until("Follow Tower's instructions and land.",()=>RS()&&RS().landed,{max:900})]});
+add({id:"radiobusy",group:"radio",title:"A busy pattern: listen for your call sign",where:"8 miles southeast of Centennial, inbound",topics:["radio","pattern","towered"],
+  atc:{radio:"full",ap:"KAPA",rw:"35R",side:"right",traffic:3,busy:true,goAround:true,noStraight:true,tune:{com1:"118.9",com1s:"121.8",com2:"120.3",com2s:"132.75"}},
+  setup:()=>nearAp("KAPA",6,6,7400-5885,315,Object.assign({kias:100,thr:0.65},apaWind)),
+  brief:"<p>Saturday morning at Centennial. The frequency is busy, there's another Skyhawk with a call sign close to yours, and Tower will use the tools controllers use to fit you in: extend downwind, a 360 for spacing, \"number two, follow the Cessna\", and a go-around. Listen before you key the mic; if you transmit over someone, nobody hears you.</p>"+RADIO_BRIEF,
+  steps:[
+    until("Get the ATIS (it plays on COM2 when you tune it), then call Centennial Tower inbound.",()=>RS()&&RS().contact.inbound,{max:240}),
+    until("Fly the entry Tower gave you and report as asked. Comply with every instruction and read back.",()=>RS()&&(RS().gaOrdered||RS().landed),{max:900}),
+    until("If Tower sent you around, go around, read it back, re-enter downwind and land when cleared.",()=>RS()&&RS().landed,{max:900})]});
+add({id:"radioeik",group:"radio",title:"Erie: self-announce on the CTAF",where:"8 miles southwest of Erie, inbound",topics:["radio","nontowered","pattern"],
+  atc:{radio:"full",ap:"KEIK",traffic:1,tune:{com1:"121.5",com1s:"123.0",com2:"133.825",com2s:"132.75"}},
+  setup:()=>nearAp("KEIK",-6,6,6800-5130,45,{kias:100,thr:0.65,windFrom:150,windKt:6}),
+  brief:"<p>Erie has no tower. You talk to the other pilots on the CTAF (123.0): start with \"Erie traffic\", say who you are, where you are, what you're doing and the runway, and end with \"Erie\" again so pilots on the same frequency at other fields know which airport you mean. Announce about 10 miles out, then on downwind, base, final and clear of the runway. The AWOS is on 133.825.</p>"+RADIO_BRIEF,
+  steps:[
+    until("Tune the CTAF (123.0) and make your inbound call.",()=>RS()&&Object.keys(RS().announced).length>=1,{max:240}),
+    until("Announce downwind, base and final, and land.",()=>RS()&&RS().landed,{max:900}),
+    until("Announce clear of the runway.",()=>RS()&&Object.keys(RS().announced).length>=4,{max:120})]});
+add({id:"radiolost",group:"radio",title:"Lost communications into Centennial",where:"7 miles southeast of Centennial, radio failed",topics:["lostcomm","radio","towered"],
+  atc:{radio:"full",ap:"KAPA",rw:"35R",side:"right",lostComms:true,chatter:false},
+  setup:()=>nearAp("KAPA",5,5,7400-5885,315,Object.assign({kias:100,thr:0.65},apaWind)),
+  brief:"<p>Your radio just died. Squawk 7600 so the controllers know, stay outside the Class D until you see the traffic, then enter the pattern and watch the tower for light gun signals: steady red means give way and keep circling, flashing green means return for landing, steady green means cleared to land. Acknowledge each signal by rocking your wings. On the ground, flashing green means cleared to taxi.</p>",
+  steps:[
+    until("Squawk 7600 now.",s=>RS()&&RS().radio.xpdr.code==="7600",{max:60,grade:true,score:c=>c.done?1:0}),
+    until("Enter right downwind for 35R. Watch the tower cab for the light, and rock your wings to acknowledge each signal.",()=>RS()&&RS().landed,{max:900}),
+    until("Exit the runway and stop.",s=>s.out.gs<2,{max:120})]});
+add({id:"radiomayday",group:"radio",title:"Mayday: an engine failure on flight following",where:"10 miles east of Centennial, 7,500 ft, talking to Denver Approach",topics:["emercomms","radio","emergency"],
+  atc:{radio:"full",ap:"KAPA",rw:"35R",side:"right",ffPreset:true,squawk:"4613",expectMayday:true,chatter:true,tune:{com2:"120.3",com2s:"118.9"}},
+  setup:()=>nearAp("KAPA",10,1,7500-5885,270,Object.assign({kias:105,thr:0.75,failAt:20},apaWind)),
+  brief:"<p>You're on flight following with Denver Approach, squawking 4613. When something goes badly wrong, the first jobs are aviate and navigate: pitch for best glide (68 knots) and pick a place to land. Then communicate, on the frequency you're already on: \"Mayday, Mayday, Mayday\", who you are, where you are, what's wrong, what you'll do, your altitude, and people and fuel on board. Then squawk 7700 if you have time.</p>"+RADIO_BRIEF,
+  steps:[
+    until("Cruise west toward Centennial.",s=>!s.out.running,{max:120}),
+    until("Engine failure! Best glide 68 knots, pick a field. Then make the Mayday call to Denver Approach and squawk 7700.",s=>RS()&&RS().mayday&&RS().radio.xpdr.code==="7700",{max:150,track:{ias:[68,10,10]}}),
+    until("Glide to Centennial if you can make it, or to the best field, and land.",s=>s.wow&&s.out.gs<5,{max:600})]});
+
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

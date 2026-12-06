@@ -129,3 +129,12 @@ Known gaps: V-speeds and power settings for the new types are simulator values, 
 - radio-lab.js (GS.radioLab, page #radio, rail link and Cmd+8): phonetics and numbers, listen and read back (speed control, show words), build the call (8 scenarios), copy the ATIS (random scenario, 7 fields), printable Centennial script with LiveATC link. Course topics on radio link to it. Progress in api.state().radioLab.
 - Capabilities declared: dictation and tts (plus db, desktop, sample, user).
 - Tests: ft16.py (ramp to ramp with typed calls), ft17.py (flight following, busy, Erie, lost comms, Mayday), ft18.py (Radio Lab).
+
+## POH check (2026-12-05)
+Full table, sources and the unverified list: v2/notes/POH-CHECK.md. Summary:
+- The 182T, R182, T182T, 310 and Twin Otter were compared with published figures (EASA TCDS, CAP-hosted manuals, AOPA, Plane and Pilot, Textron, PPRuNe tables) using headless test flights. Stall speeds, rate of climb at the book Vy, cruise TAS at the book power, takeoff ground roll and 310 Vmc were measured.
+- Corrected where off by more than about 5 percent: V-speed markings in sim-types.js (29 values), per-type lift near stall (clmax), drag trims (cdExtra, cdK), static thrust (engine fm), ASI position error near the stall (pe), fuel coefficient (bsfc), 310 rudder throw 17. The 172 calibration was not touched apart from its display-only position error.
+- Result: 182T, T182T and Twin Otter stalls, climb and cruise are within about 5 percent of the book. 310 Vmc measures 82 against a marker of 81.
+- Known shortfalls: T182 full-flap minimum speed is elevator limited (44.8 IAS); 310 ground roll about 12 percent long against the 310R at 5,500 lb (different engines); R182 climb 9 percent above a weak aggregator figure; Twin Otter single-engine climb low; 172 clean stall and ground roll not re-sourced.
+- Speeds with no source URL on file are labeled simulator values. The sim-types.js header comment says so.
+- New test method: v2 physics runs in Node with no browser; scripts are not in the repo.

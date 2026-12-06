@@ -52,7 +52,7 @@ function atmo(hm,dT,qnhPa){const T0=288.15,L=0.0065,p0=qnhPa||101325;const Tstd=
 
 /* --- the airplane --- */
 const AC={id:"c172",flapMax:30,flapTime:7,name:"High wing trainer (172 class)",S:16.17,b:10.91,c:1.494,AR:7.47,hp:180,empty:1680,gross:2550,
-  vs0:41,vs1:48,vr:55,vx:62,vy:74,vg:68,va:105,vfe:85,vno:129,vne:163,vapp:65,
+  vs0:40,vs1:48,vr:55,vx:62,vy:74,vg:68,va:105,vfe:85,vno:129,vne:163,vapp:65,pe:[5.5,8],
   flapDetents:[0,10,20,30],
   /* aero */ CL0:0.30,CLa:4.9,acrit:0.279,CD0:0.040,k:0.042,flapCL:[0,0.33,0.55,0.75],flapCD:[0,0.008,0.028,0.055],
   Cm0:0.02,Cma:-0.60,Cme:0.22,Cmq:-12,Cmflap:0.025,
@@ -263,7 +263,7 @@ Sim.prototype.update=function(dt){
   if(f.pitot){if(I.frozenPt==null)I.frozenPt=P+Pq;}else I.frozenPt=null;
   const Pt=I.frozenPt!=null?I.frozenPt:P+Pq;
   const iasTrue=Math.sqrt(Math.max(0,2*(Pt-Ps)/1.225))/KT;
-  const pe=(5.5-2.5*s.ctl.flap)*clamp(((a.alpha||0)-0.06)/0.17,0,1);          /* approximate position error near the stall */
+  const pa_=s.ac&&s.ac.pe,pe=(pa_?pa_[0]+(pa_[1]-pa_[0])*s.ctl.flap:5.5-2.5*s.ctl.flap)*clamp(((a.alpha||0)-0.06)/0.17,0,1);          /* approximate position error near the stall */
   const iasC=Math.max(0,iasTrue-pe);I.ias=iasC<20?Math.max(0,iasC*(iasC/20)):iasC;
   const altInd=(1-Math.pow(Ps/s.qnh,0.190263))/2.25577e-5/FT;
   const prevAlt=I.alt;I.alt=altInd;

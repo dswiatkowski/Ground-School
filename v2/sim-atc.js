@@ -30,6 +30,7 @@ function appName(ap){const n=(ap.freq||[]).find(x=>/A\/D|APP|CNTR/.test(x.t.toUp
 function activeRunway(ap,sim){const W=window.FWORLD;let best=null,bs=-1e9;const wf=(sim.wind.from)*Math.PI/180;
   W.rws.filter(R=>R.ap===ap&&R.paved).forEach(R=>{[["le",R.hdgT],["he",(R.hdgT+180)%360]].forEach(([end,h])=>{const id=R.r[end];const hw=sim.wind.kt*Math.cos(wf-h*Math.PI/180)+R.len/2000;if(hw>bs){bs=hw;best={id,R,hdgT:h};}});});
   if(best){best.e=W.rwEnd(ap.id,best.id);best.side=best.e&&best.e.tp==="R"?"right":best.e&&best.e.tp==="L"?"left":/R$/.test(best.id)?"right":"left";}return best;}
+A.activeRunway=activeRunway;
 /* the parallel taxiway and the hold point at the departure end, from OpenStreetMap */
 function taxiPlan(ap,rw){const F=window.FAIRPORT&&FAIRPORT.featuresFor?FAIRPORT.featuresFor(ap.id):null;if(!F||!rw)return null;const e=rw.e;const len=e.len||2500;
   const along=(x,z)=>(x-e.x)*e.ux+(z-e.z)*e.uz,lat=(x,z)=>-(x-e.x)*e.uz+(z-e.z)*e.ux;const score={};
@@ -247,7 +248,7 @@ function chatter(dt){const s=st.sim;st.chatT-=dt;if(st.chatT>0||st.airBusy||(RF(
     T("approach",[["approach","Southwest Twenty Eight Seventy, descend and maintain one one thousand."],["other","Down to one one thousand, Southwest Twenty Eight Seventy."]]);
     T("approach",[["other",appName(st.ap)+", Cessna Six Six Echo, level eight thousand five hundred."],["approach","Cessna Six Six Echo, roger."]]);}
   else{const L=name;T("ctaf",[["other",L+" traffic, Cessna Four Five Lima Mike, left downwind runway "+rw.id+", touch and go, "+L+"."]]);T("ctaf",[["other",L+" traffic, Piper Two Two Juliet, ten miles south, inbound, will enter the forty-five for left downwind runway "+rw.id+", "+L+"."]]);}
-  const fac=facAt(txFreq())||facAt(st.radio.com1.a);if(window.FTRAF&&FTRAF.active()&&(fac==="tower"||fac==="ctaf"))return;st.chatUsed=st.chatUsed||{};let cand=pool.filter(c=>c.fac===fac&&!st.chatUsed[c.lines[0][1]]);if(!cand.length){st.chatUsed={};cand=pool.filter(c=>c.fac===fac);}if(!cand.length)return;const c=cand[Math.floor(Math.random()*cand.length)];st.chatUsed[c.lines[0][1]]=1;
+  const fac=facAt(txFreq())||facAt(st.radio.com1.a);if(window.FTRAF&&FTRAF.active()&&(fac==="tower"||fac==="ctaf"||fac==="ground"))return;st.chatUsed=st.chatUsed||{};let cand=pool.filter(c=>c.fac===fac&&!st.chatUsed[c.lines[0][1]]);if(!cand.length){st.chatUsed={};cand=pool.filter(c=>c.fac===fac);}if(!cand.length)return;const c=cand[Math.floor(Math.random()*cand.length)];st.chatUsed[c.lines[0][1]]=1;
   const f=fac==="tower"?st.f.twr:fac==="ground"?st.f.gnd:fac==="approach"?(st.ff.freq||st.f.app):st.f.ctaf;let t=0.5;
   c.lines.forEach(([who,text])=>{st.pending.push({at:s.t+t,fac:who==="other"?"other":who,text,freq:f,chat:true,who:text});t+=Math.max(2.5,text.length*0.06);});
   /* instructions to the other Skyhawk: answering them is a classic mistake */

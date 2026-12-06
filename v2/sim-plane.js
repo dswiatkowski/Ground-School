@@ -401,7 +401,7 @@ function buildTwin(T,opt){const ty=opt.type,lv=LIVERY[ty];const stripe=opt.strip
     const base=ot?C(3.32,0,-0.36):C(1.9,0,-0.2);const box=cadd(new T.BoxGeometry(0.34,ot?0.08:0.1,ot?0.32:0.22),cdark,base);
     cols.forEach(([k,col],ci)=>[0,1].forEach(e=>{const lx=(ci-1)*0.11+(e?0.025:-0.025);const pv=new T.Group();pv.position.copy(base).add(new T.Vector3(lx,ot?-0.04:0.04,ot?0:0));cockpit.add(pv);
       const L=ot?0.2:0.14;const arm=new T.Mesh(new T.BoxGeometry(0.012,L,0.012),cgrey);arm.position.y=ot?-L/2:L/2;pv.add(arm);
-      const knob=new T.Mesh(k==="thr"?new T.BoxGeometry(0.045,0.03,0.03):k==="prop"?new T.CylinderGeometry(0.018,0.018,0.035,10):new T.SphereGeometry(0.02,10,8),new T.MeshLambertMaterial({color:col}));knob.position.y=ot?-L:L;if(k==="prop")knob.rotation.z=Math.PI/2;pv.add(knob);levers.push({pv,k,e});}));}
+      const knob=new T.Mesh(k==="thr"?new T.BoxGeometry(0.045,0.03,0.03):k==="prop"?new T.CylinderGeometry(0.018,0.018,0.035,10):new T.SphereGeometry(0.02,10,8),new T.MeshLambertMaterial({color:col}));knob.position.y=ot?-L:L;if(k==="prop")knob.rotation.z=Math.PI/2;pv.add(knob);levers.push({pv,k,e,knob,L});}));}
   /* seats: the right seat is in view when you look across */
   [-1,1].forEach(sd=>{const y=sd*Math.abs(EYE[1]);cadd(new T.BoxGeometry(0.44,0.09,0.46),cseat,C(EYE[0]-0.05,y,EYE[2]+0.68));
     /* seat back: top at shoulder height, so it doesn't block the side windows */cadd(new T.BoxGeometry(0.42,0.5,0.08),cseat,C(EYE[0]-0.38,y,EYE[2]+0.43),-0.2);
@@ -410,13 +410,13 @@ function buildTwin(T,opt){const ty=opt.type,lv=LIVERY[ty];const stripe=opt.strip
   const cabinLight=k=>{lining.emissive.setScalar(0.54*k);};
   let tl=0;const rudBase=rudPiv.quaternion.clone(),rq=new T.Quaternion(),Yax=new T.Vector3(0,1,0);
   function animate(sim,dt,isCockpit){cockpit.visible=isCockpit;{const s=sim.surf||{},c=sim.ctl||{};const el=s.elev||0,ai=s.ail||0;yokes.forEach(o=>{o.yg.position.z=o.z0+el*0.07;o.hg.rotation.z=-ai*0.6;});
-      levers.forEach(o=>{const arr=c[o.k+"E"];const v=arr?arr[o.e]:(c[o.k]||0);o.pv.rotation.x=ot?(0.5-v*0.9):(-0.5+v*0.9);});}const s=sim.surf||{ail:0,elev:0,rud:0},ctl=sim.ctl||{flap:0},o=sim.out||{};
+      levers.forEach(o=>{const arr=c[o.k+"E"];const v=arr?arr[o.e]:(c[o.k]||0);o.pv.rotation.x=ot?(-0.5+v*0.9):(0.4-v*0.9);});}const s=sim.surf||{ail:0,elev:0,rud:0},ctl=sim.ctl||{flap:0},o=sim.out||{};
     const fl=(ctl.flap||0)*((sim.ac&&sim.ac.flapMax)||30)*Math.PI/180;flaps.forEach(m=>m.rotation.x=fl);
     const ai=s.ail||0;ailR.rotation.x=-ai*0.3;ailL.rotation.x=ai*0.3;elevs.forEach(e=>e.rotation.x=-(s.elev||0)*0.4);rudPiv.quaternion.copy(rudBase).multiply(rq.setFromAxisAngle(Yax,(s.rud||0)*0.4));
     const E=sim.engs||[];props.forEach((p,i)=>{const e=E[i]||{},rpm=e.rpm||0,fe=!!e.feathered;p.bl.rotation.z+=p.dir*rpm/60*Math.PI*2*dt;const spin=rpm>400;p.bl.visible=!spin;p.disc.visible=p.ring.visible=spin;p.pitchG.forEach(b=>b.rotation.x=fe?1.45:(e.beta?0.05:0.35));});
     if(G2.retract){const gp=sim.gearPos==null?1:sim.gearPos,u=1-gp;gear.forEach(o=>{if(o.nose)o.g.rotation.x=-u*1.65;else o.g.rotation.z=-o.sd*u*1.55;o.g.visible=gp>0.03;});}
     tl+=dt;const st=(tl%1.2)<0.06;strobes.forEach(m=>m.visible=st);beacon.visible=(tl%1.0)<0.12;}
-  return {group:G,ext,cockpit,animate,cabinLight,eye:[eyeM.x,eyeM.y,eyeM.z],shadow:P.shadow,chase:P.chase,beacon,strobes};}
+  return {group:G,ext,cockpit,animate,cabinLight,eye:[eyeM.x,eyeM.y,eyeM.z],shadow:P.shadow,chase:P.chase,beacon,strobes,lev:levers,tw:{PX,PT,PB,PW,EYE,ot}};}
 
 function build(T,opt){opt=opt||{};const ty=opt.type||"c172";if(ty==="c310"||ty==="dhc6")return buildTwin(T,opt);return build1(T,Object.assign({blades:(ty==="c182"||ty==="t182")?3:2},opt));}
 window.FPLANE={build,station,dims:{span:2*SPAN,length:Z1+0.75-(Z0-0.35)}};

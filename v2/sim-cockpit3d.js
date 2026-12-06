@@ -51,7 +51,7 @@ function drawRadio(sim){const g=B.rctx,w=B.rcv.width,h=B.rcv.height;g.setTransfo
 
 /* ---------- hotspots: switches, knobs and levers you can click ---------- */
 function mkMat(col){return new (T().MeshLambertMaterial)({color:col,emissive:0x000000});}
-function addHot(def){const t=T(),grp=new t.Group();grp.position.set(def.p[0],def.p[1],def.p[2]);if(def.rot)grp.rotation.set(def.rot[0],def.rot[1],def.rot[2]);B.root.add(grp);
+function addHot(def,parent){const t=T(),grp=new t.Group();grp.position.set(def.p[0],def.p[1],def.p[2]);if(def.rot)grp.rotation.set(def.rot[0],def.rot[1],def.rot[2]);(parent||B.root).add(grp);if(!def.anim)def.anim=()=>{};
   const hit=new t.Mesh(new t.BoxGeometry(def.hit[0],def.hit[1],def.hit[2]),new t.MeshBasicMaterial({visible:false}));grp.add(hit);
   const hs=Object.assign({},def,{grp,hitMesh:hit,mats:[]});hit.userData.hs=hs;if(def.build)def.build(hs,grp,t);B.hot.push(hs);return hs;}
 function part(hs,geo,col,pos,par){const t=T(),m=new t.Mesh(geo,mkMat(col));if(pos)m.position.set(pos[0],pos[1],pos[2]);(par||hs.grp).add(m);hs.mats.push(m.material);return m;}
@@ -68,7 +68,7 @@ function buildHot(sim){const multi=sim.multi,cs=multi&&sim.ac.engines[0].kind!==
   addHot({name:"mags",p:[-0.49,-0.03,ZP+0.006],hit:[0.05,0.05,0.04],label:s=>"Magnetos / starter: "+s.sw.mags+" (click to turn right, Shift+click left)"+(s.sw.mags==="START"&&s.sw.why?" ["+s.sw.why+"]":""),
     build:(hs,g)=>{const d=part(hs,new t.CylinderGeometry(0.02,0.02,0.008,20),0x8a9097);d.rotation.x=Math.PI/2;hs.key=new t.Group();g.add(hs.key);part(hs,new t.BoxGeometry(0.006,0.028,0.012),0xd4b65a,[0,0,0.01],hs.key);part(hs,new t.BoxGeometry(0.02,0.012,0.004),0xd4b65a,[0,0.016,0.012],hs.key);},
     click:(s,e)=>{SW.cycle(s,"mags",e&&e.shiftKey?-1:1);},anim:(hs,s)=>{hs.key.rotation.z=-(MA[s.sw.mags]||0);}});
-  addHot({name:"primer",p:[-0.41,-0.03,ZP+0.01],hit:[0.035,0.04,0.05],label:s=>"Primer: "+s.sw.primes+" stroke"+(s.sw.primes===1?"":"s")+" (click to prime)",
+  if(!multi)addHot({name:"primer",p:[-0.41,-0.03,ZP+0.01],hit:[0.035,0.04,0.05],label:s=>"Primer: "+s.sw.primes+" stroke"+(s.sw.primes===1?"":"s")+" (click to prime)",
     build:(hs,g)=>{hs.knob=part(hs,new t.CylinderGeometry(0.009,0.009,0.03,12),0x9aa1a8,[0,0,0.01]);hs.knob.rotation.x=Math.PI/2;part(hs,new t.CylinderGeometry(0.014,0.014,0.008,14),0x2a2d31,[0,0,0.028],hs.knob).rotation.x=0;},
     click:s=>{SW.prime(s);hs_push(s);},anim:(hs,s)=>{const k=Math.max(0,(s._primeAnim||0)-performance.now())/400;hs.knob.position.z=0.01+0.025*Math.sin(Math.min(1,k)*Math.PI);}});
   function hs_push(s){s._primeAnim=performance.now()+400;}
@@ -81,10 +81,11 @@ function buildHot(sim){const multi=sim.multi,cs=multi&&sim.ac.engines[0].kind!==
   const mixSet=(s,e,d)=>{const c=s.ctl;let v=c.mix;if(d!=null)v=Math.max(0,Math.min(1,v+d));else v=v<0.5?1:0;if(s.multi&&s.lever)s.lever("mix",v-c.mix);else c.mix=v;};
   const pct=v=>Math.round(v*100)+"%";
   const xs=cs?{carb:-0.1,thr:-0.04,prop:0.02,mix:0.08}:{carb:-0.07,thr:0,mix:0.07};
-  knob("carbheat","Carb heat",xs.carb,0x15171a,"box",s=>s.ctl.carbHeat?0:1,s=>{s.ctl.carbHeat=!s.ctl.carbHeat;},s=>s.ctl.carbHeat?"HOT (pulled)":"COLD (in)",0);
+  if(!multi)knob("carbheat","Carb heat",xs.carb,0x15171a,"box",s=>s.ctl.carbHeat?0:1,s=>{s.ctl.carbHeat=!s.ctl.carbHeat;},s=>s.ctl.carbHeat?"HOT (pulled)":"COLD (in)",0);
   knob("throttle","Throttle",xs.thr,0x1b1c1f,"thr",s=>s.ctl.thr,(s,e,d)=>thrSet(s,e,d),s=>s.ctl.thr<0.02?"closed":s.ctl.thr<0.2?"cracked open ("+pct(s.ctl.thr)+")":pct(s.ctl.thr),0.02);
   knob("mixture","Mixture",xs.mix,0xc0392b,"mix",s=>s.ctl.mix,(s,e,d)=>mixSet(s,e,d),s=>s.ctl.mix<0.05?"IDLE CUTOFF":s.ctl.mix>=0.995?"RICH":pct(s.ctl.mix),0.02);
   if(cs)knob("prop","Propeller",xs.prop,0x2f5f9e,"mix",s=>s.ctl.prop,(s,e,d)=>{const c=s.ctl;const v=d!=null?Math.max(0,Math.min(1,c.prop+d)):(c.prop<0.5?1:0.3);if(s.lever)s.lever("prop",v-c.prop);else c.prop=v;},s=>pct(s.ctl.prop),0.02);
+  if(multi&&window.FTWINCTL)FTWINCTL.buildSingle(api(),sim);/* 182 family: boost pump, cowl flaps, gear handle (sim-twinctl.js) */
   /* flap lever: positions down the slot */
   addHot({name:"flaps",p:[0.2,-0.11,ZP+0.006],hit:[0.05,0.14,0.05],label:s=>"Flaps: "+((s.ac.flapDetents||[0,10,20,30])[s.ctl.flapIdx])+"° (click down, Shift+click up, or wheel)",
     build:(hs,g)=>{part(hs,new t.BoxGeometry(0.012,0.11,0.004),0x0c0d0f);hs.h=part(hs,new t.BoxGeometry(0.03,0.014,0.03),0xe8e8e8,[0,0,0.016]);},
@@ -107,6 +108,9 @@ function buildHot(sim){const multi=sim.multi,cs=multi&&sim.ac.engines[0].kind!==
   addHot({name:"radio",p:[0.1,0.37,ZP+0.004],hit:[0.2,0.066,0.02],label:s=>(SW.avionicsOn(s)?"Radios: click to listen to the ATIS on COM2":"Radios: no power (avionics master off)"),
     click:s=>{if(!SW.avionicsOn(s)){toast("The radios are dark: avionics master off.");return;}if(window.FATC&&FATC.state()){FATC.call("atis");}},anim:()=>{}});}
 
+/* what sim-twinctl.js needs to make hotspots */
+function api(){return {t:T(),B,addHot,part,mkMat,toast:(m)=>toast(m),hotList:()=>B.hot};}
+C.api=api;
 /* ---------- build per airplane ---------- */
 function build(own,sim){const t=T();if(B&&B.root){if(B.root.parent)B.root.parent.remove(B.root);B.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});}hover=null;down=null;
   B={own,type:typeOf(sim),multi:sim.multi,hot:[],last:0,lastR:0};
@@ -114,6 +118,7 @@ function build(own,sim){const t=T();if(B&&B.root){if(B.root.parent)B.root.parent
   if(B.twin){/* redraw the painted panel canvas with live gauges */
     const m=own.cockpit.children.find(c=>c.material&&c.material.map&&c.material.map.image&&c.material.map.image.getContext&&c.geometry&&c.geometry.type==="PlaneGeometry");
     if(m){const cv=m.material.map.image,bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;bg.getContext("2d").drawImage(cv,0,0);B.tw={cv,ctx:cv.getContext("2d"),bg,tex:m.material.map,ot:ty==="dhc6"};}
+    B.root=new t.Group();own.cockpit.add(B.root);if(window.FTWINCTL)FTWINCTL.build(api(),sim,own);/* clickable twin controls (sim-twinctl.js) */
     return;}
   /* lower the 172 yokes a little so the bottom row of the six-pack shows over the hub */
   if(own.yk)own.yk.forEach(o=>{o.y.position.y=0.17;});

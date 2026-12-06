@@ -560,5 +560,151 @@ add({id:"radiomayday",group:"radio",title:"Mayday: an engine failure on flight f
     grade:Ls=>(Ls.ckComp||0)>=1&&(Ls.ckOrder||0)>=0.8};
   const at=L.list.findIndex(x=>x.group==="pattern");L.list.splice(at<0?L.list.length:at,0,ls);}
 
+/* =========================================================== */
+/* Engine start lessons for the 182, the 310 and the Twin Otter (sim-start2.js, sim-twinctl.js). Written in the course's own words
+   from general procedures; every number is a simulator value and the real airplane's POH governs. */
+{const SWF=()=>window.FSWITCH;
+  const mark=(Ls,k,s)=>{Ls.ck=Ls.ck||{};if(Ls.ck[k]==null)Ls.ck[k]=s.t;};
+  const altOn=(s,i)=>!!(window.FELEC&&FELEC.state(s)&&FELEC.state(s).altSw[i]);
+  const gradeStart=(CK,pairs)=>(s,c,Ls)=>{const ck=Ls.ck||{},n=CK.filter(k=>ck[k[0]]!=null).length;const nm=Object.fromEntries(CK);let tot=0,ok=0;const bad=[];
+    pairs.forEach(([a,b])=>{if(ck[a]==null||ck[b]==null)return;tot++;if(ck[a]<=ck[b]+0.05)ok++;else bad.push(nm[b]+" came before "+nm[a].toLowerCase());});
+    const ord=tot?ok/tot:0,comp=n/CK.length;
+    Ls.results.push({say:"Checklist completeness",score:comp,grade:true,detail:n+" of "+CK.length+" items done"+(n<CK.length?": missing "+CK.filter(k=>ck[k[0]]==null).map(k=>k[1].toLowerCase()).join(", "):"")+"."});
+    Ls.results.push({say:"Checklist order",score:ord>=0.95?1:ord,grade:true,detail:Math.round(ord*100)+"% of the order checks passed"+(bad.length?". Out of order: "+bad.slice(0,4).join("; "):"")+"."});
+    const w=s.sw;if(w&&w.kind==="tp"){const hs=w.hotStarts||0;Ls.results.push({say:"Turbine start: ITT",score:hs?0:1,grade:true,detail:hs?hs+" hot start"+(hs>1?"s":"")+": ITT went over the start limit (simulator value "+SWF().TP.ittLimit+" C). Fuel before about "+SWF().TP.ngLight+" percent Ng, or letting go of the starter too soon, causes it. Abort with the condition lever to CUTOFF.":"No hot start. Highest ITT "+Math.round(Math.max(...w.tp.map(t=>t.maxITT)))+" C against the simulator start limit "+SWF().TP.ittLimit+" C."});}
+    Ls.ckOrder=ord;Ls.ckComp=comp;};
+  const common=(s,Ls,eng)=>{const w=s.sw;if(!w)return;
+    if(w.master)mark(Ls,"master",s);if(w.beacon)mark(Ls,"beacon",s);if(w.cleared)mark(Ls,"clear",s);
+    if(w.avionics&&SWF().powered(s))mark(Ls,"avionics",s);
+    if(w.cranking&&!Ls.crk){Ls.crk=true;Ls.cranks=(Ls.cranks||0)+1;
+      if(!w.cleared)Ls.note("You engaged the starter before calling \"Clear prop\". Look and call first.",true);
+      if(w.avionics)Ls.note("The avionics master was on during the start. Keep it off until the engines run, to protect the radios from voltage spikes.",true);
+      if(!w.beacon)Ls.note("The beacon was off when you engaged the starter. It warns people on the ramp.");}
+    if(!w.cranking)Ls.crk=false;
+    (w.events||[]).forEach(ev=>{if(!Ls["ev"+ev.t]){Ls["ev"+ev.t]=1;Ls.note(ev.msg,true);if(ev.k==="hot")Ls.hot=true;}});
+    if(w.why&&/two starters/.test(w.why))Ls.note("Two starters at once: the battery can't turn both. Start one engine at a time.",true);};
+  const startFinish=Ls=>(Ls.ckComp||0)>=1&&(Ls.ckOrder||0)>=0.8&&!Ls.hot&&!(Ls.notes||[]).some(n=>n.bad&&/before .Clear prop|avionics master was on|Two starters/.test(n.m));
+  const KEYS="Work the controls with the mouse: drag the view down to the panel, point at a switch, knob or lever to see its name, click it. Shift+click goes the other way and the mouse wheel moves a lever in small steps.";
+  /* ---------- 182, fuel injected start ---------- */
+  {const CK=[["preflight","Preflight reviewed"],["master","Master switch on"],["beacon","Beacon on"],["fuel","Fuel selector BOTH"],["prop","Propeller forward"],["mixture","Mixture rich"],["throttle","Throttle cracked"],["boost","Boost pump on (prime)"],["clear","\"Clear prop\" called"],["start","Engine started"],["boostoff","Boost pump off"],["oil","Oil pressure checked"],["avionics","Avionics on"]];
+    const pairs=[["master","boost"],["master","start"],["beacon","start"],["fuel","start"],["prop","start"],["mixture","start"],["throttle","start"],["boost","start"],["clear","start"],["start","boostoff"],["start","oil"],["start","avionics"]];
+    const watch=(s,Ls)=>{const w=s.sw;if(!w||!w.multi)return;common(s,Ls);const e=s.engs[0];
+      if(w.fuel==="BOTH")mark(Ls,"fuel",s);if(s.ctl.propE[0]>0.9)mark(Ls,"prop",s);if(s.ctl.mixE[0]>0.95)mark(Ls,"mixture",s);if(!e.running&&s.ctl.thrE[0]>0.02&&s.ctl.thrE[0]<0.3)mark(Ls,"throttle",s);
+      if(w.boost[0])mark(Ls,"boost",s);
+      if(e.running&&(!Ls.ck||Ls.ck.start==null)){mark(Ls,"start",s);if(s.ctl.thrE[0]>0.4)Ls.note("Too much throttle at start: the engine surged. Crack it open about a quarter inch.",true);}
+      if(Ls.ck&&Ls.ck.start!=null&&!w.boost[0])mark(Ls,"boostoff",s);
+      if(Ls.ck&&Ls.ck.start!=null&&s.oilP>25)mark(Ls,"oil",s);};
+    const ls={id:"start182",group:"pattern",type:"c182",title:"182: fuel injected engine start",where:"Centennial, parallel taxiway near the ramp, cold and dark",topics:["engine","ignition","checklists"],
+      atc:{ap:"KAPA",rw:"35R"},noCompress:true,watch,
+      setup:()=>Object.assign(FATC.taxiStart("KAPA","35R")||onRunway("KAPA","35R"),{coldStart:true,windFrom:350,windKt:6,tempC:4}),
+      brief:"<p>The 182 is cold and dark: engine off, master off, mixture at idle cutoff, prop lever back, fuel selector on LEFT and the parking brake set. "+KEYS+"</p>"
+        +"<p><b>Start flow, fuel injected engine:</b> master on, beacon on, fuel selector BOTH, propeller forward (high RPM), mixture rich, throttle cracked about a quarter inch, boost pump ON for about three seconds to prime, open the window and call \"Clear prop\", key to START and let go when it fires, boost pump OFF, oil pressure into the green within 30 seconds, then avionics on.</p>"
+        +"<p>There is no primer and no carb heat on an injected engine: the electric boost pump pressurizes the fuel lines and primes it. A warm engine needs less priming; this simulator asks for it only when the engine is cold. This is a simplified, general flow in the course's own words. The 182 POH has its own start technique and numbers, so follow it in the airplane. The avionics stay off during the start, and nobody touches the key until you've looked and called clear.</p>",
+      steps:[
+        {quiz:{label:"Why the boost pump",q:"On a fuel injected engine with a cold start ahead, what is the electric boost pump for?",
+          a:["It pressurizes the fuel lines and primes the cold engine so it fires promptly","It charges the battery before the start","It cools the injectors while the engine is stopped"],
+          why:"An injected engine has no primer. The boost pump pushes fuel to the engine so the first turns of the propeller fire. You run it briefly, rather than flooding the engine, and turn it off once the engine runs on its own pump."}},
+        act((s,c,Ls)=>{mark(Ls,"preflight",s);}),
+        until("Master switch ON.",s=>s.sw&&s.sw.master,{max:180}),
+        until("Beacon ON.",s=>s.sw&&s.sw.beacon,{max:120}),
+        until("Fuel selector BOTH: the pointer on the floor between the seats.",s=>s.sw&&s.sw.fuel==="BOTH",{max:120}),
+        until("Propeller lever full forward (high RPM): the blue knob.",s=>s.ctl.propE[0]>0.9,{max:120}),
+        until("Mixture RICH: push the red knob all the way in.",s=>s.ctl.mixE[0]>0.95,{max:120}),
+        until("Throttle cracked open about a quarter inch: click the throttle once (about 10%).",s=>s.ctl.thrE[0]>0.02&&s.ctl.thrE[0]<0.3,{max:120}),
+        until("Boost pump ON for about three seconds to prime: the switch next to the key.",s=>s.sw&&s.sw.boost&&s.sw.boost[0]&&s.sw.primeT[0]>=3,{max:120}),
+        until("Look outside, open the side window and call \"Clear prop\": click the window latch on your left.",s=>s.sw&&s.sw.cleared,{max:120}),
+        until("Key to START (click the key until it reaches START). It springs back to BOTH when the engine fires.",s=>s.engs[0].running,{max:150}),
+        until("Boost pump OFF.",s=>s.sw&&s.sw.boost&&!s.sw.boost[0],{max:90}),
+        until("Check oil pressure: it should rise into the green within 30 seconds.",s=>s.oilP>25,{max:60,grade:true,score:(c,s,Ls)=>{const k=Ls.ck||{};return k.oil!=null&&k.start!=null&&k.oil-k.start<=30?1:0.3;}}),
+        until("Avionics master ON.",s=>s.sw&&s.sw.avionics,{max:120}),
+        act(gradeStart(CK,pairs))],
+      grade:startFinish};
+    var ls182=ls;L.list.splice(L.list.findIndex(x=>x.id==="startup")+1,0,ls);}
+  /* ---------- 310, both engines ---------- */
+  {const CK=[["preflight","Preflight reviewed"],["master","Master switch on"],["beacon","Beacon on"],["fuel","Fuel selectors ON"],["prop","Propellers forward"],["mixture","Mixtures rich"],["throttle","Throttles cracked"],["prime1","First engine primed"],["clear","\"Clear prop\" called"],["start1","First engine started"],["oil","Oil pressure checked"],["prime2","Second engine primed"],["start2","Second engine started"],["boostoff","Boost pumps off"],["alts","Both alternators on"],["avionics","Avionics on"]];
+    const pairs=[["master","prime1"],["master","start1"],["beacon","start1"],["fuel","start1"],["prop","start1"],["mixture","start1"],["throttle","start1"],["prime1","start1"],["clear","start1"],["start1","start2"],["prime2","start2"],["start1","oil"],["start2","boostoff"],["start1","alts"],["start2","avionics"]];
+    const watch=(s,Ls)=>{const w=s.sw;if(!w||!w.twin||w.kind!=="cs")return;common(s,Ls);const E=s.engs,c=s.ctl;
+      if(w.fuelE.every(v=>v!=="OFF"))mark(Ls,"fuel",s);if(c.propE.every(v=>v>0.9))mark(Ls,"prop",s);if(c.mixE.every(v=>v>0.95))mark(Ls,"mixture",s);
+      if(E.every((e,i)=>e.running||c.thrE[i]>0.02&&c.thrE[i]<0.3))mark(Ls,"throttle",s);
+      const run=E.filter(e=>e.running).length;
+      if(w.primeT.some(v=>v>=3))mark(Ls,"prime1",s);
+      if(run>=1&&(Ls.ck||{}).start1==null){mark(Ls,"start1",s);if(c.thrE.some((v,i)=>E[i].running&&v>0.4))Ls.note("Too much throttle at start: the engine surged. Crack it open about a quarter inch.",true);}
+      if(Ls.ck&&Ls.ck.start1!=null&&s.oilP>25)mark(Ls,"oil",s);
+      if(Ls.ck&&Ls.ck.start1!=null&&w.primeT.every(v=>v>=3))mark(Ls,"prime2",s);
+      if(run>=2)mark(Ls,"start2",s);
+      if(run>=2&&w.boost.every(b=>!b))mark(Ls,"boostoff",s);
+      if(altOn(s,0)&&altOn(s,1)&&run>=1)mark(Ls,"alts",s);};
+    const ls={id:"start310",group:"pattern",type:"c310",title:"310: starting both engines",where:"Centennial, parallel taxiway near the ramp, cold and dark",topics:["engine","ignition","checklists","multi"],
+      atc:{ap:"KAPA",rw:"35R"},noCompress:true,watch,
+      setup:()=>Object.assign(FATC.taxiStart("KAPA","35R")||onRunway("KAPA","35R"),{coldStart:true,windFrom:350,windKt:6,tempC:4}),
+      brief:"<p>The 310 is cold and dark: both engines off, master off, mixtures at idle cutoff, props back, fuel selectors OFF, alternators off and the parking brake set. "+KEYS+" Each engine has its own key switch, boost pump, fuel selector, throttle, prop lever and mixture, so click the one you mean: the label tells you which. Press T to move a lever for one engine only.</p>"
+        +"<p><b>Flow:</b> master on, beacon on, both fuel selectors ON, props forward, mixtures rich, throttles cracked about a quarter inch. Then one engine at a time, left first by custom (either works): boost pump ON about three seconds to prime, call \"Clear prop\", key to START, let go when it fires, check oil pressure. Then the second engine the same way. Boost pumps OFF, both alternators ON, then avionics.</p>"
+        +"<p>The two starters together would ask too much of the battery, so this sim won't turn both at once. Alternators put out little at idle: watch the ammeter, and don't rev the engines just to charge. This is a simplified flow in the course's own words and the numbers are simulator values: the 310 POH governs.</p>",
+      steps:[
+        {quiz:{label:"One engine at a time",q:"Why start a twin's engines one at a time?",
+          a:["One starter at a time is a lighter load on the battery, and you can check oil pressure and alternator output on the first engine before starting the second","The two engines share one starter motor","The propellers must not turn at the same time"],
+          why:"Each starter pulls a heavy current from the battery, so starting one engine at a time keeps the load down. It also lets you confirm oil pressure and charging on the first engine before committing to the second, and keeps the area around both propellers under your eye."}},
+        act((s,c,Ls)=>{mark(Ls,"preflight",s);}),
+        until("Master switch ON.",s=>s.sw&&s.sw.master,{max:180}),
+        until("Beacon ON.",s=>s.sw&&s.sw.beacon,{max:120}),
+        until("Both fuel selectors ON.",s=>s.sw&&s.sw.fuelE.every(v=>v!=="OFF"),{max:120}),
+        until("Both propeller levers full forward (high RPM).",s=>s.ctl.propE.every(v=>v>0.9),{max:120}),
+        until("Both mixtures RICH.",s=>s.ctl.mixE.every(v=>v>0.95),{max:120}),
+        until("Both throttles cracked open about a quarter inch.",s=>s.ctl.thrE.every(v=>v>0.02&&v<0.3),{max:120}),
+        until("First engine, left by custom: boost pump ON for about three seconds to prime.",s=>s.sw.primeT.some(v=>v>=3),{max:120}),
+        until("Look outside, open the side window and call \"Clear prop\".",s=>s.sw&&s.sw.cleared,{max:120}),
+        until("Key to START on that engine. It springs back to BOTH when the engine fires.",s=>s.engs.some(e=>e.running),{max:150}),
+        until("Check oil pressure on the running engine: into the green within 30 seconds.",s=>s.oilP>25,{max:60,grade:true,score:(c,s,Ls)=>{const k=Ls.ck||{};return k.oil!=null&&k.start1!=null&&k.oil-k.start1<=30?1:0.3;}}),
+        until("Second engine: boost pump ON for about three seconds.",s=>s.sw.primeT.every(v=>v>=3),{max:120}),
+        until("Key to START on the second engine.",s=>s.engs.every(e=>e.running),{max:150}),
+        until("Both boost pumps OFF.",s=>s.sw.boost.every(b=>!b),{max:90}),
+        until("Both alternators ON: the two switches next to the master.",s=>altOn(s,0)&&altOn(s,1),{max:120}),
+        until("Avionics master ON.",s=>s.sw&&s.sw.avionics,{max:120}),
+        act(gradeStart(CK,pairs))],
+      grade:startFinish};
+    L.list.splice(L.list.findIndex(x=>x.id==="start182")+1,0,ls);}
+  /* ---------- Twin Otter, turbine start with ITT watch ---------- */
+  {const N=["left","right"];
+    const CK=[["preflight","Preflight reviewed"],["master","Battery on"],["beacon","Beacon on"],["clear","Propeller area clear"]]
+      .concat([0,1].flatMap(i=>[["boost"+i,"Boost pump on, "+N[i]],["ign"+i,"Ignition on, "+N[i]],["starter"+i,"Starter on, "+N[i]],["fuel"+i,"Condition lever to idle, "+N[i]],["run"+i,"Engine running, "+N[i]],["gen"+i,"Generator on, "+N[i]]]))
+      .concat([["avionics","Avionics on"]]);
+    const pairs=[["master","starter0"],["master","starter1"],["beacon","starter0"],["beacon","starter1"],["clear","starter0"],["clear","starter1"],["run0","avionics"],["run1","avionics"]]
+      .concat([0,1].flatMap(i=>[["boost"+i,"fuel"+i],["ign"+i,"fuel"+i],["starter"+i,"fuel"+i],["fuel"+i,"run"+i],["run"+i,"gen"+i]]));
+    const watch=(s,Ls)=>{const w=s.sw;if(!w||!w.tp)return;common(s,Ls);const c=s.ctl;
+      for(let i=0;i<2;i++){const e=s.engs[i],t=w.tp[i];
+        if(w.boost[i])mark(Ls,"boost"+i,s);if(w.ign[i])mark(Ls,"ign"+i,s);if(w.starter[i]||t.lit||e.running)mark(Ls,"starter"+i,s);
+        if(c.mixE[i]>=0.1)mark(Ls,"fuel"+i,s);if(e.running)mark(Ls,"run"+i,s);if(e.running&&altOn(s,i))mark(Ls,"gen"+i,s);
+        if(!e.running&&c.thrE[i]>0.25&&(w.starter[i]||t.lit))Ls.note("Power lever not at idle during the start of the "+N[i]+" engine. Start with the power levers at idle.",true);}
+    };
+    const ls={id:"startdhc6",group:"pattern",type:"dhc6",title:"Twin Otter: turbine start with ITT watch",where:"Centennial, parallel taxiway near the ramp, cold and dark",topics:["engine","turbine","checklists","multi"],
+      atc:{ap:"KAPA",rw:"35R"},noCompress:true,watch,
+      setup:()=>Object.assign(FATC.taxiStart("KAPA","35R")||onRunway("KAPA","35R"),{coldStart:true,windFrom:350,windKt:6,tempC:4}),
+      brief:"<p>The Twin Otter is cold and dark: battery off, both condition levers at CUTOFF, power levers at idle, generators off and the parking brake set. "+KEYS+" The power, prop and condition levers hang from the overhead console. Left engine first by custom; the right is the same.</p>"
+        +"<p><b>Turbine start, one engine at a time:</b> battery on, beacon on, clear the propeller area. Boost pump ON, ignition ON, starter ON. Ng starts to climb; the starter spins the gas generator. When Ng passes about 12 percent, move the condition lever from CUTOFF to LOW IDLE. Fuel lights off, ITT jumps and peaks, then Ng accelerates. Watch ITT the whole way. At about 50 percent Ng the starter cuts out by itself and the engine runs on its own. Let it stabilize at idle, then generator ON. Do the second engine the same way, then avionics.</p>"
+        +"<p><b>What goes wrong:</b> fuel before enough air is flowing through the engine, or letting go of the starter before the engine can sustain itself, gives a hot start: ITT over its start limit. If ITT is climbing past the limit, abort: condition lever to CUTOFF and keep motoring with the starter. The 12 percent Ng, the 50 percent cutout, the ITT start limit of 850 C and the timings are simulator values for practice. The Twin Otter POH gives the real limits and procedure; use it in the airplane.</p>",
+      steps:[
+        {quiz:{label:"Fuel and Ng",q:"During a turbine start, why do you wait for Ng to pass the checklist figure (this simulator uses about 12 percent) before moving the condition lever out of CUTOFF?",
+          a:["Enough air is flowing through the engine by then; fuel too early lights off in too little air and ITT overshoots (a hot start)","The fuel pump doesn't work below that speed","The generator needs that much Ng to charge the battery"],
+          why:"The starter spins the compressor to bring in air. Light-off with too little air means a rich, hot burn: ITT shoots past its limit and can damage the turbine. So the checklist gives a minimum Ng for fuel, and a pilot watches ITT and aborts if it runs away."}},
+        act((s,c,Ls)=>{mark(Ls,"preflight",s);}),
+        until("Battery ON: the master switch on the overhead panel.",s=>s.sw&&s.sw.master,{max:180}),
+        until("Beacon ON.",s=>s.sw&&s.sw.beacon,{max:120}),
+        until("Look outside, open the side window and call \"Clear\" for the propeller.",s=>s.sw&&s.sw.cleared,{max:120}),
+        until("Left engine: boost pump ON and ignition ON.",s=>s.sw.boost[0]&&s.sw.ign[0],{max:150}),
+        until("Left starter ON. Watch Ng climb on the panel.",s=>s.sw.starter[0]||s.sw.tp[0].lit||s.engs[0].running,{max:120}),
+        until("Ng past about 12 percent: left condition lever to LOW IDLE. Then watch ITT.",s=>s.ctl.mixE[0]>=0.1,{max:120}),
+        until("Let it accelerate: the starter cuts out by itself near 50 percent Ng and the engine runs. Keep ITT under the limit.",s=>s.engs[0].running,{max:120}),
+        until("Stabilize at idle, then the left generator ON.",s=>altOn(s,0)&&s.engs[0].running&&s.engs[0].ng>=50,{max:150}),
+        until("Right engine: boost pump ON and ignition ON.",s=>s.sw.boost[1]&&s.sw.ign[1],{max:150}),
+        until("Right starter ON.",s=>s.sw.starter[1]||s.sw.tp[1].lit||s.engs[1].running,{max:120}),
+        until("Ng past about 12 percent: right condition lever to LOW IDLE. Watch ITT.",s=>s.ctl.mixE[1]>=0.1,{max:120}),
+        until("Let it accelerate to the starter cutout and run.",s=>s.engs[1].running,{max:120}),
+        until("Stabilize at idle, then the right generator ON.",s=>altOn(s,1)&&s.engs[1].running&&s.engs[1].ng>=50,{max:150,grade:true,score:(c,s,Ls)=>s.sw.hotStarts?0.2:1}),
+        until("Avionics master ON.",s=>s.sw&&s.sw.avionics,{max:120}),
+        act(gradeStart(CK,pairs))],
+      grade:startFinish};
+    L.list.splice(L.list.findIndex(x=>x.id==="start310")+1,0,ls);}
+}
+
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

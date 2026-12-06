@@ -93,7 +93,7 @@ const LBL={you:"You",tower:"Tower",ground:"Ground",approach:"Approach",atis:"ATI
 function push(who,text,meta){st.log.push(Object.assign({who,text,t:st.sim.t},meta||{}));if(st.log.length>60)st.log.shift();if(A.onMessage)A.onMessage(who,text);}
 function say(who,text,spoken,o){o=o||{};const f=o.freq;if(st.radio.failed&&who!=="sys")return;if(f&&!tuned(f)){return;}
   push(who,text,{freq:f,label:o.label});if(!st.voice)return;
-  const R=RF();const words=(spoken||speakable(text));if(R){R.speak(words,o.voice||who,{before:()=>{if(window.FAUDIO){FAUDIO.squelch();FAUDIO.radio(true);}st.airBusy=true;},after:()=>{if(window.FAUDIO){FAUDIO.radio(false);FAUDIO.squelch();}st.airBusy=false;}});}
+  const R=RF();const words=(spoken||speakable(text));if(R){R.speak(words,o.voice||who,{before:()=>{if(window.FAUDIO){FAUDIO.squelch();FAUDIO.radio(true);}if(st)st.airBusy=true;},after:()=>{if(window.FAUDIO){FAUDIO.radio(false);FAUDIO.squelch();}if(st)st.airBusy=false;}});}
   else if(window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(words);u.rate=1.12;speechSynthesis.speak(u);}catch(e){}}
 /* digits and frequencies read the way controllers say them */
 function speakable(t){return t.replace(/\b(\d{3})\.(\d{1,3})\b/g,(m)=>RF()?RF().sayFreq(m):m).replace(/\brunway (\d{1,2}[LRC]?)\b/gi,(m,a)=>"runway "+sayRw(a.toUpperCase())).replace(/\bsquawk (\d{4})\b/gi,(m,a)=>"squawk "+RF().sayDigits(a)).replace(/\baltimeter (\d\d)\.(\d\d)\b/gi,(m,a,b)=>"altimeter "+RF().sayDigits(a+b)).replace(/\b(\d{1,2}),?(\d)00\b/g,(m,a,b)=>RF()?RF().sayAlt(+(a+b+"00")):m);}

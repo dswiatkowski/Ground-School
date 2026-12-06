@@ -39,7 +39,8 @@ Sim.prototype.reset=function(o){this.sw=null;r0.call(this,o);const s=this;
     s.oilT=(o.tempC!=null?o.tempC:15)*1.8+32;s.step(0);}
   else{s.oilP=oilTarget(s);}
   if(window.FELEC)["master","avionics","beacon","strobe","nav","land","taxi","mags","fuel"].forEach(k=>felec(s,k,s.sw[k]));};
-function oilTarget(s){if(!SW.running(s))return 0;const rpm=s.multi?(s.engs[0]?s.engs[0].rpm:0):s.eng.rpm;const thick=clamp((160-s.oilT)/120,0,0.4);return clamp((18+rpm*0.026)*(1+thick),0,100);}
+function oilTarget(s){if(s.multi&&s.engs){const run=s.engs.filter(e=>e.running);if(!run.length)return 0;if(s.ac.engines[0].kind==="tp"){const ng=Math.max(...run.map(e=>e.ng));return clamp(30+ng*0.9,0,100)*(1+clamp((160-s.oilT)/120,0,0.4));}}
+  if(!SW.running(s)&&!s.multi)return 0;const rpm=s.multi?Math.max(...s.engs.filter(e=>e.running).map(e=>e.rpm)):s.eng.rpm;const thick=clamp((160-s.oilT)/120,0,0.4);return clamp((18+rpm*0.026)*(1+thick),0,100);}
 const e0=Sim.prototype.engineStep;
 Sim.prototype.engineStep=function(dt){e0.call(this,dt);const s=this,w=s.sw;if(!w)return;
   if(w.park)s.ctl.brake=Math.max(s.ctl.brake||0,1);

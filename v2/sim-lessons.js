@@ -385,7 +385,7 @@ add({id:"ase6",group:"ladder",type:"dhc6",title:"Twin Otter: short field at Aspe
    one and a half times the tolerance, are unsatisfactory. Weather is a random Colorado scenario; the airplane is repositioned twice to save time. */
 G("checkride","Mock checkride","One continuous flight from Centennial graded to the Private Pilot ACS, with random weather and an examiner's debrief. Each task's result goes into your readiness record.");
 const CR={wx:null};
-const crWx=()=>{const ids=["calm","gusty","hot","haze"];const sc=window.FWX.scenarios.find(x=>x.id===ids[Math.floor(Math.random()*ids.length)]);const w=window.FWX.parse(window.FWX.scenarioMetar(sc,"KAPA"));CR.sc=sc;CR.w=w;CR.wx=window.FWX.toSim(w,W().ap("KAPA"));return CR.wx;};
+const crWx=()=>{const ids=["calm","gusty","hot","haze"];const pick=ids[Math.floor(Math.random()*ids.length)];const sc=window.FWX.scenarios.find(x=>x.id===pick);const w=window.FWX.parse(window.FWX.scenarioMetar(sc,"KAPA"));CR.sc=sc;CR.w=w;CR.wx=window.FWX.toSim(w,W().ap("KAPA"));return CR.wx;};
 const crOpts=extra=>{const o=Object.assign({},CR.wx||{});delete o.weather;return Object.assign(o,extra||{});};
 const T_=(task,name,tol,est,extra)=>({task,name,tol,est,extra});
 const stallStep=(say,task,name,estFn)=>until(say,(s,c)=>{if(s.out.stalled>0.3||s.out.stallWarn&&s.out.alpha>s.out.crit-1){if(!c.st){c.st=true;c.alt0=s.inst.alt;}}if(c.st){c.minAlt=Math.min(c.minAlt||1e9,s.inst.alt);if(s.out.stalled>0.3&&c.rec)c.second=true;if(!s.out.stalled&&s.out.vs>-100&&s.inst.ias>62)return true;if(s.out.stalled<0.1&&!s.out.stallWarn)c.rec=true;}return false;},

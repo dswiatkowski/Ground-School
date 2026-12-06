@@ -208,6 +208,7 @@ function assessLanding(r){const t=sim.lastTouch;if(!t){return;}const e=r.rw;let 
   else if(t.rw){msgs.push("Landed on a runway.");}else{msgs.push("Landed off airport.");}
   r.landing={ok,msgs};r.results.push({say:"Landing",score:ok?1:0.4,grade:!!e,detail:msgs.join(" ")});}
 function finish(crashed){if(!Ls||Ls.finished)return;Ls.finished=true;paused=true;const L=Ls.lesson;if(Ls.graded){debrief(crashed,Ls.lastPass,Ls.lastPct);return;}Ls.graded=true;
+  if(window.FSCEN)try{FSCEN.onFinish(Ls,crashed);}catch(e){console.warn(e);}
   if(window.FATC&&FATC.state()&&FATC.state().full){const cr=FATC.commsResult();if(cr){if(FATC.state().atisCard===false)cr.lines.push("ATIS card had errors.");Ls.results.push({say:cr.task+" "+cr.name+". ",score:cr.sat?1:0.5,grade:true,detail:(cr.sat?"Satisfactory. ":"Unsatisfactory. ")+cr.lines.join(" "),acs:cr});Ls.acsTasks=(Ls.acsTasks||[]).concat([cr]);}}
   else if(window.FATC&&FATC.state()&&L.atc&&L.atc.required){const sc=FATC.score();const ok=sc.contact||sc.announced.length>=2;Ls.results.push({say:"Radio work",score:ok?1:0,grade:true,detail:(sc.heardAtis?"Listened to ATIS. ":"Didn't check ATIS. ")+sc.calls+" calls made."});}
   const graded=Ls.results.filter(x=>x.grade);const avg=graded.length?graded.reduce((a,x)=>a+x.score,0)/graded.length:(crashed?0:1);
@@ -218,6 +219,7 @@ function finish(crashed){if(!Ls||Ls.finished)return;Ls.finished=true;paused=true
   const api=GS.api;if(api&&L.id!=="free"){const st=api.state();st.flights=st.flights||{};const f=st.flights[L.id]||{n:0,best:0};f.n++;f.last=pct;f.best=Math.max(f.best,pass?pct:Math.min(pct,f.best||0));f.passed=f.passed||pass;f.at=Date.now();st.flights[L.id]=f;
     (L.topics||[]).forEach(id=>{if(!api.C[id])return;if(pass)api.grade(id,"first");else api.grade(id,"miss","Flight lesson \""+L.title+"\": "+(crashed||Ls.results.filter(x=>x.grade&&x.score<0.8).map(x=>x.say.split(".")[0]).slice(0,2).join("; ")||"see the debrief"));});api.save();}
   if(api&&Ls.acsTasks&&Ls.acsTasks.length){const st=api.state();st.acs=st.acs||{};Ls.acsTasks.forEach(t=>{const e=st.acs[t.task]||{name:t.name,n:0,sat:0};e.n++;if(t.sat)e.sat++;e.last=t.sat;e.at=Date.now();e.note=t.lines.join(" ");st.acs[t.task]=e;});api.save();}
+  if(window.FWEAK)try{FWEAK.fromLesson(Ls,pass,pct,crashed);}catch(e){console.warn(e);}
   Ls.lastPass=pass;Ls.lastPct=pct;debrief(crashed,pass,pct);}
 function debrief(crashed,pass,pct){const L=Ls.lesson,api=GS.api;Ls.crashMsg=crashed;
   const tbl=el("table",null,Ls.results.filter(x=>x.grade||x.detail).map(x=>el("tr",null,el("td",{text:x.acs?x.acs.task+" "+x.acs.name:x.say.split(".")[0]}),el("td",{style:"white-space:nowrap",class:x.grade?(x.score>=0.8?"pass":"fail"):"",text:x.acs?(x.acs.sat?"Sat":"Unsat"):x.grade?Math.round(x.score*100)+"%":""}),el("td",{class:"small",text:(x.acs?x.detail.replace(/^(Uns|S)atisfactory\. /,""):x.detail)||""}))));
@@ -265,6 +267,7 @@ function frame(ts){raf=requestAnimationFrame(frame);let dt=Math.min(0.2,(ts-last
 function nearVors(){return FWORLD.vors.slice().sort((a,b)=>Math.hypot(a.x-sim.pos[0],a.z-sim.pos[2])-Math.hypot(b.x-sim.pos[0],b.z-sim.pos[2])).slice(0,6);}
 function navLabel(){if(!Ls||!Ls.navId)return "NAV –";const v=FWORLD.vor(Ls.navId);return v?v.id+" "+v.mhz:"";}
 function globalWatch(dt){const o=sim.out,L=Ls.lesson;
+  if(window.FFAIL)try{FFAIL.update(sim,dt,Ls);}catch(e){}
   if(o.flapSet>10&&sim.inst.ias>87&&o.flaps>10)Ls.note("Flaps beyond 10° above 85 knots (Vfe). That can damage the flaps.",true);
   if(sim.inst.ias>163)Ls.note("Exceeded Vne, the never exceed speed (163 knots).",true);
   if(o.g>3.8&&!o.wow&&o.agl>15)Ls.note("Load factor reached "+o.g.toFixed(1)+" g, above the 3.8 g normal category limit.",true);
@@ -507,6 +510,7 @@ S.page=function(main){const api=GS.api;const st=api?api.state():{};const fl=st.f
   wrap.append(el("div",{class:"card",style:"display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between"},
     el("div",null,el("h3",{text:done+" of "+FLESSONS.list.length+" flight lessons passed"}),el("p",{class:"muted small",style:"margin:4px 0 0",text:"Keyboard, game controller, yoke and pedals, or touch. Works in Chrome or Safari on a Mac, PC or iPad."})),
     el("div",{class:"row",style:"gap:8px;display:flex;flex-wrap:wrap"},el("button",{class:"btn mag",text:"Free flight",onclick:()=>freeDlg(main)}),el("button",{class:"btn quiet",text:"Controls and keys",onclick:()=>{S.fly({id:"keys",title:"Controls",setup:()=>FLESSONS.helpers.onRunway("KAPA","35L"),steps:[],brief:"<p>Sitting on the runway at Centennial with the engine idling. Open Controls to bind a yoke or pedals, or look over the keys, then exit.</p>"});}}))));
+  if(window.FWEAK)try{FWEAK.panel(wrap);}catch(e){console.warn(e);}
   /* checkride readiness: every ACS task the mock checkride has graded, latest result first */
   {const st=GS.api&&GS.api.state();const A=st&&st.acs||{};const keys=Object.keys(A).sort();const sec=el("section",{style:"margin-top:22px;padding:14px 16px;border:1px solid #d6dce6;border-radius:10px"},el("h2",{text:"Checkride readiness"}));
     if(!keys.length)sec.append(el("p",{class:"muted",text:"Fly the mock checkride to start your record. Each ACS task it grades shows up here with your latest result."}));

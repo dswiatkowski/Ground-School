@@ -142,6 +142,7 @@ function keyHelp(){return el("div",{class:"small",html:`<table>
 <tr><td>Navigation</td><td><kbd>O</kbd> OBS +5°, <kbd>I</kbd> +1° (add <kbd>Shift</kbd> to turn it the other way). <kbd>V</kbd> next VOR.</td></tr>
 <tr><td>Radio</td><td><kbd>1</kbd> to <kbd>6</kbd> pick a call from the radio panel. The tower answers out loud (Voice on/off in the panel).</td></tr>
 <tr><td>View</td><td><kbd>C</kbd> cockpit or outside. Drag the view with the mouse or a finger to look around; it stays where you leave it. Scroll to zoom. Double-click to look straight ahead again. <kbd>Q</kbd>/<kbd>E</kbd> also look left or right. <kbd>L</kbd> airport labels. <kbd>P</kbd> pause.</td></tr>
+<tr><td>Electrical and GPS</td><td><kbd>B</kbd> master (battery and alternator), <kbd>Shift</kbd>+<kbd>B</kbd> alternator only, <kbd>U</kbd> avionics master, <kbd>Y</kbd> pitot heat, <kbd>Shift</kbd>+<kbd>Y</kbd> reset alternator field breaker, <kbd>;</kbd> electrical switch panel. <kbd>J</kbd> GPS window, <kbd>Shift</kbd>+<kbd>J</kbd> direct-to nearest suitable airport. The panel strip also has MSTR and AVN buttons you can click.</td></tr>
 <tr><td>Game controller</td><td>Left stick yoke, triggers rudder, right stick throttle, A/B flaps, X brakes, bumpers trim, Y view, Start pause.</td></tr>
 <tr><td>Yoke and pedals</td><td>Plug them in, then Controls › Bind each axis.</td></tr></table>`});}
 /* ---------- lesson runner ---------- */
@@ -254,7 +255,7 @@ function frame(ts){raf=requestAnimationFrame(frame);let dt=Math.min(0.2,(ts-last
   if(act.obs&&Ls){Ls.obs=(Ls.obs+act.obs+360)%360;}if(act.nav&&Ls){const vs=nearVors();const i=vs.findIndex(v=>v.id===Ls.navId);Ls.navId=vs[(i+1)%vs.length].id;flash("NAV: "+navLabel(),1400);}
   if(replay){stepReplay(dt);R.frame(sim,dt);FPANEL.draw(sim,{obs:Ls?Ls.obs:0,vor:{dots:0,flag:"OFF"},navLabel:""});return;}
   if(!paused){const mdt=dt*(Ls&&Ls.lesson.id!=="free"&&!Ls.lesson.route&&Ls.lesson.noCompress?1:timeMult);sim.step(mdt);dt=mdt;if((sim.multi?!sim.out.running:!sim.eng.running)&&sim.ctl.thr>0.5&&sim.eng.why!=="engine failure"&&Math.random()<dt*0.5&&sim.tryRestart())flash("Engine restarted",1500);
-    if(window.FATC&&FATC.state())FATC.update(dt);
+    if(window.FATC&&FATC.state())FATC.update(dt);if(window.FELEC)FELEC.update(sim,dt);
     if(Ls){record(dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);trackNav(Ls,sim);tickRunner(Ls,dt);Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
       globalWatch(dt);}
     if(sim.crashed&&Ls&&!Ls.finished){flash(sim.crashed,3000);setTimeout(()=>finish(sim.crashed),1200);}}
@@ -587,7 +588,7 @@ function freeDlg(main){const aps=()=>FWORLD.airports||[];
 /* the 'Fly this' links from course topics */
 S._dbg=()=>({sim,Ls,R});
 /* test hook: run the lesson faster than real time, optionally with a scripted pilot */
-S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||Ls.finished||paused&&!Ls.quizOpen)break;if(pilot)pilot(sim,Ls);sim.step(dt);record(dt);if(window.FATC&&FATC.state())FATC.update(dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);trackNav(Ls,sim);tickRunner(Ls,dt);globalWatch(dt);
+S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||Ls.finished||paused&&!Ls.quizOpen)break;if(pilot)pilot(sim,Ls);sim.step(dt);record(dt);if(window.FATC&&FATC.state())FATC.update(dt);if(window.FELEC)FELEC.update(sim,dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);trackNav(Ls,sim);tickRunner(Ls,dt);globalWatch(dt);
   Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}
   if(sim.crashed&&!Ls.finished){finish(sim.crashed);break;}}return {step:Ls?Ls.stepIdx:-1,finished:Ls?!!Ls.finished:true,crashed:sim.crashed,paused};};
 S._sim=()=>sim;S._begin=()=>{closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);};

@@ -141,5 +141,6 @@ P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=sim.ac||window.FSIM.AC,
   /* stall warning light */
   if(o.stallWarn){g.fillStyle="#e5302a";g.fillRect(8,6,74,18);label("STALL",45,15,11,"#fff");}
   if(!o.running){g.fillStyle="#f2c21b";g.fillRect(8,28,74,18);label(sim.multi&&sim.engs.length>1?(o.engs.map((e,i)=>e.running?"":i?"R ENG":"L ENG").filter(Boolean).join(" ")||"ENGINE"):"ENGINE",45,37,11,"#000");}
+  if(window.FELEC&&FELEC.drawStrip)FELEC.drawStrip(g,sim,W,H);
 };
 })();

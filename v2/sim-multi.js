@@ -44,7 +44,7 @@ Sim.prototype.lever=function(kind,delta){const c=this.ctl,arr=c[kind+"E"],lo=kin
   if(c.sel<0||!arr){c[kind]=clamp(c[kind]+delta,lo,1);if(arr){syncLevers(this);}}else{arr[c.sel]=clamp(arr[c.sel]+delta,lo,1);c[kind]=arr.reduce((a,b)=>a+b,0)/arr.length;c._m[kind]=c[kind];}};
 
 Sim.prototype.systemsStep=function(dt){const s=this,ac=s.ac,c=s.ctl;syncLevers(s);
-  if(ac.gear==="retract"){const tgt=c.gearDown?1:0;if(s.wow&&tgt===0)c.gearDown=true;/* squat switch: no retraction on the ground */s.gearPos+=clamp((c.gearDown?1:0)-s.gearPos,-dt/ac.gearTime,dt/ac.gearTime);}
+  if(ac.gear==="retract"){const tgt=c.gearDown?1:0;if(s.wow&&tgt===0)c.gearDown=true;/* squat switch: no retraction on the ground */const gdt=s.noGearPwr?(c.gearDown?dt*0.3:0):dt;/* no electric power: gear can only free-fall down, slowly (sim-elec.js) */s.gearPos+=clamp((c.gearDown?1:0)-s.gearPos,-gdt/ac.gearTime,gdt/ac.gearTime);}
 };
 
 Sim.prototype.forcesJSB=function(){const s=this,ac=s.ac,J=s.J,q=s.q,qc=Q.conj(q);

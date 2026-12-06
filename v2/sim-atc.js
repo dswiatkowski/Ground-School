@@ -110,7 +110,7 @@ A.atisText=function(){const s=st.sim,ap=st.ap,rw=st.rw;const T=Math.round(s.out.
   return {txt,spoken};};
 /* ---------- you talk ---------- */
 A.transmit=function(text,src){if(!st||!text||!text.trim())return;const s=st.sim,r=st.radio,f=txFreq();
-  if(r.failed){push("you",text,{dead:true});note("Your radio is dead: nobody heard that. Squawk 7600 and watch the tower for light signals.",false,"lostcomm");return;}
+  if(r.failed){push("you",text,{dead:true});note(r.elecDead?"Your radios have no electrical power: nobody heard that. Check the master, avionics master and bus voltage, and squawk 7600 if you cannot restore them.":"Your radio is dead: nobody heard that. Squawk 7600 and watch the tower for light signals.",false,"lostcomm");return;}
   const blocked=st.airBusy||(RF()&&RF().busy());push("you",text,{freq:f,src});st.callsN=(st.callsN||0)+1;
   if(window.FAUDIO){FAUDIO.squelch();}
   if(blocked){st.blocked=(st.blocked||0)+1;note("You keyed the mic while someone else was talking, so your call was blocked. Listen first, then talk.",false,"blocked");return;}

@@ -119,13 +119,19 @@ function multiLevers(sim,o,lx,by,bh){const t=sim.ac,c=sim.ctl,n=t.engines.length
   label("FUEL "+sim.fuel.toFixed(0)+" gal  "+sim.gph.toFixed(1)+" gph",lx+80,by+bh+28,10,sim.fuel<15?"#ff9d8f":"#ddd");
   if(n>1)label("Levers: "+(c.sel<0?"both":c.sel===0?"left":"right")+" (T)",lx+80,by+bh+42,9,"#aaa");
   if(sim.ctl.brake>0.05&&o.wow){g.fillStyle="#d23d2c";g.fillRect(lx,by+bh+50,96,14);label("BRAKES",lx+48,by+bh+57,9,"#fff");}}
+/* gauge state shared with the 3D cockpit panel (sim-cockpit3d.js) */
+P.state=function(sim,ext){const o=sim.out,I=sim.inst;ext=ext||P._ext||{obs:0,vor:{dots:0,flag:"OFF"},navLabel:""};
+  return {ias:I.ias,aiPitch:I.ai.p,aiBank:I.ai.b,alt:I.alt,baro:sim.qnh/3386.39,turnRate:o.turnRate,ball:o.ball,hiHdg:I.hdg,vsi:I.vsi,rpm:o.rpm,rough:sim.eng.rough,obs:ext.obs,dots:ext.vor.dots,flag:ext.vor.flag,nav:ext.navLabel,vacFail:!!sim.fail.vacuum};};
+/* draw any gauge into another 2D context: P.withCtx(ctx,G=>G.asi(x,y,r,S,ac)) */
+P.G={face,done,label,needle,arc,ticks,hub,asi,ai,alt,tc,hi,vsi,tach,cdi,eg};
+P.withCtx=function(ctx,fn){const g0=g;g=ctx;try{fn(P.G);}finally{g=g0;}};
 P.draw=function(sim,ext){if(!g)return;const o=sim.out,ac=sim.ac||window.FSIM.AC,I=sim.inst;g.setTransform(dpr,0,0,dpr,0,0);
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#2b3038");gr.addColorStop(1,"#1d2128");g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.fillStyle="rgba(255,255,255,.05)";g.fillRect(0,0,W,2);
   const narrow=W<760;const rows=narrow?2:2;
   const r=Math.min(H/(rows*2)*0.86,(W*(narrow?0.62:0.58))/(3*2)*0.88);
   const gx=r*1.15,colW=r*2.3,x0=narrow?gx+6:Math.max(gx+10,W*0.5-colW*2.15),y1=H*0.27,y2=H*0.73;
-  const S={ias:I.ias,aiPitch:I.ai.p,aiBank:I.ai.b,alt:I.alt,baro:sim.qnh/3386.39,turnRate:o.turnRate,ball:o.ball,hiHdg:I.hdg,vsi:I.vsi,rpm:o.rpm,rough:sim.eng.rough,obs:ext.obs,dots:ext.vor.dots,flag:ext.vor.flag,nav:ext.navLabel,vacFail:!!sim.fail.vacuum};
+  const S=P.state(sim,ext);P._ext=ext;
   asi(x0,y1,r,S,ac);ai(x0+colW,y1,r,S);alt(x0+colW*2,y1,r,S);tc(x0,y2,r,S);hi(x0+colW,y2,r,S);vsi(x0+colW*2,y2,r,S);
   const xr=x0+colW*3;if(xr+r<W){if(sim.multi)engCluster(sim,o,xr,y1,r);else tach(xr,y1,r*0.9,S);cdi(xr,y2,r*0.9,S);}
   if(sim.multi){const lx=xr+r*1.25;if(lx+150<W)multiLevers(sim,o,lx,H*0.16,H*0.48);}

@@ -78,12 +78,13 @@ function colorFor(h,slope,x,z,season,out){const ft=h/FT,n=(Math.sin(x*0.0021)*Ma
   if(ft>snowLine&&slope<1.1){const k=Math.min(1,(ft-snowLine)/700)*(slope<0.6?1:0.6);r=r*(1-k)+0.95*k;g=g*(1-k)+0.96*k;b=b*(1-k)+0.98*k;}
   const v=(1+n*0.07)*1.12;out[0]=r*v;out[1]=g*v;out[2]=b*v;}
 W.build=function(host,opts){
-  const T=window.THREE;opts=opts||{};const season=opts.season||"winter";
+  const T=window.THREE;opts=opts||{};let season=opts.season==="summer"?"summer":"winter";const G=window.FGFX,GU=G?(G.patchFog(),G.uniforms()):null;
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance",logarithmicDepthBuffer:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));host.appendChild(renderer.domElement);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));host.appendChild(renderer.domElement);
   const scene=new T.Scene();scene.background=new T.Color(0x8fb8e2);scene.fog=new T.Fog(0xb4cde6,8000,90000);
   const cam=new T.PerspectiveCamera(68,1,0.4,250000);
-  const hemi=new T.HemisphereLight(0xe2efff,0x6b6150,0.75);scene.add(hemi);const sun=new T.DirectionalLight(0xfff1d8,0.95);sun.position.set(0.35,0.7,0.55);scene.add(sun);
+  const hemi=new T.HemisphereLight(0xe2efff,0x6b6150,0.75);scene.add(hemi);const sun=new T.DirectionalLight(0xfff1d8,0.95),sunDir=new T.Vector3(0.35,0.7,0.55);sun.position.copy(sunDir);scene.add(sun,sun.target);
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.3;sun.shadow.camera.near=5;sun.shadow.camera.far=1200;
   /* sky: a gradient dome that follows the camera, with a sun disc; colors follow time of day and weather */
   const skyU={top:{value:new T.Color(0x3f78c4)},hor:{value:new T.Color(0xb4cde6)},sunDir:{value:new T.Vector3(0.35,0.7,0.55).normalize()},sunCol:{value:new T.Color(0xfff1d8)},sunAmt:{value:1}};
   const sky=new T.Mesh(new T.SphereGeometry(200000,32,16),new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,fog:false,
@@ -97,11 +98,14 @@ W.build=function(host,opts){
   detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const terrMat=new T.MeshLambertMaterial({vertexColors:true,map:detail});
   const farMat=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:4,polygonOffsetUnits:40});
+  if(G){G.patchTerrain(terrMat,GU);G.patchTerrain(farMat,GU);if(window.FAIRPORT)FAIRPORT.matHook=m=>G.patchPhoto(m,GU);}
   /* far terrain: one coarse mesh of the whole region */
+  let paintFar=()=>{};
   {const b=W.T.base,step=4,nx=Math.floor((b.w-1)/step),nz=Math.floor((b.h-1)/step);const geo=new T.PlaneGeometry(1,1,nx,nz);const pos=geo.attributes.position,col=new Float32Array(pos.count*3),c=[0,0,0];
-    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=j*(nx+1)+i,x=b.x0+i*step*b.step,z=b.z0+j*step*b.step,h=baseH(x,z)-25;pos.setXYZ(k,x,h,z);
-      const sl=Math.hypot(baseH(x+240,z)-baseH(x-240,z),baseH(x,z+240)-baseH(x,z-240))/480;colorFor(h+25,sl,x,z,season,c);col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2];}
-    geo.setAttribute("color",new T.BufferAttribute(col,3));geo.computeVertexNormals();const m=new T.Mesh(geo,farMat);m.frustumCulled=false;scene.add(m);}
+    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=j*(nx+1)+i,x=b.x0+i*step*b.step,z=b.z0+j*step*b.step,h=baseH(x,z)-25;pos.setXYZ(k,x,h,z);}
+    paintFar=()=>{for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=j*(nx+1)+i,x=b.x0+i*step*b.step,z=b.z0+j*step*b.step,h=pos.getY(k);
+      const sl=Math.hypot(baseH(x+240,z)-baseH(x-240,z),baseH(x,z+240)-baseH(x,z-240))/480;colorFor(h+25,sl,x,z,season,c);col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2];}geo.attributes.color.needsUpdate=true;};
+    geo.setAttribute("color",new T.BufferAttribute(col,3));paintFar();geo.computeVertexNormals();const m=new T.Mesh(geo,farMat);m.frustumCulled=false;scene.add(m);}
   /* near terrain: 4 km chunks, finer close to the airplane */
   const CH=4000,chunks=new Map();let buildQueue=[];
   /* conifers: instanced trees in the forest band on the nearest terrain chunks, density thinned by quality */
@@ -122,7 +126,8 @@ W.build=function(host,opts){
     for(let j=0;j<=seg;j++)for(let i=0;i<=seg;i++){const k=j*(seg+1)+i,x=ci*CH+i*d,z=cj*CH+j*d,h=W.ground(x,z).h;pos.setXYZ(k,x,h,z);
       const sl=Math.hypot(rawH(x+d,z)-rawH(x-d,z),rawH(x,z+d)-rawH(x,z-d))/(2*d);colorFor(h,sl,x,z,season,c);col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2];}
     const uv=geo.attributes.uv;for(let k=0;k<pos.count;k++)uv.setXY(k,pos.getX(k)/220,pos.getZ(k)/220);uv.needsUpdate=true;
-    geo.setAttribute("color",new T.BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingSphere();const m=new T.Mesh(geo,terrMat);scene.add(m);if(seg===64)m.userData.trees=makeTrees(ci,cj);m.userData.ov=window.FAIRPORT?FAIRPORT.chunkOverlay(m,ci*CH,cj*CH,(ci+1)*CH,(cj+1)*CH):[];return m;}
+    geo.setAttribute("color",new T.BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingSphere();const m=new T.Mesh(geo,terrMat);m.receiveShadow=true;scene.add(m);if(seg===64)m.userData.trees=makeTrees(ci,cj);m.userData.ov=window.FAIRPORT?FAIRPORT.chunkOverlay(m,ci*CH,cj*CH,(ci+1)*CH,(cj+1)*CH):[];return m;}
+  function dropChunk(key,m){scene.remove(m);(m.userData.ov||[]).forEach(o=>scene.remove(o));m.geometry.dispose();if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();}chunks.delete(key);}
   function updateChunks(cx,cz,alt){const R=(alt>4500?5:4)-(W.R&&W.R.q?W.R.q.radDrop:0),ci0=Math.floor(cx/CH),cj0=Math.floor(cz/CH);const want=new Set();
     for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const d=Math.max(Math.abs(di),Math.abs(dj));const seg=d<=1?64:d<=2?32:16;const key=(ci0+di)+","+(cj0+dj)+","+seg;want.add(key);
       if(!chunks.has(key)&&!buildQueue.includes(key))buildQueue.push(key);}
@@ -130,7 +135,7 @@ W.build=function(host,opts){
     let n=0;while(buildQueue.length&&n<2){const key=buildQueue.shift();const [i,j,s]=key.split(",").map(Number);chunks.set(key,makeChunk(i,j,s));n++;}
     /* drop a chunk only when a replacement covering the same cell exists, so no holes appear */
     for(const [key,m] of chunks){if(want.has(key))continue;const [i,j]=key.split(",");const rep=[...want].some(k=>k.startsWith(i+","+j+",")&&chunks.has(k));const far=Math.max(Math.abs(+i-ci0),Math.abs(+j-cj0))>R;
-      if(rep||far){scene.remove(m);(m.userData.ov||[]).forEach(o=>scene.remove(o));m.geometry.dispose();if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();}chunks.delete(key);}}
+      if(rep||far)dropChunk(key,m);}
     return buildQueue.length;}
   /* runways, with markings drawn per runway */
   W.rws.forEach(R=>{const L=R.len,Wd=R.hw*2;const tex=new T.CanvasTexture(canvas(128,1024,(g,w,h)=>{const pm=h/L,pw=w/Wd;g.fillStyle=R.paved?"#45474a":"#6f7a4d";g.fillRect(0,0,w,h);if(!R.paved)return;
@@ -147,7 +152,7 @@ W.build=function(host,opts){
     for(let i=0;i<p.count;i++){const t=(L/2-p.getZ(i))/L;p.setY(i,R.e0+(R.e1-R.e0)*t+0.15);/* le end at local +z, he end at local -z */}
     const m=new T.Mesh(geo,new T.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
     /* geometry: local -z points to the "he" end after rotation by heading; place center */
-    m.position.set((R.lx+R.r.hx)/2,0,(R.lz+R.r.hz)/2);m.rotation.y=-(R.hdgT)*Math.PI/180;scene.add(m);});
+    m.receiveShadow=true;m.position.set((R.lx+R.r.hx)/2,0,(R.lz+R.r.hz)/2);m.rotation.y=-(R.hdgT)*Math.PI/180;scene.add(m);});
   /* visual glide slope indicators from the airport data (AirNav / FAA 5010): PAPI lights or VASI bars, colored each frame by the eye's angle */
   const vgsi=[];W.rws.forEach(R=>["le","he"].forEach(end=>{const e=W.rwEnd(R.ap.id,R.r[end]);if(!e||!e.vg)return;const v=e.vg;
     const along=(e.dt||0)+(v.t==="PAPI"?300:210),sd=v.side==="L"?1:-1;
@@ -171,6 +176,7 @@ W.build=function(host,opts){
     const s=new T.Group();s.position.set(mx,gh+7,mz);const sm=new T.Mesh(new T.CylinderGeometry(0.45,0.2,4,10,1,true),new T.MeshLambertMaterial({color:0xff6a13,side:T.DoubleSide}));sm.rotation.x=Math.PI/2;sm.position.z=-2;s.add(sm);scene.add(s);socks.push(s);
     const lt=new T.CanvasTexture(canvas(256,64,(g,w,h)=>{g.fillStyle="rgba(22,35,58,.82)";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 30px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(a.id,w/2,h/2-8);g.font="15px Arial";g.fillText(Math.round(a.elev)+" ft",w/2,h/2+18);}));
     const sp=new T.Sprite(new T.SpriteMaterial({map:lt,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(0.11,0.0275,1);sp.position.set(a.x,a.elev*FT+180,a.z);sp.renderOrder=10;scene.add(sp);labels.push(sp);});
+  let waterFx=null,waterLam=null;const lakeMeshes=[];
   /* Natural Earth highways and rivers, draped on the terrain; lakes as flat water; town labels */
   if(W.feat){const roadMat=new T.MeshBasicMaterial({color:0x5b5a56,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6}),iMat=new T.MeshBasicMaterial({color:0x6e6c66,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6}),riverMat=new T.MeshBasicMaterial({color:0x4f7fa6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6});
     const ribbon=(pts,wid,mat)=>{const P=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/120));for(let k=0;k<n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}P.push(pts[pts.length-1]);if(P.length<2)return;
@@ -178,8 +184,8 @@ W.build=function(host,opts){
         const h1=W.ground(P[i][0]+nx,P[i][1]+nz).h+1.2,h2=W.ground(P[i][0]-nx,P[i][1]-nz).h+1.2;pos.set([P[i][0]+nx,h1,P[i][1]+nz,P[i][0]-nx,h2,P[i][1]-nz],i*6);if(i<P.length-1){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2);}}
       const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setIndex(idx);scene.add(new T.Mesh(g,mat));};
     W.feat.roads.forEach(r=>ribbon(r.p,r.t==="I"?22:14,r.t==="I"?iMat:roadMat));W.feat.rivers.forEach(r=>ribbon(r.p,30,riverMat));
-    const water=new T.MeshLambertMaterial({color:0x3f6f99});W.feat.lakes.forEach(l=>{if(l.p.length<4)return;const sh=new T.Shape(l.p.map(q=>new T.Vector2(q[0],-q[1])));const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
-      let lo=1e9;l.p.forEach(q=>{lo=Math.min(lo,W.ground(q[0],q[1]).h);});const m=new T.Mesh(g,water);m.position.y=lo+0.5;scene.add(m);});
+    const water=waterLam=new T.MeshLambertMaterial({color:0x3f6f99});waterFx=G?G.waterMaterial(skyU,GU):null;W.feat.lakes.forEach(l=>{if(l.p.length<4)return;const sh=new T.Shape(l.p.map(q=>new T.Vector2(q[0],-q[1])));const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
+      let lo=1e9;l.p.forEach(q=>{lo=Math.min(lo,W.ground(q[0],q[1]).h);});const m=new T.Mesh(g,water);m.position.y=lo+0.5;scene.add(m);lakeMeshes.push(m);});
     W.feat.towns.forEach(t=>{const big=t.pop>50000;const tt=new T.CanvasTexture(canvas(256,48,(g,w,h)=>{g.font=(big?"bold 26px":"bold 22px")+" Arial";g.textAlign="center";g.textBaseline="middle";g.lineWidth=5;g.strokeStyle="rgba(255,255,255,.85)";g.strokeText(t.n,w/2,h/2);g.fillStyle="#16233a";g.fillText(t.n,w/2,h/2);}));
       const sp=new T.Sprite(new T.SpriteMaterial({map:tt,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(big?0.1:0.075,big?0.019:0.014,1);sp.position.set(t.x,W.ground(t.x,t.z).h+60,t.z);sp.renderOrder=9;sp.userData.town=1;scene.add(sp);labels.push(sp);});}
   /* VOR stations */
@@ -204,7 +210,8 @@ W.build=function(host,opts){
     for(let i=0;i<PN;i++){let x=a[i*3]-vx*dt,y=a[i*3+1]-(fall+vy)*dt,z=a[i*3+2]-vz*dt;if(precip.kind==="snow"){x+=Math.sin(i+performance.now()*0.001)*0.02;}if(y<-80)y+=160;if(y>80)y-=160;if(x<-120)x+=240;if(x>120)x-=240;if(z<-120)z+=240;if(z>120)z-=240;a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z;}
     pGeo.attributes.position.needsUpdate=true;precipPts.position.copy(camPos);}
   /* the airplane: an original Cessna 172 style model (sim-plane.js), with a cockpit for the inside view */
-  let own=FPLANE.build(T,{type:"c172"}),plane=own.group,ownType="c172";scene.add(plane);
+  const markCast=g=>g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  let own=FPLANE.build(T,{type:"c172"}),plane=own.group,ownType="c172";scene.add(plane);markCast(plane);
   /* the cockpit is drawn in a second pass with a near clip plane of 2 cm, so the cabin is never clipped and distant terrain keeps its depth precision */
   const cockScene=new T.Scene(),cHemi=hemi.clone(),cSun=sun.clone();cockScene.add(cHemi,cSun,own.cockpit);
   /* other traffic: the same model in a different paint scheme */
@@ -220,15 +227,20 @@ W.build=function(host,opts){
   R.lightGun=function(o){lgState=o;if(!o){lgSprite.visible=false;return;}lgSprite.material.color.setHex(o.color);lgSprite.position.set(o.tower[0],o.tower[1],o.tower[2]);};
   R.lightGunTick=function(camPos){if(!lgState){lgSprite.visible=false;return;}const on=!lgState.flash||(performance.now()%1000)<500;lgSprite.visible=on;const d=camPos.distanceTo(lgSprite.position);const sz=Math.max(18,d*0.018);lgSprite.scale.set(sz,sz,1);};
   R.setAircraft=function(ac){const id=(ac&&ac.id)||"c172";if(id===ownType)return;ownType=id;scene.remove(plane);cockScene.remove(own.cockpit);
-    own=FPLANE.build(T,{type:id});plane=own.group;scene.add(plane);cockScene.add(own.cockpit);R.chaseDist=own.chase||16;if(shadow)shadow.scale.set(own.shadow[0],own.shadow[1],1);};
+    own=FPLANE.build(T,{type:id});plane=own.group;scene.add(plane);markCast(plane);cockScene.add(own.cockpit);R.chaseDist=own.chase||16;if(shadow)shadow.scale.set(own.shadow[0],own.shadow[1],1);};
   /* adaptive quality: pixel ratio first, then trees, then terrain radius; the frame rate is measured every two seconds */
-  const maxPR=Math.min(window.devicePixelRatio||1,1.75);R.q={pr:maxPR,trees:1,radDrop:0,auto:true};R.stats={fps:0,ms:0,n:0,t:0,good:0};
+  const maxPR=Math.min(window.devicePixelRatio||1,1.75);R.q={pr:maxPR,trees:1,radDrop:0,auto:true,fx:1};R.stats={fps:0,ms:0,n:0,t:0,good:0};
   function setPR(v){R.q.pr=v;renderer.setPixelRatio(v);const sz=renderer.getSize(new T.Vector2());renderer.setSize(sz.x,sz.y,false);}
   function retree(){for(const [k,m] of chunks){if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();m.userData.trees=null;}if(k.endsWith(",64")&&R.q.trees){const [i,j]=k.split(",").map(Number);m.userData.trees=makeTrees(i,j);}}}
-  R.setQuality=function(level){/* "high" | "medium" | "low" | "auto" */R.q.auto=level==="auto";if(level==="high"){setPR(maxPR);R.q.trees=1;R.q.radDrop=0;}else if(level==="medium"){setPR(Math.min(1,maxPR));R.q.trees=0.5;R.q.radDrop=0;}else if(level==="low"){setPR(0.75);R.q.trees=0;R.q.radDrop=1;}retree();};
+  /* effects level fx: 0 = Low (looks as it always did), 1 = Medium (haze, terrain detail, water, warm city glow), 2 = High (adds the real airplane and building shadow) */
+  function setFx(n){n=G?Math.max(0,Math.min(2,n)):0;R.q.fx=n;if(!GU)return;GU.uFx.value=n>=1?1:0;sun.castShadow=n>=2;
+    lakeMeshes.forEach(m=>{const w=n>=1&&waterFx?waterFx:waterLam;if(m.material!==w)m.material=w;});if(R.glow)R.glow.visible=n>=1;if(R.townPts)R.townPts.material.color.setHex(n>=1?0xffc880:0xffd9a0);
+    if(n<2){sun.position.copy(sunDir);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();}}
+  R.setFx=setFx;
+  R.setQuality=function(level){/* "high" | "medium" | "low" | "auto" */R.q.auto=level==="auto";if(level==="high"){setPR(maxPR);R.q.trees=1;R.q.radDrop=0;setFx(2);}else if(level==="medium"){setPR(Math.min(1,maxPR));R.q.trees=0.5;R.q.radDrop=0;setFx(1);}else if(level==="low"){setPR(0.75);R.q.trees=0;R.q.radDrop=1;setFx(0);}else setFx(1);retree();};
   function adapt(realDt){const st=R.stats;st.t+=realDt;st.n++;if(st.t<2)return;st.fps=st.n/st.t;st.ms=st.t/st.n*1000;st.n=0;st.t=0;if(!R.q.auto||R.pending>0)return;
-    if(st.fps<28){st.good=0;if(R.q.pr>0.76)setPR(Math.max(0.75,R.q.pr-0.25));else if(R.q.trees>0){R.q.trees=R.q.trees>0.5?0.5:0;retree();}else if(R.q.radDrop<1)R.q.radDrop=1;}
-    else if(st.fps>55){st.good++;if(st.good>=3){st.good=0;if(R.q.radDrop)R.q.radDrop=0;else if(R.q.trees<1){R.q.trees=R.q.trees?1:0.5;retree();}else if(R.q.pr<maxPR)setPR(Math.min(maxPR,R.q.pr+0.25));}}else st.good=0;}
+    if(st.fps<28){st.good=0;if(R.q.fx>0)setFx(R.q.fx-1);else if(R.q.pr>0.76)setPR(Math.max(0.75,R.q.pr-0.25));else if(R.q.trees>0){R.q.trees=R.q.trees>0.5?0.5:0;retree();}else if(R.q.radDrop<1)R.q.radDrop=1;}
+    else if(st.fps>55){st.good++;if(st.good>=3){st.good=0;if(R.q.radDrop)R.q.radDrop=0;else if(R.q.trees<1){R.q.trees=R.q.trees?1:0.5;retree();}else if(R.q.pr<maxPR)setPR(Math.min(maxPR,R.q.pr+0.25));else if(R.q.fx<2)setFx(R.q.fx+1);}}else st.good=0;}
   /* a soft contact shadow under the airplane, fading with height */
   const shTex=new T.CanvasTexture(canvas(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,"rgba(0,0,0,.55)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
   const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));shadow.rotation.x=-Math.PI/2;shadow.scale.set(11,8.5,1);scene.add(shadow);
@@ -241,7 +253,7 @@ W.build=function(host,opts){
     const hz=o.haze;scene.background.setHex(dim<1?0xa9b6c4:hz?0xb9b4a6:0x8fb8e2);fog.color.setHex(dim<1?0xbcc6d0:hz?0xc4bba6:0xb4cde6);
     /* the instrument conditions bands: inside any broken or overcast layer */R.imcBands=ovc.map(l=>[l.baseFt*FT,(l.tops||l.baseFt+3000)*FT]);R.imcBase=R.imcBands.length?R.imcBands[0][0]:null;R.imcTop=R.imcBands.length?R.imcBands[0][1]:null;
     precip=o.precip||null;precipPts.visible=!!precip;if(precip){pMat.size=precip.kind==="snow"?0.9:0.35;pMat.opacity=precip.kind==="snow"?0.85:0.45*(0.5+precip.heavy);pMat.color.setHex(precip.kind==="snow"?0xffffff:0xc8d2dc);}
-    R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
+    R.hazeBeta=3.2/Math.min(m,110000);R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
   /* night: runway edge lights, airport beacons, town lights */
   const nightGroup=new T.Group();nightGroup.visible=false;scene.add(nightGroup);
   {const dot=new T.CanvasTexture(canvas(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,.8)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
@@ -252,18 +264,31 @@ W.build=function(host,opts){
     const town=[],r2=rnd(17);(W.feat?W.feat.urban:[]).forEach(p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
       const area=(x1-x0)*(z1-z0),n=Math.min(9000,Math.round(area/90000));for(let i=0;i<n;i++){const x=x0+r2()*(x1-x0),z=z0+r2()*(z1-z0);if(inPoly(p,x,z))town.push(x,W.ground(x,z).h+8,z);}});
     (W.feat?W.feat.towns:[]).forEach(t=>{for(let i=0;i<25;i++){const x=t.x+(r2()-0.5)*1500,z=t.z+(r2()-0.5)*1500;town.push(x,W.ground(x,z).h+6,z);}});
-    pts(town,0xffd9a0,2.5);
+    R.townPts=pts(town,0xffd9a0,2.5);
+    {const gl=[];for(let i=0;i<town.length;i+=30)gl.push(town[i],town[i+1]-4,town[i+2]);const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(gl),3));
+      R.glow=new T.Points(g,new T.PointsMaterial({color:0xff9a3c,size:22,sizeAttenuation:false,map:dot,transparent:true,opacity:0.2,depthWrite:false,blending:T.AdditiveBlending,fog:false}));R.glow.frustumCulled=false;R.glow.visible=false;nightGroup.add(R.glow);}
     R.beacons=W.airports.map(a=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([a.x+300,a.elev*FT+20,a.z+300]),3));const m=new T.PointsMaterial({color:0xffffff,size:9,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false,fog:false});const p=new T.Points(g,m);nightGroup.add(p);return p;});}
 
   R.setTime=function(tod){R.tod=tod||"day";const night=tod==="night",dusk=tod==="dusk";nightGroup.visible=night||dusk;if(window.FAIRPORT){FAIRPORT.setDim(night?0.35:dusk?0.75:1);FAIRPORT.setNight(night||dusk);}
     sun.intensity=night?0.05:dusk?0.45:0.95;hemi.intensity=night?0.12:dusk?0.45:0.75;sun.color.setHex(dusk?0xffb27a:0xfff1d8);
     scene.background.setHex(night?0x0a1020:dusk?0x6f7fa8:0x8fb8e2);fog.color.setHex(night?0x0a1020:dusk?0x9a8fa0:0xb4cde6);
-    terrMat.color.setScalar(night?0.35:1);farMat.color.setScalar(night?0.35:1);R.baseBg=scene.background.getHex();R.skyColors();};
+    terrMat.color.setScalar(night?0.35:1);farMat.color.setScalar(night?0.35:1);if(waterFx)waterFx.uniforms.uDim.value=night?0.3:dusk?0.7:1;R.baseBg=scene.background.getHex();R.skyColors();};
   R.skyColors=function(){const night=R.tod==="night",dusk=R.tod==="dusk",ovc=R.ovc;skyU.hor.value.copy(fog.color);skyU.top.value.setHex(night?0x02050d:dusk?0x34497e:ovc?0x8d98a6:0x2f6cc0);skyU.sunAmt.value=night||ovc?0:dusk?0.7:1;skyU.sunCol.value.setHex(dusk?0xffa060:0xfff1d8);
-    if(dusk){skyU.sunDir.value.set(0.9,0.06,0.42).normalize();}else skyU.sunDir.value.copy(sun.position).normalize();treeMat.color.setHex(night?0x0e140d:0x2a3d26);leafMat.color.setHex(night?0x111a0d:0x3f5a2c);};
+    if(dusk){skyU.sunDir.value.set(0.9,0.06,0.42).normalize();}else skyU.sunDir.value.copy(sunDir).normalize();treeMat.color.setHex(night?0x0e140d:0x2a3d26);leafMat.color.setHex(night?0x111a0d:0x3f5a2c);};
+  /* season: "summer", "winter" or "auto". Winter lays snow over the terrain and photo patches in the shader (snow line, plains, frozen lakes);
+     summer repaints the baked terrain colors. "auto" is the original look (late-season grass, snow only on the high peaks). */
+  R.setSeason=function(sv){sv=sv==="summer"||sv==="winter"?sv:"auto";R.season=sv;if(GU){GU.uSnow.value=sv==="winter"?1:0;GU.uSnowLine.value=2400;}
+    const bake=sv==="summer"?"summer":"winter";if(bake!==season){season=bake;paintFar();buildQueue=[];for(const [k,m] of [...chunks])dropChunk(k,m);}};
+  /* pick a season from the lesson: an explicit season, a date, snow in the weather or a freezing field */
+  R.seasonFor=function(lesson,o){if(lesson&&(lesson.season==="summer"||lesson.season==="winter"))return lesson.season;
+    const d=lesson&&lesson.date?new Date(lesson.date):null;if(d&&!isNaN(d)){const mo=d.getMonth()+1;return mo>=11||mo<=3?"winter":mo>=6&&mo<=8?"summer":"auto";}
+    const w=o&&o.weather;if(w&&w.precip&&w.precip.kind==="snow")return "winter";if(o&&o.tempC!=null&&o.tempC<=-2&&(o.mslFt==null||o.mslFt<9000))return "winter";return "auto";};
   R.prime=function(x,z,alt){for(let k=0;k<60;k++){if(!updateChunks(x,z,alt))break;}};
   R.frame=function(sim,dt){const p=sim.pos;{const now=performance.now();adapt(Math.min(1,(now-lastReal)/1000));lastReal=now;}
-    {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;shadow.visible=hh<120&&R.view!=="cockpit";if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
+    GU&&(GU.uTime.value=performance.now()/1000%3600);
+    {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;const real=R.q.fx>=2&&sun.intensity>0.3;shadow.visible=hh<120&&R.view!=="cockpit"&&!real;
+      if(real){const dn=sunDir.clone().normalize(),k=Math.min(hh,600)/dn.y,cx=p[0]-dn.x*k*0.5,cy=p[1]-dn.y*k*0.5,cz=p[2]-dn.z*k*0.5,half=Math.min(300,28+0.55*k);
+        sun.target.position.set(cx,cy,cz);sun.target.updateMatrixWorld();sun.position.set(cx+dn.x*500,cy+dn.y*500,cz+dn.z*500);const sc=sun.shadow.camera;sc.left=sc.bottom=-half;sc.right=sc.top=half;sc.updateProjectionMatrix();}if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
     plane.position.set(p[0],p[1]-0.12,p[2]);plane.quaternion.set(sim.q[1],sim.q[2],sim.q[3],sim.q[0]);
     const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);
     if(cockpitView){eye.set(own.eye[0],own.eye[1],own.eye[2]).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
@@ -279,14 +304,15 @@ W.build=function(host,opts){
     decks.forEach(d=>{d.b.position.x=d.t.position.x=cam.position.x;d.b.position.z=d.t.position.z=cam.position.z;});
     if(precipPts.visible){const below=R.imcBase==null||cam.position.y<R.imcBase+300;precipPts.visible=true;pMat.visible=below;precipStep(dt,cam.position,sim.vel);}
     if(R.imcBands&&R.imcBands.length&&R.baseFog){const y=cam.position.y,inCloud=R.imcBands.some(b=>y>b[0]&&y<b[1]);fog.near=inCloud?1:R.baseFog[0];fog.far=inCloud?60:R.baseFog[1];scene.background.setHex(inCloud?(R.tod==="night"?0x1a1f28:0xc3c8cd):(R.baseBg||0xa9b6c4));}
-    R.inCloud=!!(R.imcBands&&R.imcBands.some(b=>cam.position.y>b[0]&&cam.position.y<b[1]));const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
+    R.inCloud=!!(R.imcBands&&R.imcBands.some(b=>cam.position.y>b[0]&&cam.position.y<b[1]));
+    if(!R.inCloud&&R.baseFog){if(R.q.fx>=1&&R.hazeBeta){fog.near=-R.hazeBeta;fog.far=Math.max(0,cam.position.y-W.ground(cam.position.x,cam.position.z).h);}else{fog.near=R.baseFog[0];fog.far=R.baseFog[1];}}const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
     const tl=(window.FATC&&FATC.trafficList())||[];while(trafficMeshes.length<tl.length)trafficMeshes.push(trafficMesh());
     trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.set(0,-t.hdg,0);m.userData.p.animate(TRF,dt,false);}});
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}
-    R.lightGunTick(cam.position);    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.baseFog&&fog.far<100);
+    R.lightGunTick(cam.position);    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.inCloud);
     labels.forEach(l=>{const d=l.position.distanceTo(cam.position);l.visible=R.labels&&d<(l.userData.town?22000:45000)&&d>1500;});
     renderer.render(scene,cam);
-    if(cockpitView){own.cockpit.position.copy(plane.position);own.cockpit.quaternion.copy(plane.quaternion);cHemi.intensity=hemi.intensity;cHemi.color.copy(hemi.color);cHemi.groundColor.copy(hemi.groundColor);cSun.intensity=sun.intensity;own.cabinLight(Math.min(1,hemi.intensity/0.75));cSun.color.copy(sun.color);cSun.position.copy(sun.position);
+    if(cockpitView){own.cockpit.position.copy(plane.position);own.cockpit.quaternion.copy(plane.quaternion);cHemi.intensity=hemi.intensity;cHemi.color.copy(hemi.color);cHemi.groundColor.copy(hemi.groundColor);cSun.intensity=sun.intensity;own.cabinLight(Math.min(1,hemi.intensity/0.75));cSun.color.copy(sun.color);cSun.position.copy(sunDir);
       const n=cam.near;cam.near=0.02;cam.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();renderer.render(cockScene,cam);renderer.autoClear=true;cam.near=n;cam.updateProjectionMatrix();}};
   return R;
 };

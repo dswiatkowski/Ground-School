@@ -24,7 +24,7 @@ function alpha(){if(alphaTex)return alphaTex;const c=document.createElement("can
   for(let i=0;i<14;i++){const v=Math.round(255*(i+1)/14);g.fillStyle=`rgb(${v},${v},${v})`;const r=6+i*1.2;g.beginPath();if(g.roundRect)g.roundRect(r,r,128-2*r,128-2*r,18);else g.rect(r,r,128-2*r,128-2*r);g.fill();}
   alphaTex=new T.CanvasTexture(c);alphaTex.wrapS=alphaTex.wrapT=T.ClampToEdgeWrapping;return alphaTex;}
 function matFor(id){if(mats[id])return mats[id];const m=new T.MeshLambertMaterial({transparent:true,alphaMap:alpha(),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,depthWrite:false});
-  m.visible=false;m.color.setScalar(dim);mats[id]=m;
+  m.visible=false;m.color.setScalar(dim);mats[id]=m;if(A.matHook)A.matHook(m);
   const im=new Image();im.onload=()=>{const t=new T.Texture(im);t.anisotropy=8;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;m.map=t;m.visible=true;m.needsUpdate=true;
     /* a small copy for sampling roof colors and forests */
     const c=document.createElement("canvas"),k=Math.min(1,768/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.drawImage(im,0,0,c.width,c.height);
@@ -42,7 +42,7 @@ A.treeAt=function(x,z){const id=A.boxAt(x,z);if(!id)return undefined;const c=A.s
 A.chunkOverlay=function(chunk,x0,z0,x1,z1){const ids=boxesFor(x0,z0,x1,z1);if(!ids.length)return [];const src=chunk.geometry,pos=src.attributes.position,out=[];
   for(const id of ids){const g=new T.BufferGeometry();g.setAttribute("position",pos);g.setAttribute("normal",src.attributes.normal);g.setIndex(src.index);
     const uv=new Float32Array(pos.count*2);for(let k=0;k<pos.count;k++){const [u,v]=uvOf(id,pos.getX(k),pos.getZ(k));uv[k*2]=u;uv[k*2+1]=v;}g.setAttribute("uv",new T.BufferAttribute(uv,2));g.boundingSphere=src.boundingSphere;
-    const m=new T.Mesh(g,matFor(id));m.renderOrder=1;scene.add(m);out.push(m);}
+    const m=new T.Mesh(g,matFor(id));m.renderOrder=1;m.receiveShadow=true;scene.add(m);out.push(m);}
   return out;};
 A.setDim=function(k){dim=k;Object.values(mats).forEach(m=>m.color.setScalar(k));};
 
@@ -63,7 +63,7 @@ function buildBuildings(ap,F,group){const pos=[],col=[],idx=[];let n=0;const pus
     let tris;try{tris=T.ShapeUtils.triangulateShape(P.map(q=>new T.Vector2(q[0],q[1])),[]);}catch(e){tris=[];}
     const base=n;P.forEach(q=>push(q[0],y1,q[1],roof));tris.forEach(t=>idx.push(base+t[0],base+t[2],base+t[1],base+t[0],base+t[1],base+t[2]));}
   if(!n)return;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-  const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));group.add(m);}
+  const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;group.add(m);}
 function buildTower(t,group){/* control tower: shaft, glass cab, roof and antenna. Height from OpenStreetMap when tagged, otherwise about 25 m. */
   const gh=W.ground(t.x,t.z).h,H=t.h||25,g=new T.Group();g.position.set(t.x,gh,t.z);group.add(g);
   const conc=new T.MeshLambertMaterial({color:0xcfc9bd}),dark=new T.MeshLambertMaterial({color:0x3a3f45});
@@ -74,7 +74,7 @@ function buildTower(t,group){/* control tower: shaft, glass cab, roof and antenn
   const roof=new T.Mesh(new T.CylinderGeometry(6.0,5.8,0.8,8),dark);roof.position.y=H-0.6;g.add(roof);
   const ant=new T.Mesh(new T.CylinderGeometry(0.08,0.08,5,6),dark);ant.position.set(1.5,H+2.3,0);g.add(ant);
   const base=new T.Mesh(new T.BoxGeometry(12,4.5,9),conc);base.position.y=2.2;g.add(base);
-  g.userData.glass=glass;return g;}
+  g.userData.glass=glass;g.traverse(c=>{if(c.isMesh)c.castShadow=true;});return g;}
 function buildMast(t,group){const gh=W.ground(t.x,t.z).h,H=t.h||20;const m=new T.Mesh(t.k==="water"?new T.CylinderGeometry(6,6,8,14):new T.CylinderGeometry(0.4,0.6,H,6),new T.MeshLambertMaterial({color:t.k==="water"?0xd8d8d0:0x9a9ea3}));
   if(t.k==="water"){m.position.set(t.x,gh+H-4,t.z);const leg=new T.Mesh(new T.CylinderGeometry(1.2,1.6,H-8,8),new T.MeshLambertMaterial({color:0xd8d8d0}));leg.position.set(t.x,gh+(H-8)/2,t.z);group.add(leg);}else m.position.set(t.x,gh+H/2,t.z);group.add(m);}
 /* approach lighting from the Chart Supplement, laid out along the extended centerline */

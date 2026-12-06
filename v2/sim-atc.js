@@ -29,7 +29,7 @@ function appName(ap){const n=(ap.freq||[]).find(x=>/A\/D|APP|CNTR/.test(x.t.toUp
 /* pick the runway most into the wind; parallels get left or right traffic by side */
 function activeRunway(ap,sim){const W=window.FWORLD;let best=null,bs=-1e9;const wf=(sim.wind.from)*Math.PI/180;
   W.rws.filter(R=>R.ap===ap&&R.paved).forEach(R=>{[["le",R.hdgT],["he",(R.hdgT+180)%360]].forEach(([end,h])=>{const id=R.r[end];const hw=sim.wind.kt*Math.cos(wf-h*Math.PI/180)+R.len/2000;if(hw>bs){bs=hw;best={id,R,hdgT:h};}});});
-  if(best){best.side=/R$/.test(best.id)?"right":"left";best.e=W.rwEnd(ap.id,best.id);}return best;}
+  if(best){best.e=W.rwEnd(ap.id,best.id);best.side=best.e&&best.e.tp==="R"?"right":best.e&&best.e.tp==="L"?"left":/R$/.test(best.id)?"right":"left";}return best;}
 /* the parallel taxiway and the hold point at the departure end, from OpenStreetMap */
 function taxiPlan(ap,rw){const F=window.FAIRPORT&&FAIRPORT.featuresFor?FAIRPORT.featuresFor(ap.id):null;if(!F||!rw)return null;const e=rw.e;const len=e.len||2500;
   const along=(x,z)=>(x-e.x)*e.ux+(z-e.z)*e.uz,lat=(x,z)=>-(x-e.x)*e.uz+(z-e.z)*e.ux;const score={};
@@ -66,7 +66,7 @@ function setAp(ap,initial){st.ap=ap;st.f=freqs(ap);st.rw=activeRunway(ap,st.sim)
   if(!st.full){r.com1.a=f.twr||f.ctaf;r.com1.s=f.gnd||f.unicom||null;r.com2.a=f.atis||f.awos||null;r.com2.s=f.app||null;}
   else if(initial){const tune=st.opts.tune||{};r.com1.a=tune.com1||(st.sim.wow?(f.cd&&st.opts.cd?f.cd:f.gnd||f.ctaf):(f.app||f.twr||f.ctaf));r.com1.s=tune.com1s||(st.sim.wow?(f.twr||f.ctaf):(f.twr||f.ctaf));r.com2.a=tune.com2||f.atis||f.awos||null;r.com2.s=tune.com2s||f.app||null;}
   r.com1.a=fq(r.com1.a);r.com1.s=fq(r.com1.s);r.com2.a=fq(r.com2.a);r.com2.s=fq(r.com2.s);st.atisPlayedFor=null;}
-A.stop=function(){if(RF())RF().stop();if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}st=null;};
+A.stop=function(){if(window.FTRAF)FTRAF.stop();if(RF())RF().stop();if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}st=null;};
 A.state=()=>st;
 function nearestAp(sim){const W=window.FWORLD;let b=null,bd=1e12;W.airports.forEach(a=>{const d=Math.hypot(a.x-sim.pos[0],a.z-sim.pos[2]);if(d<bd){bd=d;b=a;}});return bd<30*NM?b:null;}
 A.towered=ap=>!!freqs(ap).twr;
@@ -181,10 +181,10 @@ function tower(p,first){const s=st.sim,ap=st.ap,rw=st.rw,name=nameOf(ap);st.cont
     return;}
   if(!s.wow&&(p.leg||/ complete /.test(" "+p.n+" "))&&!p.goAround){st.exp.report=null;
     if(st.spacing==="360"&&/ complete /.test(" "+p.n+" ")){st.spacing=null;clearLand();return;}
-    const ahead=tr.filter(t=>t.leg==="base"||t.leg==="final");const busy=st.opts.busy;const roll=Math.random();
+    const ahead=(window.FTRAF&&FTRAF.active()&&FTRAF.ahead())||tr.filter(t=>t.leg==="base"||t.leg==="final");const busy=st.opts.busy;const roll=Math.random();
     if(busy&&!st.spacingDone&&roll<0.5){st.spacingDone=true;st.spacing="ext";ctl("tower",cs()+", extend downwind, I'll call your base.",{rb:[{k:"word",v:"extend",label:"extend downwind",req:false}]});st.callBaseAt=s.t+25+Math.random()*15;return;}
     if(busy&&!st.spacingDone){st.spacingDone=true;st.spacing="360";ctl("tower",cs()+", make "+rw.side+" three sixty for spacing, report complete.",{rb:[{k:"word",v:"360",label:"three sixty",req:false}]});return;}
-    if(ahead.length){ctl("tower",cs()+", number "+(ahead.length+1)+", follow the Cessna on "+ahead[0].leg+", runway "+rw.id+", cleared to land.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"land",label:"cleared to land",req:true},{k:"word",v:"follow",label:"follow the Cessna",req:false}],then:()=>{st.cleared.land=true;}});return;}
+    if(ahead.length){ctl("tower",cs()+", number "+(ahead.length+1)+", follow the "+(ahead[0].type||"Cessna")+" on "+(ahead[0].say||ahead[0].leg)+", runway "+rw.id+", cleared to land.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"land",label:"cleared to land",req:true},{k:"word",v:"follow",label:"follow the Cessna",req:false}],then:()=>{st.cleared.land=true;}});return;}
     clearLand();return;}
   if(!s.wow&&p.goAround){st.cleared.land=false;ctl("tower",cs()+", roger, fly runway heading, re-enter "+rw.side+" downwind, report midfield.");st.exp.report={label:"Midfield "+rw.side+" downwind",say:"midfield "+rw.side+" downwind runway "+rw.id,leg:"midfield"};return;}
   if(s.wow&&st.exitCalled&&!p.clearOf){return;}
@@ -228,7 +228,7 @@ function mayday(p,fac){const s=st.sim;const parts=[["Mayday said three times",p.
 function patternPath(){const e=st.rw.e,s=st.rw.side==="right"?1:-1,len=e.len,off=1300,up=e.e+1000*FT;const px=-e.uz*s,pz=e.ux*s;
   const P=(along,lat,h)=>[e.x+e.ux*along+px*lat,h,e.z+e.uz*along+pz*lat];
   return [{p:P(-2600,0,e.e+300*FT),leg:"final"},{p:P(0,0,e.e+20),leg:"final"},{p:P(len,0,e.e+300*FT),leg:"upwind"},{p:P(len+700,off,up),leg:"crosswind"},{p:P(len*0.5,off,up),leg:"downwind"},{p:P(-900,off,up),leg:"downwind"},{p:P(-2200,off*0.7,e.e+600*FT),leg:"base"}];}
-function spawnTraffic(n){const path=patternPath();const names=["Cessna Four Five Lima Mike","Cherokee Eight Tango Echo","Skyhawk Two Golf Foxtrot","Bonanza Niner Kilo Romeo"];
+function spawnTraffic(n){if(window.FTRAF){FTRAF.spawn(n);return;}const path=patternPath();const names=["Cessna Four Five Lima Mike","Cherokee Eight Tango Echo","Skyhawk Two Golf Foxtrot","Bonanza Niner Kilo Romeo"];
   for(let i=0;i<n;i++)st.traffic.push({path,u:(i+0.5)/n*path.length,speed:40,active:true,leg:"downwind",dist:9,id:i,name:names[i%names.length]});}
 /* ---------- party line: other stations talking ---------- */
 function chatter(dt){const s=st.sim;st.chatT-=dt;if(st.chatT>0||st.airBusy||(RF()&&RF().busy())||st.pending.length)return;
@@ -247,7 +247,7 @@ function chatter(dt){const s=st.sim;st.chatT-=dt;if(st.chatT>0||st.airBusy||(RF(
     T("approach",[["approach","Southwest Twenty Eight Seventy, descend and maintain one one thousand."],["other","Down to one one thousand, Southwest Twenty Eight Seventy."]]);
     T("approach",[["other",appName(st.ap)+", Cessna Six Six Echo, level eight thousand five hundred."],["approach","Cessna Six Six Echo, roger."]]);}
   else{const L=name;T("ctaf",[["other",L+" traffic, Cessna Four Five Lima Mike, left downwind runway "+rw.id+", touch and go, "+L+"."]]);T("ctaf",[["other",L+" traffic, Piper Two Two Juliet, ten miles south, inbound, will enter the forty-five for left downwind runway "+rw.id+", "+L+"."]]);}
-  const fac=facAt(txFreq())||facAt(st.radio.com1.a);st.chatUsed=st.chatUsed||{};let cand=pool.filter(c=>c.fac===fac&&!st.chatUsed[c.lines[0][1]]);if(!cand.length){st.chatUsed={};cand=pool.filter(c=>c.fac===fac);}if(!cand.length)return;const c=cand[Math.floor(Math.random()*cand.length)];st.chatUsed[c.lines[0][1]]=1;
+  const fac=facAt(txFreq())||facAt(st.radio.com1.a);if(window.FTRAF&&FTRAF.active()&&(fac==="tower"||fac==="ctaf"))return;st.chatUsed=st.chatUsed||{};let cand=pool.filter(c=>c.fac===fac&&!st.chatUsed[c.lines[0][1]]);if(!cand.length){st.chatUsed={};cand=pool.filter(c=>c.fac===fac);}if(!cand.length)return;const c=cand[Math.floor(Math.random()*cand.length)];st.chatUsed[c.lines[0][1]]=1;
   const f=fac==="tower"?st.f.twr:fac==="ground"?st.f.gnd:fac==="approach"?(st.ff.freq||st.f.app):st.f.ctaf;let t=0.5;
   c.lines.forEach(([who,text])=>{st.pending.push({at:s.t+t,fac:who==="other"?"other":who,text,freq:f,chat:true,who:text});t+=Math.max(2.5,text.length*0.06);});
   /* instructions to the other Skyhawk: answering them is a classic mistake */
@@ -305,12 +305,12 @@ A.update=function(dt){if(!st)return;const s=st.sim;
   /* no readback at all */
   if(st.rb&&s.t-st.rb.t>14&&!st.rb.nag){st.rb.nag=true;const req=st.rb.items.some(i=>i.req);if(st.full&&req){if(st.rb.items.some(i=>i.k==="hs")){st.rbStats.prompted++;ctl(st.rb.fac,cs()+", read back hold short instructions.");note("No readback for a hold short instruction. That readback is required.",false,"rbhs");st.rb.t=s.t;st.rb.nag=false;st.rb.prompted=true;}else{note("No readback for: "+st.rb.items.filter(i=>i.req).map(i=>i.label).join(", ")+".",false,"rbnone");st.rb=null;}}else if(!st.full)st.rb=null;}
   if(st.rb&&st.rb.prompted&&s.t-st.rb.t>20)st.rb=null;
-  st.traffic.forEach(t=>{if(t.ff){t.x+=Math.sin(t.hdg)*t.speed*dt;t.z-=Math.cos(t.hdg)*t.speed*dt;return;}const P=t.path,n=P.length;let i=Math.floor(t.u)%n,j=(i+1)%n;const a=P[i].p,b=P[j].p,seg=Math.hypot(b[0]-a[0],b[2]-a[2])||1;t.u+=t.speed*dt/seg;if(t.u>=n)t.u-=n;i=Math.floor(t.u)%n;j=(i+1)%n;
+  st.traffic.forEach(t=>{if(t.ai)return;if(t.ff){t.x+=Math.sin(t.hdg)*t.speed*dt;t.z-=Math.cos(t.hdg)*t.speed*dt;return;}const P=t.path,n=P.length;let i=Math.floor(t.u)%n,j=(i+1)%n;const a=P[i].p,b=P[j].p,seg=Math.hypot(b[0]-a[0],b[2]-a[2])||1;t.u+=t.speed*dt/seg;if(t.u>=n)t.u-=n;i=Math.floor(t.u)%n;j=(i+1)%n;
     const f=t.u-Math.floor(t.u),A2=P[i].p,B2=P[j].p;t.x=A2[0]+(B2[0]-A2[0])*f;t.y=A2[1]+(B2[1]-A2[1])*f;t.z=A2[2]+(B2[2]-A2[2])*f;t.hdg=Math.atan2(B2[0]-A2[0],-(B2[2]-A2[2]));t.leg=P[i].leg;
     t.dist=Math.hypot(t.x-st.rw.e.x,t.z-st.rw.e.z)/NM;
     const sep=Math.hypot(t.x-s.pos[0],t.z-s.pos[2]),vs=Math.abs(t.y-s.pos[1]);if(sep<500&&vs<120&&!s.wow&&st.Ls&&!t.warned){t.warned=true;st.Ls.note("Came within "+Math.round(sep/FT/100)*100+" ft of other traffic. Look outside and listen to who is in the pattern.",true);}});
   st.traffic=st.traffic.filter(t=>t.active!==false||!t.ff);
-  if(!st.radio.failed)chatter(dt);approachTick(dt);lightGun(dt);
+  if(window.FTRAF)FTRAF.update(dt);if(!st.radio.failed)chatter(dt);approachTick(dt);lightGun(dt);
   if(!ap||!st.Ls){st.prevWow=s.wow;return;}
   /* rule checks at towered fields */
   const enforce=st.opts.enforce||st.full;
@@ -332,7 +332,9 @@ A.update=function(dt){if(!st)return;const s=st.sim;
   else{if(!s.wow&&s.out.agl>50)st.wasAirborne=true;if(s.wow&&st.wasAirborne&&s.out.gs<30)st.landed=true;}
   if(st.mayday===null&&st.opts.expectMayday&&s.engs?false:false){}
   st.prevWow=s.wow;};
-A.trafficList=()=>st?st.traffic.filter(t=>t.active!==false):[];
+A.trafficList=()=>st?st.traffic.filter(t=>t.active!==false&&!t.hidden):[];
+/* hooks for FTRAF (sim-traffic.js): the AI speak through the same radio, on a tuned frequency */
+A._ai={name:()=>st?nameOf(st.ap):"",say:(who,text,f)=>{if(st)say(who,text,null,{freq:f});},sys:t=>{if(st)push("sys",t,{kind:"traffic"});},wind:()=>st?windSay():"calm"};
 A.score=function(){if(!st)return null;const n=st.callsN||0;return {calls:n,heardAtis:!!st.heardAtis,contact:!!(st.contact.tower||st.contact.ground),announced:Object.keys(st.announced)};};
 /* ACS PA.III.A, for lessons that grade radio work */
 A.commsResult=function(){if(!st)return null;const lines=[],R=st.rbStats;let sat=true;const serious=st.notes.filter(n=>n.serious);

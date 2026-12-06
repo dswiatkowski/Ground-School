@@ -382,7 +382,7 @@ let radioSig="";
 /* ---------- the radio panel: COM1 and COM2 (active, standby, flip), transponder, push to talk, typed calls, log, suggestions, ATIS card ---------- */
 let RP=null;
 function drawRadio(force){if(!ov||!window.FATC||!FATC.state())return;const st=FATC.state();
-  if(!radioEl||!RP||RP.st!==st){if(radioEl)radioEl.remove();radioEl=el("div",{class:"fs-radio rp"});ui.view.append(radioEl);RP=buildRadio(st);}
+  if(!radioEl||!RP||RP.st!==st){if(radioEl)radioEl.remove();radioEl=el("div",{class:"fs-radio rp"});ui.view.append(radioEl);RP=buildRadio(st);if(window.FTAB&&FTAB.radio)FTAB.radio(radioEl,RP);}
   radioEl.hidden=!radioOn;if(!radioOn)return;const r=st.radio;
   const sig=st.log.length+"|"+FATC.options().map(o=>o.k).join(",")+"|"+r.com1.a+r.com1.s+r.com2.a+r.com2.s+r.tx+r.mon2+r.xpdr.code+(r.xpdr.ident>sim.t)+(st.ap&&st.ap.id)+RP.hints+(st.airBusy?1:0)+RP.talking;
   if(!force&&sig===radioSig)return;radioSig=sig;RP.refresh();}

@@ -119,6 +119,17 @@ const CSS=`
 .fsim .ftab.col.mode-left .ft-bar button:not(.ft-colb),.fsim .ftab.col.mode-right .ft-bar button:not(.ft-colb),.fsim .ftab.col .ft-alpha{display:none}
 .fsim .ft-snap{position:absolute;z-index:3;background:rgba(111,176,255,.18);border:2px dashed #6fb0ff;border-radius:12px;pointer-events:none}
 .fsim .fs-tools button.ft-open{border-color:#6fb0ff}
+.fsim .fs-radio .rp-bar{display:flex;align-items:center;gap:6px;margin:-2px 0 4px;cursor:grab;touch-action:none;color:#9fb2c8;font:700 11px var(--display,system-ui);letter-spacing:.05em;text-transform:uppercase}
+.fsim .fs-radio .rp-bar b{flex:1 1 auto}.fsim .fs-radio .rp-bar .tb{min-height:24px;padding:2px 7px;font-size:11px;text-transform:none;letter-spacing:0}
+.fsim .fs-radio[hidden]{display:none}
+.fsim .fs-radio.rp-compact{bottom:44px;width:auto;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 8px}
+.fsim .fs-radio.rp-compact .rp-bar{margin:0;flex:0 0 auto}.fsim .fs-radio.rp-compact .rp-bar b{flex:0 0 auto}
+.fsim .rp-compact .fs-log,.fsim .rp-compact .rp-card,.fsim .rp-compact .fs-opts,.fsim .rp-compact .rp-inp,.fsim .rp-compact .rp-flip,.fsim .rp-compact .rp-live:empty,
+.fsim .rp-compact .rp-com .rp-stby:not([aria-label="Transponder code"]),.fsim .rp-compact .rp-tx:not([title^="Transmit"]),.fsim .rp-compact .rp-totab{display:none}
+.fsim .rp-compact .rp-row{margin-top:0}.fsim .rp-compact .rp-ptt{min-height:30px;padding:4px 10px}
+.fsim .ft-rpane{background:#0d141d;color:#e9eef5;padding:0}
+.fsim .ft-rpane .fs-radio.rp-intab{position:static;width:auto;max-width:none;background:transparent;border:0;border-radius:0;padding:10px 12px}
+.fsim .ft-rpane .rp-intab .rp-bar{display:none}.fsim .ft-rpane .ft-note{color:#9fb2c8;padding:0 12px 12px}
 `;
 function ensureCss(){if(!document.getElementById("ftab-css")){const s=h("style",{id:"ftab-css"});s.textContent=CSS;document.head.appendChild(s);}}
 /* ---------- checklists, in this course's words (general normal procedures, not a POH) ---------- */
@@ -160,7 +171,7 @@ const TPL={
 let ov=null,sui=null,root=null,E={},lastPad="",resizing=false,openBtn=null,insetWas=null,rafL=0;
 const mv={cx:0,cz:0,follow:true,px:1,rot:0,ay:0,hits:[],t:0,ptrs:new Map(),pinch:null,drag:null};
 let apSel=null,apShown=null,gpsT=0,readT=0,stepSig="",tabT=0;
-T.mount=function(ovEl,uiObj){ov=ovEl;sui=uiObj;ensureCss();lastPad="";build();const s=store();
+T.mount=function(ovEl,uiObj){ov=ovEl;sui=uiObj;rEl=null;rP=null;ensureCss();lastPad="";build();const s=store();
   if(s.open){insetWas=GS.sim.mapInset?GS.sim.mapInset():null;if(GS.sim.mapInset)GS.sim.mapInset(false);}layout();};
 T.isOpen=()=>!!(root&&root.isConnected&&store().open);
 T.el=()=>root;
@@ -180,13 +191,14 @@ function build(){if(root&&root.isConnected)root.remove();
   const xB=h("button",{class:"ft-x",title:"Hide (D)","aria-label":"Hide the kneeboard",text:"×",onclick:e=>{e.stopPropagation();T.open(false);}});
   const bar=h("div",{class:"ft-bar"},h("span",{class:"ft-grip"}),h("b",{class:"ft-title",text:"Kneeboard"}),alpha,mb("left","Dock left"),mb("float","Float"),mb("right","Dock right"),mb("lap","Lap"),themeB,colB,xB);
   const tabs=h("div",{class:"ft-tabs",role:"tablist"});
-  const TABS=[["map","Map"],["notes","Notes"],["todo","To-do"],["airport","Airport"]].concat(window.FGPS?[["gps","GPS"]]:[]);
+  const TABS=[["map","Map"],["notes","Notes"],["todo","To-do"],["airport","Airport"]].concat(window.FATC?[["radio","Radio"]]:[],window.FGPS?[["gps","GPS"]]:[]);
   const body=h("div",{class:"ft-body"});
   TABS.forEach(([k,t])=>{tabs.append(h("button",{"data-t":k,role:"tab",text:t,onclick:e=>{e.stopPropagation();T.setTab(k);}}));});
   root=h("div",{class:"ftab",role:"dialog","aria-label":"Kneeboard"},bar,h("div",{class:"ft-scr"},tabs,body),h("div",{class:"ft-edge"}),h("div",{class:"ft-corner"}));
   E={bar,tabs,body,alpha,colB,panes:{}};
   E.panes.map=buildMap();E.panes.notes=buildNotes();E.panes.todo=h("div",{class:"ft-pane ft-scroll"});E.panes.airport=h("div",{class:"ft-pane"});
   if(window.FGPS)E.panes.gps=h("div",{class:"ft-pane ft-scroll ft-gps"});
+  if(window.FATC)E.panes.radio=h("div",{class:"ft-pane ft-scroll ft-rpane"},h("p",{class:"ft-note",text:"The radio lives here while this tab is open. Hold ` (or the Talk button) to talk, Enter to type a call. The Radio button in the flight tools hides or shows it."}));
   for(const k in E.panes)body.append(E.panes[k]);
   ov.append(root);
   /* keep every pointer and wheel event inside the tablet: no head-look, no cockpit clicks */
@@ -218,7 +230,7 @@ function layout(){if(!root||!ov)return;const s=store(),m=effMode(),W=window.inne
   ov.classList.toggle("ftab-dock",pl+pr>0);
   if(sig!==lastPad){lastPad=sig;ov.style.paddingLeft=pl?pl+"px":"";ov.style.paddingRight=pr?pr+"px":"";ov.style.paddingBottom=pb?pb+"px":"";
     resizing=true;try{window.dispatchEvent(new Event("resize"));}finally{resizing=false;}}
-  sizeCanvases();}
+  sizeCanvases();placeRadio();}
 function reqLayout(){if(rafL)return;rafL=requestAnimationFrame(()=>{rafL=0;layout();});}
 T.layout=layout;
 window.addEventListener("resize",()=>{if(resizing||!root||!root.isConnected)return;reqLayout();});
@@ -254,13 +266,13 @@ function wireCorner(c){let d=null;
   const end=e=>{if(!d||e.pointerId!==d.id)return;d=null;layout();save();};c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);}
 /* ---------- tabs ---------- */
 function showTab(){const s=store();if(!E.panes[s.tab])s.tab="map";for(const k in E.panes)E.panes[k].hidden=k!==s.tab;
-  E.tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===s.tab));sizeCanvases();refreshTab(true);}
+  E.tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===s.tab));sizeCanvases();placeRadio();refreshTab(true);}
 function refreshTab(force){const s=store();if(!root||!s.open||s.col)return;
   if(s.tab==="map")drawMap();else if(s.tab==="notes"){sizeCanvases();drawNotesUI();}else if(s.tab==="todo")drawTodo(force);else if(s.tab==="airport")drawAirport(force);else if(s.tab==="gps")drawGps();}
 function sizeCanvases(){const dpr=Math.min(window.devicePixelRatio||1,2);
   [E.mapCv,E.ink].forEach(c=>{if(!c||!c.isConnected)return;const w=Math.round(c.clientWidth*dpr),hh=Math.round(c.clientHeight*dpr);if(w>0&&hh>0&&(c.width!==w||c.height!==hh)){c.width=w;c.height=hh;if(c===E.ink)drawInk();}});}
 /* called from the flight loop every frame (sim-ui.js); the sim is never paused by the tablet */
-T.frame=function(dt){if(!root||!root.isConnected)return;const s=store();if(!s.open||s.col)return;const now=performance.now();
+T.frame=function(dt){radioTick();if(!root||!root.isConnected)return;const s=store();if(!s.open||s.col)return;const now=performance.now();
   if(s.tab==="map"&&now-mv.t>120){mv.t=now;sizeCanvases();drawMap();}
   else if(s.tab==="todo"){const L=dbg().Ls;const sig=L?L.lesson.id+":"+L.stepIdx:"";if(sig!==stepSig)drawTodo(true);}
   else if(s.tab==="gps"&&now-gpsT>500){gpsT=now;drawGps();}
@@ -438,6 +450,48 @@ function drawGps(){const pane=E.panes.gps,S=sim();if(!pane||!S||!window.FGPS)ret
   const ul=h("ul",{class:"ft-list"});G.nearest(S,5).forEach(n=>ul.append(h("li",null,h("span",{class:"t",text:(n.suit?"* ":"")+n.id+"  "+pad3(n.brg)+"°  "+n.d.toFixed(1)+" NM  "+fmt(n.len)+" ft"}),b("Direct",()=>{G.directTo(S,n.id);drawGps();}))));
   pane.append(ul,h("p",{class:"ft-note",text:"* longest runway meets this airplane's rough simulator minimum, not a performance calculation."}));
   if(keepIn!=null){const n=pane.querySelector(".ft-gpsin");if(n)n.focus();}}
+/* ---------- the radio panel (built by sim-ui.js): compact strip, draggable, or hosted on the Radio tab ----------
+   The same DOM node moves; sim-ui keeps all radio behavior. Compact: active frequencies, TX, XPDR, Talk.
+   It opens for 8 s when someone else transmits or new hint cards appear, while you hover, type or talk, then folds back unless pinned open. */
+let rEl=null,rP=null,rTemp=0,rLogN=-1,rOptSig=null,rHover=false,rPin=null;
+const RTEMP=8000;
+function rstore(){const s=store();if(!s.radio||typeof s.radio!=="object")s.radio={col:true,pos:null};return s.radio;}
+T.radio=function(elx,P){rEl=elx;rP=P;rLogN=-1;rOptSig=null;rTemp=0;
+  rPin=h("button",{class:"tb rp-pin",onclick:e=>{e.stopPropagation();const r=rstore();r.col=!r.col;rTemp=0;save();applyRadio();}});
+  const toTab=h("button",{class:"tb rp-totab",text:"To Kneeboard",title:"Put the radio on the Kneeboard (Radio tab)",onclick:e=>{e.stopPropagation();T.open(true);if(store().col)T.collapse(false);T.setTab("radio");}});
+  const bar=h("div",{class:"rp-bar",title:"Drag to move the radio"},h("span",{class:"ft-grip"}),h("b",{text:"Radio"}),toTab,rPin);elx.prepend(bar);wireRadioDrag(bar);
+  /* the Talk button needs the full panel when there is no dictation (it focuses the typed field) */
+  elx.addEventListener("pointerdown",e=>{if(e.target.closest(".rp-ptt"))expandRadio();},true);
+  elx.addEventListener("pointerenter",()=>{rHover=true;});elx.addEventListener("pointerleave",()=>{rHover=false;});
+  placeRadio();};
+function expandRadio(ms){rTemp=Math.max(rTemp,performance.now()+(ms||RTEMP));applyRadio();}
+function radioCompact(){const r=rstore();if(!r.col||rEl.classList.contains("rp-intab"))return false;if(performance.now()<rTemp||rHover)return false;
+  const a=document.activeElement;if(a&&a!==document.body&&rEl.contains(a))return false;if(rP&&rP.talking)return false;return true;}
+function applyRadio(){if(!rEl)return;const c=radioCompact();if(rEl.classList.contains("rp-compact")!==c)rEl.classList.toggle("rp-compact",c);
+  if(rPin){const t=rstore().col?"Keep open":"Fold";if(rPin.textContent!==t){rPin.textContent=t;rPin.title=rstore().col?"Keep the full radio panel open":"Fold to the compact strip";}}}
+function placeRadio(){if(!rEl||!rEl.isConnected)return;const s=store(),inTab=!!(root&&root.isConnected&&s.open&&!s.col&&s.tab==="radio"&&E.panes&&E.panes.radio);
+  if(inTab){if(rEl.parentNode!==E.panes.radio)E.panes.radio.prepend(rEl);rEl.classList.add("rp-intab");rEl.style.left=rEl.style.bottom=rEl.style.top="";}
+  else{const v=sui&&sui.view;if(v&&rEl.parentNode!==v)v.append(rEl);rEl.classList.remove("rp-intab");posRadio();}
+  applyRadio();}
+function posRadio(){const r=rstore(),v=sui&&sui.view;if(!rEl||!v||!r.pos){if(rEl){rEl.style.left="";rEl.style.bottom="";}return;}
+  const vw=v.clientWidth,vh=v.clientHeight,w=rEl.offsetWidth||200,hh=rEl.offsetHeight||40;
+  rEl.style.left=Math.max(0,Math.min(vw-Math.min(w,vw),r.pos.l))+"px";rEl.style.bottom=Math.max(0,Math.min(vh-Math.min(hh,vh),r.pos.b))+"px";rEl.style.top="auto";}
+function wireRadioDrag(bar){let d=null;
+  bar.addEventListener("pointerdown",e=>{if(e.target.closest("button,input")||rEl.classList.contains("rp-intab"))return;const v=sui.view;
+    d={id:e.pointerId,x:e.clientX,y:e.clientY,l:rEl.offsetLeft,b:v.clientHeight-rEl.offsetTop-rEl.offsetHeight};try{bar.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();e.stopPropagation();});
+  bar.addEventListener("pointermove",e=>{if(!d||e.pointerId!==d.id)return;const r=rstore();r.pos={l:d.l+(e.clientX-d.x),b:d.b-(e.clientY-d.y)};posRadio();});
+  const end=e=>{if(!d||e.pointerId!==d.id)return;d=null;const r=rstore();if(r.pos){r.pos.l=parseFloat(rEl.style.left)||0;r.pos.b=parseFloat(rEl.style.bottom)||0;}save();};
+  bar.addEventListener("pointerup",end);bar.addEventListener("pointercancel",end);
+  bar.addEventListener("dblclick",e=>{if(e.target.closest("button"))return;rstore().pos=null;save();posRadio();});}
+function radioTick(){if(!rEl||!rEl.isConnected||!window.FATC)return;const st=FATC.state();if(!st)return;const now=performance.now();
+  const n=st.log.length;if(rLogN<0)rLogN=n;else if(n>rLogN){if(st.log.slice(rLogN).some(m=>m.who!=="you"))rTemp=Math.max(rTemp,now+RTEMP);rLogN=n;}
+  if(rP&&rP.hints){const sig=FATC.options().map(o=>o.k).join(",");if(sig!==rOptSig){if(sig)rTemp=Math.max(rTemp,now+RTEMP);rOptSig=sig;}}
+  applyRadio();}
+T.radioEl=()=>rEl;T.radioCompact=()=>!!(rEl&&rEl.classList.contains("rp-compact"));
+/* Enter and the push-to-talk key unfold the strip first, so the typed field can take focus */
+window.addEventListener("keydown",e=>{if(!rEl||!rEl.isConnected||!rEl.classList.contains("rp-compact"))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+  if(e.code==="Backquote"||e.code==="Enter"){rEl.classList.remove("rp-compact");rTemp=Math.max(rTemp,performance.now()+RTEMP);}},true);
+window.addEventListener("resize",()=>{if(rEl&&rEl.isConnected&&!rEl.classList.contains("rp-intab"))requestAnimationFrame(posRadio);});
 /* ---------- key: D shows or hides; Shift+D cycles the position ---------- */
 window.addEventListener("keydown",e=>{if(e.code!==KEY||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
   if(!root||!root.isConnected||!document.querySelector(".fsim .view"))return;e.preventDefault();

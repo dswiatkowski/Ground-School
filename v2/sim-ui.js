@@ -263,7 +263,7 @@ function frame(ts){raf=requestAnimationFrame(frame);let dt=Math.min(0.2,(ts-last
     if(sim.crashed&&Ls&&!Ls.finished){flash(sim.crashed,3000);setTimeout(()=>finish(sim.crashed),1200);}}
   R.frame(sim,paused?0:dt);
   FPANEL.draw(sim,{obs:Ls?Ls.obs:0,vor:Ls&&Ls.vor?Ls.vor:{dots:0,flag:"OFF"},navLabel:navLabel()});
-  hud(dt);updAudio(dt);drawRadio(false);
+  hud(dt);updAudio(dt);drawRadio(false);if(window.FTAB)FTAB.frame(dt);
   if(R.pending>0&&ui.load.isConnected&&Ls&&Ls.loading){}}
 function nearVors(){return FWORLD.vors.slice().sort((a,b)=>Math.hypot(a.x-sim.pos[0],a.z-sim.pos[2])-Math.hypot(b.x-sim.pos[0],b.z-sim.pos[2])).slice(0,6);}
 function navLabel(){if(!Ls||!Ls.navId)return "NAV –";const v=FWORLD.vor(Ls.navId);return v?v.id+" "+v.mhz:"";}
@@ -356,17 +356,17 @@ function navDlg(){if(!Ls||!Ls.lesson.route){flash("This lesson has no route. The
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Back to flying",onclick:()=>{closeDlg();paused=!!(Ls.stepIdx<0||Ls.finished);}}))));}
 /* ---------- airport briefing: FAA Chart Supplement, airport diagram, lighting, local procedures ---------- */
 let BRIEF=null;
-async function apDlg(id){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airports/briefing.json")).json();}catch(e){flash("Airport briefings didn't load.",2000);return;}}
-  const wasPaused=paused;paused=true;if(!id){const n=nearestAps(1)[0];id=n&&n.a?n.a.id:"KAPA";}
+async function apDlg(id,host){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airports/briefing.json")).json();}catch(e){flash("Airport briefings didn't load.",2000);return;}}
+  const wasPaused=paused;if(!host)paused=true;if(!id){const n=nearestAps(1)[0];id=n&&n.a?n.a.id:"KAPA";}
   const a=FWORLD.ap(id),B=BRIEF.ap[id]||{cs:"",lights:{},img:[],links:[]};
-  const sel=el("select",{class:"fs-sel",onchange:e=>apDlg(e.target.value)},FWORLD.airports.map(x=>{const o=el("option",{value:x.id,text:x.id+"  "+x.name});if(x.id===id)o.selected=true;return o;}));
+  const sel=el("select",{class:"fs-sel",onchange:e=>apDlg(e.target.value,host)},FWORLD.airports.map(x=>{const o=el("option",{value:x.id,text:x.id+"  "+x.name});if(x.id===id)o.selected=true;return o;}));
   const name={MALSR:"MALSR approach lights (1,400 ft with sequenced flashers)",MALSF:"MALSF approach lights (1,400 ft with 3 flashers)",ALSF1:"ALSF-1 approach lights (2,400 ft)",ALSF2:"ALSF-2 approach lights",ODALS:"ODALS (omnidirectional flashers)",REIL:"REIL (flashing threshold strobes)",SSALR:"SSALR approach lights"};
   const rwRows=[];FWORLD.rws.filter(R=>R.ap===a).forEach(R=>["le","he"].forEach(end=>{const ident=R.r[end],L=B.lights[ident]||B.lights[ident.padStart(2,"0")]||{},vg=R.r[end==="le"?"lvg":"hvg"],tp=R.r[end==="le"?"ltp":"htp"];
     const bits=[];(L.app||[]).forEach(x=>bits.push(name[x]||x));if(vg)bits.push(vg.n+"-light "+vg.t+" on the "+(vg.side==="L"?"left":"right")+", "+vg.ang.toFixed(2)+"°");if(L.tdzl)bits.push("touchdown zone lights");if(L.cl)bits.push("centerline lights");
     rwRows.push(el("tr",null,el("td",{style:"font-weight:700",text:"RWY "+ident}),el("td",{text:(L.edge||"no edge lights listed")}),el("td",{text:(tp==="R"?"Right":"Left")+" traffic"}),el("td",{text:bits.join("; ")||"none listed"})));}));
   const imgs=B.img.map(([k,f])=>{const src="terrain/airports/brief/"+f;return el("a",{href:src,target:"_blank",class:"fs-thumb",title:"Open full size"},el("img",{src,alt:k}),el("span",{text:k==="diagram"?"FAA airport diagram":k==="notice"?"Chart Supplement notice":"Chart Supplement page"}));});
   const links=B.links.concat(BRIEF.common).map(([t,u])=>el("li",null,el("a",{href:u,target:"_blank",rel:"noopener",text:t})));
-  dialog(el("div",{class:"card fs-brief",style:"max-width:1040px"},
+  (host?(c=>{host.textContent="";host.append(c);return c;}):dialog)(el("div",{class:host?"ftab-brief fs-brief":"card fs-brief",style:host?"":"max-width:1040px"},
     el("div",{class:"row",style:"justify-content:space-between;align-items:center"},el("h2",{text:"Airport briefing: "+a.name+" ("+id+")"}),sel),
     el("p",{class:"where",text:"Field elevation "+Math.round(a.elev).toLocaleString()+" ft. Pattern altitude "+(a.tpaAgl?a.tpaAgl.toLocaleString():"1,000")+" ft AGL ("+Math.round(a.elev+(a.tpaAgl||1000)).toLocaleString()+" ft MSL)."}),
     el("h3",{text:"Runways and lighting"}),el("div",{class:"scroll"},el("table",null,el("tr",null,["Runway","Edge lights","Pattern","Approach and visual aids"].map(h=>el("td",{style:"font-weight:700",text:h}))),rwRows)),
@@ -375,7 +375,7 @@ async function apDlg(id){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airpor
     el("details",null,el("summary",{text:"Chart Supplement entry (text)"}),el("pre",{class:"fs-cs",text:B.cs||"Not available."})),
     el("h3",{text:"Learn the field before you fly it"}),el("ul",{class:"fs-links"},links),
     el("p",{class:"small",text:BRIEF.meta+" Use the current FAA editions for real flight."}),
-    el("div",{class:"row"},el("button",{class:"btn mag",text:"Back to flying",onclick:()=>{closeDlg();paused=wasPaused;}}))));}
+    host?null:el("div",{class:"row"},el("button",{class:"btn mag",text:"Back to flying",onclick:()=>{closeDlg();paused=wasPaused;}}))));}
 S.airportBrief=apDlg;
 /* ---------- radio panel ---------- */
 let radioSig="";
@@ -450,7 +450,7 @@ S.fly=async function(lesson){current=lesson;buildScreen();paused=true;
   ui.load.remove();
   if(!R){R=FWORLD.build(ui.view,{season:lesson.season});if(quality!=="auto")R.setQuality(quality);}else ui.view.prepend(R.renderer.domElement);
   ui.view.append(ui.coach,ui.flash,ui.tools,ui.strip,ui.aoa,ui.map,ui.gp,ui.warn,ui.fps);
-  ui.map.addEventListener("click",()=>{mapScale=(mapScale+1)%3;});
+  ui.map.addEventListener("click",()=>{mapScale=(mapScale+1)%3;});if(window.FTAB)FTAB.mount(ov,ui);
   setupTouch();sizeAll();restart(true);
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame);};
 function restart(first){const lesson=current;const o=lesson.setup();sim=sim||new FSIM.Sim();
@@ -591,6 +591,8 @@ function freeDlg(main){const aps=()=>FWORLD.airports||[];
   const obs=new MutationObserver(()=>{const m=card.querySelector("p.muted");if(card.children.length>1&&m&&m.textContent==="Loading airports…")m.remove();});obs.observe(card,{childList:true});}
 /* the 'Fly this' links from course topics */
 S._dbg=()=>({sim,Ls,R});
+/* for the kneeboard (sim-tablet.js): the moving-map base raster, the small map inset switch, nearest airports */
+S.mapBase=()=>mapStyle==="chart"&&chart?chart:relief;S.mapInset=v=>{if(v!=null&&ui.tools){mapOn=!!v;const b=[...ui.tools.children].find(x=>x.textContent==="Map");if(b)b.classList.toggle("on",mapOn);}return mapOn;};S.paused=()=>paused;
 /* test hook: run the lesson faster than real time, optionally with a scripted pilot */
 S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||Ls.finished||paused&&!Ls.quizOpen)break;if(pilot)pilot(sim,Ls);sim.step(dt);record(dt);if(window.FATC&&FATC.state())FATC.update(dt);if(window.FELEC)FELEC.update(sim,dt);Ls.vor=sim.vor(FWORLD.vor(Ls.navId),Ls.obs);trackNav(Ls,sim);tickRunner(Ls,dt);globalWatch(dt);
   Ls.logT=(Ls.logT||0)+dt;if(Ls.logT>1){Ls.logT=0;Ls.log.push({x:sim.pos[0],z:sim.pos[2],a:sim.pos[1]/FT,g:sim.fieldElev/FT});}

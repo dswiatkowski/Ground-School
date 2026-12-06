@@ -129,3 +129,17 @@ Known gaps: V-speeds and power settings for the new types are simulator values, 
 - radio-lab.js (GS.radioLab, page #radio, rail link and Cmd+8): phonetics and numbers, listen and read back (speed control, show words), build the call (8 scenarios), copy the ATIS (random scenario, 7 fields), printable Centennial script with LiveATC link. Course topics on radio link to it. Progress in api.state().radioLab.
 - Capabilities declared: dictation and tts (plus db, desktop, sample, user).
 - Tests: ft16.py (ramp to ramp with typed calls), ft17.py (flight following, busy, Erie, lost comms, Mayday), ft18.py (Radio Lab).
+
+## Graphics pass (branch sim-graphics)
+Files: new `sim-gfx.js` (global FGFX, loaded after sim-ui.js), plus edits in `sim-world.js`, `sim-airports.js` (photo material hook, shadow flags), `sim-ui.js` (season on restart, free flight Season selector, button now reads "Graphics: Auto/High/Medium/Low") and `index.html` (one script tag).
+
+Quality. The existing button and the adaptive loop are reused. A new effects level `R.q.fx` sits beside pixel ratio, trees and radius: 0 = Low (renders as before, all shader uniforms zero), 1 = Medium, 2 = High. Auto starts at 1, drops effects first when the frame rate is under 28, and raises them last when it stays over 55. `R.setFx(n)` and `R.setQuality(level)` are public.
+- Medium: aerial-perspective haze (fog replaced by an exponential, height-integrated extinction, scale height 2,400 m, strength from the weather visibility, tinted to the sky horizon color; inside a cloud layer the old fog is used), procedural terrain detail (patch noise, steep-slope rock, fake sun-lit relief at close range, fading with distance), Fresnel water with two scrolling ripples and a sun glint (frozen in winter), warm night city glow.
+- High adds a real sun shadow: the sun light follows the airplane with an orthographic shadow camera that grows with height above ground, 2048 map, cast by the airplane, airport buildings and towers, received by terrain, photo patches and runways. The contact shadow is used below High.
+- Haze mechanism: `FGFX.patchFog()` edits THREE.ShaderChunk fog once. A negative `scene.fog.near` means "haze mode" (value is minus the extinction per meter, `fog.far` carries camera height above ground); `R.frame` sets it each frame. Nothing outside sim-world reads fog near or far.
+
+Season. `R.setSeason("summer"|"winter"|"auto")`, `R.seasonFor(lesson, o)` picks one: explicit `lesson.season`, `lesson.date` month, snow precipitation in the weather, or field temperature of -2 C or colder below 9,000 ft; otherwise "auto", the original look. Winter snows terrain by elevation, slope and a noise-broken snow line (patchy on plains, full above about 7,900 ft, steep rock stays bare), and tints the airport photos with a color rule that keeps pavement dark (low saturation, low luminance), reduces snow on trees, and leaves runways and roads untouched. Summer repaints the baked terrain colors (chunks rebuilt). Free flight has a Season selector.
+
+Limits: shadows are cast by the player airplane only (not traffic); no shadow in the far terrain; snow does not change tree colors or add snow to buildings; water is flat shaded, no reflection of terrain or clouds.
+
+Tests (`/home/claude/wt/graphics-tests/`): `shots2.py` takes screenshots (KAPA summer and winter, high and low, chase and cockpit, lakes, night); ft1 regression run against this worktree.

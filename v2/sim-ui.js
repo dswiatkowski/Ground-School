@@ -10,7 +10,7 @@ function el(tag,attrs,...kids){const n=document.createElement(tag);if(attrs)for(
   for(const c of kids.flat()){if(c==null||c===false)continue;n.append(c.nodeType?c:document.createTextNode(String(c)));}return n;}
 const hd=(a,b)=>Math.abs(((a-b+540)%360)-180);
 const fmt=(n,d)=>n==null||isNaN(n)?"–":Number(n).toLocaleString("en-US",{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
-let timeMult=1,radioOn=true,radioEl=null,worldReady=null,R=null,sim=null,raf=0,last=0,paused=false,Ls=null,ov=null,audio=null,muted=false,assist=true,mapOn=true,mapScale=1;
+let timeMult=1,radioOn=true,radioEl=null,worldReady=null,R=null,sim=null,raf=0,last=0,paused=false,Ls=null,ov=null,audio=null,muted=false,assist=true,mapOn=false,mapScale=1;
 /* ---------- loading three.js and the terrain, once ---------- */
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Could not load "+src));document.head.appendChild(s);});}
 S.ensure=function(){if(!worldReady)worldReady=(async()=>{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");await FWORLD.load("");buildRelief();return true;})();return worldReady;};
@@ -125,7 +125,7 @@ function buildScreen(){ensureCss();if(ov)ov.remove();
     map:el("canvas",{class:"fs-map",width:440,height:440}),gp:el("div",{class:"fs-gp",title:"Glidepath guide built from the runway's published PAPI or VASI angle (3 degrees to the 1,000 ft markers where none is published). Cross-check against the real lights out the window."},el("span",{text:"3° GP"}),el("b"),el("i")),warn:el("div",{class:"fs-warn"}),fps:el("div",{class:"fs-fps"}),load:el("div",{class:"fs-load",text:"Loading Colorado terrain…"})};
   view.append(ui.load);FPANEL.mount(pc);
   const tb=(t,fn,cls)=>{const b=el("button",{text:t,onclick:e=>{e.stopPropagation();fn(b);}});if(cls)b.className=cls;return b;};
-  ui.tools.append(tb("Pause",b=>togglePause()),tb("View",b=>{R.view=R.view==="cockpit"?"chase":"cockpit";}),tb("Map",b=>{mapOn=!mapOn;b.classList.toggle("on",mapOn);},"on"),tb("Chart",b=>{mapStyle=mapStyle==="chart"?"relief":"chart";b.textContent=mapStyle==="chart"?"Chart":"Relief";}),
+  ui.tools.append(tb("Pause",b=>togglePause()),tb("View",b=>{R.view=R.view==="cockpit"?"chase":"cockpit";}),tb("Map",b=>{mapOn=!mapOn;b.classList.toggle("on",mapOn);}),tb("Chart",b=>{mapStyle=mapStyle==="chart"?"relief":"chart";b.textContent=mapStyle==="chart"?"Chart":"Relief";}),
     tb("Assist",b=>{assist=!assist;b.classList.toggle("on",assist);},"on"),tb("Graphics: "+qName(),b=>{const L=["auto","high","medium","low"];quality=L[(L.indexOf(quality)+1)%4];try{localStorage.setItem("gs-sim-q",quality);}catch(e){}if(R)R.setQuality(quality);b.textContent="Graphics: "+qName();}),tb("Sound",b=>{muted=!muted;b.classList.toggle("on",!muted);if(window.FAUDIO)FAUDIO.setMuted(muted);},"on"),tb("Time 1x",b=>{timeMult=timeMult===1?2:timeMult===2?4:1;b.textContent="Time "+timeMult+"x";b.classList.toggle("on",timeMult>1);}),tb("Airport",()=>apDlg()),tb("Nav log",()=>navDlg()),tb("Radio",b=>{radioOn=!radioOn;b.classList.toggle("on",radioOn);drawRadio(true);},"on"),tb("Controls",()=>controlsDlg()),tb("Exit",()=>{if(Ls&&Ls.lesson.id==="free"&&Ls.rec&&Ls.rec.length>50&&!Ls.finished)finish(false);else exitFlight();}));
   return ui;}
 function sizeAll(){if(!ov)return;const w=ui.view.clientWidth,h=ui.view.clientHeight;if(R)R.resize(w,h);FPANEL.resize(ui.pnl.clientWidth,ui.pnl.clientHeight);}
@@ -382,7 +382,7 @@ let radioSig="";
 /* ---------- the radio panel: COM1 and COM2 (active, standby, flip), transponder, push to talk, typed calls, log, suggestions, ATIS card ---------- */
 let RP=null;
 function drawRadio(force){if(!ov||!window.FATC||!FATC.state())return;const st=FATC.state();
-  if(!radioEl||!RP||RP.st!==st){if(radioEl)radioEl.remove();radioEl=el("div",{class:"fs-radio rp"});ui.view.append(radioEl);RP=buildRadio(st);}
+  if(!radioEl||!RP||RP.st!==st){if(radioEl)radioEl.remove();radioEl=el("div",{class:"fs-radio rp"});ui.view.append(radioEl);RP=buildRadio(st);if(window.FTAB&&FTAB.radio)FTAB.radio(radioEl,RP);}
   radioEl.hidden=!radioOn;if(!radioOn)return;const r=st.radio;
   const sig=st.log.length+"|"+FATC.options().map(o=>o.k).join(",")+"|"+r.com1.a+r.com1.s+r.com2.a+r.com2.s+r.tx+r.mon2+r.xpdr.code+(r.xpdr.ident>sim.t)+(st.ap&&st.ap.id)+RP.hints+(st.airBusy?1:0)+RP.talking;
   if(!force&&sig===radioSig)return;radioSig=sig;RP.refresh();}

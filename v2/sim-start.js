@@ -16,15 +16,16 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hot(){return {master:true,avionics:true,beacon:true,strobe:true,nav:true,land:true,taxi:false,mags:"BOTH",fuel:"BOTH",primes:0,park:false,cleared:false,log:[],crankT:0,startT:null};}
 function cold(){return {master:false,avionics:false,beacon:false,strobe:false,nav:false,land:false,taxi:false,mags:"OFF",fuel:"LEFT",primes:0,park:true,cleared:false,log:[],crankT:0,startT:null};}
 /* FELEC adapter: call whatever setter the electrical system offers, read its bus power if it has one */
-function felec(name,val){const E=window.FELEC;if(!E)return;try{
-  if(typeof E.set==="function")E.set(name,val);
-  else{const fn=E["set"+name[0].toUpperCase()+name.slice(1)];if(typeof fn==="function")fn.call(E,val);}}catch(e){console.warn(e);}}
-SW.powered=function(sim){const E=window.FELEC;if(E){try{if(typeof E.powered==="function")return !!E.powered(sim);if(typeof E.busPowered==="function")return !!E.busPowered(sim);if(E.bus&&E.bus.volts!=null)return E.bus.volts>20;}catch(e){}}
+function felec(sim,name,val){const E=window.FELEC;if(!E||!sim)return;try{
+  const map={avionics:"avi",land:"landing",beacon:"beacon",strobe:"strobe",nav:"nav",taxi:"taxi"};
+  if(name==="master"&&typeof E.master==="function")E.master(sim,!!val);
+  else if(map[name]&&typeof E.setSwitch==="function")E.setSwitch(sim,map[name],!!val);}catch(e){console.warn(e);}}
+SW.powered=function(sim){const E=window.FELEC;if(E){try{if(typeof E.state==="function"){const st=E.state(sim);if(st&&st.V!=null&&st.busOn!=null)return !!st.busOn&&st.V>20;}if(typeof E.powered==="function")return !!E.powered(sim);if(typeof E.busPowered==="function")return !!E.busPowered(sim);if(E.bus&&E.bus.volts!=null)return E.bus.volts>20;}catch(e){}}
   return !!(sim.sw&&sim.sw.master);};
 SW.avionicsOn=function(sim){return SW.powered(sim)&&!!(sim.sw&&sim.sw.avionics);};
 SW.running=function(sim){return sim.multi?!!(sim.out&&sim.out.running):!!(sim.eng&&sim.eng.running);};
 /* set a switch; logs the first time each state is reached so lessons can grade the order */
-SW.set=function(sim,name,val){const s=sim.sw;if(!s)return;if(s[name]===val&&name!=="primes")return;s[name]=val;s.log.push({k:name,v:val,t:sim.t});felec(name,val);
+SW.set=function(sim,name,val){const s=sim.sw;if(!s)return;if(s[name]===val&&name!=="primes")return;s[name]=val;s.log.push({k:name,v:val,t:sim.t});felec(sim,name,val);
   if(name==="mags"&&val==="START")s.crankT=0;};
 SW.get=(sim,name)=>sim.sw?sim.sw[name]:undefined;
 SW.cycle=function(sim,name,dir){const list=name==="mags"?MAGS:FUEL,i=list.indexOf(sim.sw[name]);let j=clamp(i+(dir||1),0,list.length-1);
@@ -37,7 +38,7 @@ Sim.prototype.reset=function(o){this.sw=null;r0.call(this,o);const s=this;
   if(o&&o.coldStart&&!s.multi){s.sw=cold();const e=s.eng;e.running=false;e.why="shut down";e.rpm=0;s.ctl.thr=0;s.ctl.mix=0;s.ctl.carbHeat=true;
     s.oilT=(o.tempC!=null?o.tempC:15)*1.8+32;s.step(0);}
   else{s.oilP=oilTarget(s);}
-  if(window.FELEC)["master","avionics","beacon","strobe","nav","land","taxi","mags","fuel"].forEach(k=>felec(k,s.sw[k]));};
+  if(window.FELEC)["master","avionics","beacon","strobe","nav","land","taxi","mags","fuel"].forEach(k=>felec(s,k,s.sw[k]));};
 function oilTarget(s){if(!SW.running(s))return 0;const rpm=s.multi?(s.engs[0]?s.engs[0].rpm:0):s.eng.rpm;const thick=clamp((160-s.oilT)/120,0,0.4);return clamp((18+rpm*0.026)*(1+thick),0,100);}
 const e0=Sim.prototype.engineStep;
 Sim.prototype.engineStep=function(dt){e0.call(this,dt);const s=this,w=s.sw;if(!w)return;
@@ -48,8 +49,8 @@ Sim.prototype.engineStep=function(dt){e0.call(this,dt);const s=this,w=s.sw;if(!w
     if(w.mags==="START"){const pw=SW.powered(s);if(pw&&!e.running){w.crankT+=dt;e.rpm+=(260-e.rpm)*Math.min(1,dt*3);w.cranking=true;
         const fuelOk=w.fuel!=="OFF"&&s.fuel>0,mixOk=s.ctl.mix>0.6,thrOk=s.ctl.thr>0.02&&s.ctl.thr<0.6,primed=w.primes>0||s.oilT>100;
         w.why=!fuelOk?"no fuel":!mixOk?"mixture lean or cutoff":!thrOk?(s.ctl.thr<=0.02?"throttle closed":"throttle too far open"):!primed?"not primed":null;
-        if(!w.why&&w.crankT>1.2){e.running=true;e.why=null;e.rpm=Math.max(e.rpm,900);w.startT=s.t;w.cranking=false;w.mags="BOTH";w.log.push({k:"mags",v:"BOTH",t:s.t});felec("mags","BOTH");}
-        else if(w.crankT>6){w.cranking=false;w.mags="BOTH";w.log.push({k:"mags",v:"BOTH",t:s.t});felec("mags","BOTH");w.failedStarts=(w.failedStarts||0)+1;}}
+        if(!w.why&&w.crankT>1.2){e.running=true;e.why=null;e.rpm=Math.max(e.rpm,900);w.startT=s.t;w.cranking=false;w.mags="BOTH";w.log.push({k:"mags",v:"BOTH",t:s.t});felec(s,"mags","BOTH");}
+        else if(w.crankT>6){w.cranking=false;w.mags="BOTH";w.log.push({k:"mags",v:"BOTH",t:s.t});felec(s,"mags","BOTH");w.failedStarts=(w.failedStarts||0)+1;}}
       else{w.cranking=false;if(e.running){w.mags="BOTH";}}}
     else w.cranking=false;}
   const tgt=oilTarget(s);s.oilP+=(tgt-s.oilP)*Math.min(1,dt/(tgt>s.oilP?4:2));

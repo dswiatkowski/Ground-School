@@ -65,10 +65,12 @@ Sim.prototype.forcesJSB=function(){const s=this,ac=s.ac,J=s.J,q=s.q,qc=Q.conj(q)
     "aero/alphadot-rad_sec":s.adot,"fcs/elevator-pos-rad":deRad,"fcs/mag-elevator-pos-rad":Math.abs(deRad),"fcs/left-aileron-pos-rad":daRad,"fcs/rudder-pos-rad":drRad,
     "fcs/flap-pos-deg":flapDeg,"fcs/flap-pos-norm":c.flap,"gear/gear-pos-norm":s.gearPos,"aero/h_b-mac-ft":hb,"fcs/speedbrake-pos-norm":0,"velocities/mach":Vt/A.a||Vt/330,
     "systems/propulsion/thrust-coefficient":clamp(eng.T/LBF/Math.max(qbar*PSF*J.S,1),0,4)};
-  let L=sumAxis(J,"LIFT",P)*LBF;if(ac.stallBreak)L*=1-ac.stallBreak*clamp((alpha-ac.acrit)/0.06,0,1);const CL=L/Math.max(qbar*ac.S,1);P["aero/cl-squared"]=CL*CL;
+  let L=sumAxis(J,"LIFT",P)*LBF;if(ac.stallBreak)L*=1-ac.stallBreak*clamp((alpha-ac.acrit)/0.06,0,1);
+  /* maximum lift trim (POH check 2026-12-05): the JSBSim tables stall these airplanes several knots above the published stall speeds, so lift is raised only near the stall angle (ac.clmax = [clean factor, full flap factor]) */
+  if(ac.clmax){const K=ac.clmax[0]+(ac.clmax[1]-ac.clmax[0])*c.flap,w=clamp((alpha-0.10)/(ac.acrit-0.10),0,1)*(1-clamp((alpha-ac.acrit)/0.10,0,1));L*=1+(K-1)*w;}const CL=L/Math.max(qbar*ac.S,1);P["aero/cl-squared"]=CL*CL;
   let D=sumAxis(J,"DRAG",P)*LBF;const Y=sumAxis(J,"SIDE",P)*LBF;
   /* extra drag the tables don't carry: gear on the RG, cowl flaps, a type tweak, deep stall */
-  D+=qbar*ac.S*((ac.cdGear||0)*s.gearPos+(ac.cowl?0.003*c.cowl:0)+(ac.cdExtra||0)+(Math.abs(alpha)>0.35?1.1*Math.sin(Math.abs(alpha))-0.38:0));
+  D+=qbar*ac.S*((ac.cdGear||0)*s.gearPos+(ac.cowl?0.003*c.cowl:0)+(ac.cdExtra||0)+(ac.cdK||0)*Math.min(CL*CL,0.72)+(Math.abs(alpha)>0.35?1.1*Math.sin(Math.abs(alpha))-0.38:0));
   const stalled=clamp((alpha-ac.acrit)/0.035,0,1);
   const vh=[u/Vt,v/Vt,w/Vt];
   const Fb=[L*Math.sin(alpha)-D*vh[0],Y-D*vh[1],-L*Math.cos(alpha)-D*vh[2]];
@@ -81,7 +83,7 @@ Sim.prototype.forcesJSB=function(){const s=this,ac=s.ac,J=s.J,q=s.q,qc=Q.conj(q)
   Fb[0]+=eng.T;Mb[0]+=eng.M[0];Mb[1]+=eng.M[1];Mb[2]+=eng.M[2];
   if(eng.qInd){Mb[1]+=(eng.qInd-qbar)*ac.S*ac.c*(-0.55)*deRad;Mb[2]+=(eng.qInd-qbar)*ac.S*ac.b*(-0.035)*drRad;}
   const tq=(s.wind.turb||0)+(s.lee||0)*3*Math.min(1,s.wind.kt/25);if(tq){const kq=1089/Math.max(s.mass,500);Mb[0]+=s.turbW[0]*qbar*2*tq/kq;Mb[1]+=s.turbW[1]*qbar*1.2*tq/kq;Mb[2]+=s.turbW[2]*qbar*tq/kq;Fb[2]+=s.turbW[1]*qbar*30*tq*(ac.S/16.2);}
-  s.aero={alpha,beta,Vt,qbar,CL,stalled,crit:ac.acrit-0.01*c.flap,agl,rho,A,T:eng.T,wind,hyst:s.hyst};
+  s.aero={alpha,beta,Vt,qbar,CL,stalled,crit:ac.acrit-0.01*c.flap,agl,rho,A,T:eng.T,wind,hyst:s.hyst,D,L};
   s.power=eng.pfrac;
   return {F:Fb,M:Mb};};
 
@@ -127,7 +129,7 @@ Sim.prototype.enginesStep=function(dt){const s=this,c=s.ctl,ac=s.ac,Vkt=(s.aero?
     if(e.failAt!=null&&s.t>=e.failAt&&e.running){e.running=false;e.why="engine failure";e.failAt=null;}
     if(d.kind==="cs"){const pf=e.running?e.power:0,lean=clamp(1-(c.mixE[e.i]-(e.mixOpt||1))*4,0,1);
       e.cht+=((e.running?175+300*pf*(0.85+0.3*lean)-(35+55*c.cowl)*clamp(Vkt/90,0.25,1.5):60+(e.cht-60)*0.9)-e.cht)*dt/45;
-      e.ff=e.running?Math.max(1.2,pf*d.hp*(0.40+0.12*clamp((c.mixE[e.i]-(e.mixOpt||1))*3,0,1))/6):0;gph+=e.ff;
+      e.ff=e.running?Math.max(1.2,pf*d.hp*((d.bsfc||0.45)+0.12*clamp((c.mixE[e.i]-(e.mixOpt||1))*3,0,1))/6):0;gph+=e.ff;
       e.rough=e.partial!=null?0.7:(e.mf!=null&&e.mf<0.75&&e.running?0.6:0);}
     else{e.ff=e.running?(e.shp*0.62+40)/6.7:0;gph+=e.ff;e.rough=0;}
     if(!e.running&&e.why!=="engine failure"&&e.why!=="fuel exhaustion"&&!e.feathered&&e.d.kind==="cs"&&Vkt<20)e.rpm*=1-dt*0.5;});

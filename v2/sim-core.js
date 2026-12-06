@@ -263,7 +263,7 @@ Sim.prototype.update=function(dt){
   if(f.pitot){if(I.frozenPt==null)I.frozenPt=P+Pq;}else I.frozenPt=null;
   const Pt=I.frozenPt!=null?I.frozenPt:P+Pq;
   const iasTrue=Math.sqrt(Math.max(0,2*(Pt-Ps)/1.225))/KT;
-  const pe=(5.5-2.5*s.ctl.flap)*clamp(((a.alpha||0)-0.06)/0.17,0,1);          /* approximate position error near the stall */
+  const pa_=s.ac&&s.ac.pe,pe=(pa_?pa_[0]+(pa_[1]-pa_[0])*s.ctl.flap:5.5-2.5*s.ctl.flap)*clamp(((a.alpha||0)-0.06)/0.17,0,1);          /* approximate position error near the stall */
   const iasC=Math.max(0,iasTrue-pe);I.ias=iasC<20?Math.max(0,iasC*(iasC/20)):iasC;
   const altInd=(1-Math.pow(Ps/s.qnh,0.190263))/2.25577e-5/FT;
   const prevAlt=I.alt;I.alt=altInd;

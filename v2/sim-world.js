@@ -290,7 +290,7 @@ W.build=function(host,opts){
       if(real){const dn=sunDir.clone().normalize(),k=Math.min(hh,600)/dn.y,cx=p[0]-dn.x*k*0.5,cy=p[1]-dn.y*k*0.5,cz=p[2]-dn.z*k*0.5,half=Math.min(300,28+0.55*k);
         sun.target.position.set(cx,cy,cz);sun.target.updateMatrixWorld();sun.position.set(cx+dn.x*500,cy+dn.y*500,cz+dn.z*500);const sc=sun.shadow.camera;sc.left=sc.bottom=-half;sc.right=sc.top=half;sc.updateProjectionMatrix();}if(shadow.visible){shadow.position.set(p[0],gh+0.2,p[2]);shadow.rotation.z=-sim.out.hdgT*Math.PI/180;shadow.material.opacity=Math.max(0,1-hh/120);}}
     plane.position.set(p[0],p[1]-0.12,p[2]);plane.quaternion.set(sim.q[1],sim.q[2],sim.q[3],sim.q[0]);
-    const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);
+    const cockpitView=R.view==="cockpit";own.animate(sim,dt,cockpitView);if(window.FCOCK3D){FCOCK3D.lights(sim,own);FCOCK3D.frame(sim,dt,own,cockpitView,R);}
     if(cockpitView){eye.set(own.eye[0],own.eye[1],own.eye[2]).applyQuaternion(plane.quaternion).add(plane.position);cam.position.copy(eye);cam.quaternion.copy(plane.quaternion);cam.rotateY(R.lookYaw);cam.rotateX(-0.07+R.lookPitch);
       const st=sim.out.stalled>0.05||(sim.aero&&sim.aero.alpha>sim.aero.crit-0.03&&!sim.wow);if(st){const k=0.004*(1+sim.out.stalled*3);cam.rotateX((Math.random()-0.5)*k);cam.rotateZ((Math.random()-0.5)*k);}
       const tq=(sim.wind.turb||0)+(sim.lee||0)*2;if(tq)cam.rotateZ((Math.random()-0.5)*0.0015*tq);cam.fov=68*(R.zoom||1);}

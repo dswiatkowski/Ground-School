@@ -508,5 +508,57 @@ add({id:"radiomayday",group:"radio",title:"Mayday: an engine failure on flight f
     until("Engine failure! Best glide 68 knots, pick a field. Then make the Mayday call to Denver Approach and squawk 7700.",s=>RS()&&RS().mayday&&RS().radio.xpdr.code==="7700",{max:150,track:{ias:[68,10,10]}}),
     until("Glide to Centennial if you can make it, or to the best field, and land.",s=>s.wow&&s.out.gs<5,{max:600})]});
 
+/* =========================================================== */
+/* Before start and engine start: the 172 begins cold and dark (sim-start.js) and you work the cockpit with the mouse (sim-cockpit3d.js).
+   The flow follows the general carbureted Skyhawk normal procedures, written in this course's own words. */
+{const CK=[["preflight","Preflight reviewed"],["master","Master switch on"],["beacon","Beacon on"],["fuel","Fuel selector BOTH"],["mixture","Mixture rich"],["carb","Carb heat cold"],["prime","Primed"],["throttle","Throttle cracked"],["clear","\"Clear prop\" called"],["start","Engine started"],["oil","Oil pressure checked"],["avionics","Avionics on"],["atis","ATIS copied"]];
+  const mark=(Ls,k,s)=>{Ls.ck=Ls.ck||{};if(Ls.ck[k]==null)Ls.ck[k]=s.t;};
+  const SWF=()=>window.FSWITCH;
+  const watch=(s,Ls)=>{const w=s.sw;if(!w)return;
+    if(w.master)mark(Ls,"master",s);if(w.beacon)mark(Ls,"beacon",s);if(w.fuel==="BOTH")mark(Ls,"fuel",s);if(s.ctl.mix>0.95)mark(Ls,"mixture",s);if(!s.ctl.carbHeat)mark(Ls,"carb",s);
+    if(w.primes>0)mark(Ls,"prime",s);if(!s.eng.running&&s.ctl.thr>0.02&&s.ctl.thr<0.3)mark(Ls,"throttle",s);if(w.cleared)mark(Ls,"clear",s);
+    if(s.eng.running&&(!Ls.ck||Ls.ck.start==null)){mark(Ls,"start",s);if(s.ctl.thr>0.4)Ls.note("Too much throttle at start: the engine surged to high RPM. Crack it open about a quarter inch.",true);}
+    if(Ls.ck&&Ls.ck.start!=null&&s.oilP>25)mark(Ls,"oil",s);if(w.avionics&&SWF().powered(s))mark(Ls,"avionics",s);
+    if(window.FATC&&FATC.state()&&FATC.state().heardAtis&&SWF().avionicsOn(s))mark(Ls,"atis",s);
+    if(w.cranking&&!Ls.crk){Ls.crk=true;Ls.cranks=(Ls.cranks||0)+1;
+      if(!w.cleared)Ls.note("You engaged the starter before calling \"Clear prop\". Always look and call first.",true);
+      if(w.avionics)Ls.note("The avionics master was on during the start. Keep it off until the engine is running, to protect the radios from voltage spikes.",true);
+      if(!w.beacon)Ls.note("The beacon was off when you engaged the starter. It warns people on the ramp that the engine is about to start.");}
+    if(!w.cranking)Ls.crk=false;};
+  const gradeCk=(s,c,Ls)=>{const ck=Ls.ck||{},have=CK.filter(k=>ck[k[0]]!=null),n=have.length;
+    let pairs=0,ok=0;const late=[];for(let i=0;i<CK.length;i++)for(let j=i+1;j<CK.length;j++){const a=ck[CK[i][0]],b=ck[CK[j][0]];if(a==null||b==null)continue;pairs++;if(a<=b+0.05)ok++;else if(!late.includes(CK[j][1]))late.push(CK[j][1]+" came before "+CK[i][1].toLowerCase());}
+    const ord=pairs?ok/pairs:0,comp=n/CK.length;
+    Ls.results.push({say:"Checklist completeness",score:comp,grade:true,detail:n+" of "+CK.length+" items done"+(n<CK.length?": missing "+CK.filter(k=>ck[k[0]]==null).map(k=>k[1].toLowerCase()).join(", "):"")+"."});
+    Ls.results.push({say:"Checklist order",score:ord>=0.95?1:ord,grade:true,detail:Math.round(ord*100)+"% of item pairs in order"+(late.length?". Out of order: "+late.slice(0,4).join("; "):"")+"."});
+    if(Ls.cranks>1)Ls.note("It took "+Ls.cranks+" tries to start. Check the flow: fuel on, mixture rich, primed, throttle cracked.");
+    Ls.ckOrder=ord;Ls.ckComp=comp;};
+  const ls={id:"startup",group:"pattern",title:"Before start and engine start",where:"Centennial, parallel taxiway near the ramp, cold and dark",topics:["engine","ignition","checklists"],
+    atc:{ap:"KAPA",rw:"35R"},noCompress:true,watch,
+    setup:()=>Object.assign(FATC.taxiStart("KAPA","35R")||onRunway("KAPA","35R"),{coldStart:true,windFrom:350,windKt:6,tempC:4}),
+    brief:"<p>The airplane is cold and dark: engine off, master off, mixture at idle cutoff, carb heat on, fuel selector on LEFT and the parking brake set. Start it the way you would on a real morning, working the controls with the mouse: drag the view down to the panel, point at a switch or knob to see its name, and click it. Shift+click turns a knob or lever the other way, and the mouse wheel moves the throttle, mixture and flaps in small steps.</p>"
+      +"<p><b>Preflight, summarized:</b> paperwork and documents on board, control lock out, master on to check fuel gauges and lights then off; walk around for the control surfaces, hinges and cables; fuel quantity seen in both tanks, sumps drained and checked for water, sediment and the right color; oil level; propeller and spinner free of nicks; air intake, pitot tube and static port clear; tires and brakes; tie-downs and chocks removed.</p>"
+      +"<p><b>Start flow:</b> master on, beacon on, fuel selector BOTH, mixture rich, carb heat cold, prime two or three strokes, throttle cracked about a quarter inch, open the window and call \"Clear prop\", key to START and let go when it fires, oil pressure into the green within 30 seconds (set about 1,000 RPM), then avionics on and copy the ATIS.</p>"
+      +"<p>Order matters for a few items: the avionics stay off during the start to protect the radios, and nobody touches the key until you've looked and called clear. This sim's Skyhawk has a carburetor like the 172N and 172P. The fuel-injected 172S uses an electric auxiliary fuel pump instead of the primer and has no carb heat, so follow your own airplane's POH. Oil pressure and temperature here are simulator values.</p>",
+    steps:[
+      {quiz:{label:"Preflight: fuel check",q:"Preflight inspection, summarized in the brief. Before the first flight of the day, how do you check the fuel?",
+        a:["Look in both tanks for quantity, then drain each sump until the sample is clean, with no water or sediment, and check the color for the grade","Read the fuel gauges with the master on; if both show full, no sump check is needed","Drain one sump only, since both tanks share the same fuel"],
+        why:"Fuel gauges in light airplanes are only required to be accurate when empty, so you look in the tanks. Water is heavier than fuel and settles at the sumps, so you drain every one until the sample is clean. 100LL is blue."}},
+      act((s,c,Ls)=>{mark(Ls,"preflight",s);}),
+      until("Master switch ON: the red rocker at the lower left of the panel.",s=>s.sw&&s.sw.master,{max:180}),
+      until("Beacon ON: first of the light switches next to the master.",s=>s.sw&&s.sw.beacon,{max:120}),
+      until("Fuel selector BOTH: the red pointer on the floor between the seats.",s=>s.sw&&s.sw.fuel==="BOTH",{max:120}),
+      until("Mixture RICH: push the red knob all the way in.",s=>s.ctl.mix>0.95,{max:120}),
+      until("Carb heat COLD: push the carb heat control in.",s=>!s.ctl.carbHeat,{max:120}),
+      until("Prime two or three strokes: the primer knob next to the key.",s=>s.sw&&s.sw.primes>=2,{max:120}),
+      until("Throttle cracked open about a quarter inch: click the throttle once (about 10%).",s=>s.ctl.thr>0.02&&s.ctl.thr<0.3,{max:120}),
+      until("Look outside, open the side window and call \"Clear prop\": click the window latch on your left.",s=>s.sw&&s.sw.cleared,{max:120}),
+      until("Key to START (click the key until it reaches START). It springs back to BOTH when the engine fires.",s=>s.eng.running,{max:150}),
+      until("Check oil pressure: it should rise into the green within 30 seconds. Set about 1,000 RPM.",s=>s.oilP>25,{max:60,grade:true,score:(c,s,Ls)=>{const k=Ls.ck||{};return k.oil!=null&&k.start!=null&&k.oil-k.start<=30?1:0.3;}}),
+      until("Avionics master ON: the blue rocker next to the master.",s=>s.sw&&s.sw.avionics,{max:120}),
+      until("Listen to the ATIS: click the radio display (COM2 has the ATIS), or pick ATIS in the radio menu.",s=>window.FATC&&FATC.state()&&FATC.state().heardAtis&&SWF().avionicsOn(s),{max:150}),
+      act(gradeCk)],
+    grade:Ls=>(Ls.ckComp||0)>=1&&(Ls.ckOrder||0)>=0.8};
+  const at=L.list.findIndex(x=>x.group==="pattern");L.list.splice(at<0?L.list.length:at,0,ls);}
+
 L.byId=id=>L.list.find(x=>x.id===id);
 })();

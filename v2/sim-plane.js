@@ -231,7 +231,7 @@ function build1(T,opt){opt=opt||{};const atype=opt.type||"c172",lv=LIVERY[atype]
     tLight+=dt;const st=(tLight%1.2)<0.06;strobes.forEach(m=>m.visible=st);beacon.visible=(tLight%1.0)<0.12;
     cockpit.visible=isCockpit;}
   function cabinLight(k){lining.emissive.setScalar(0.54*k);}
-  return {group:G,ext,cockpit,animate,cabinLight,eye:[-0.3,0.62,-0.35],shadow:[11,8.5],chase:16,yk};}
+  return {group:G,ext,cockpit,animate,cabinLight,eye:[-0.3,0.62,-0.35],shadow:[11,8.5],chase:16,yk,beacon,strobes};}
 
 /* ===== twins: the Cessna 310 and the DHC-6 Twin Otter, built in body axes (x forward, y right, z down, metres from the CG) ===== */
 const BV=(T,bx,by,bz)=>new T.Vector3(by,-bz+0.12,-bx);
@@ -416,7 +416,7 @@ function buildTwin(T,opt){const ty=opt.type,lv=LIVERY[ty];const stripe=opt.strip
     const E=sim.engs||[];props.forEach((p,i)=>{const e=E[i]||{},rpm=e.rpm||0,fe=!!e.feathered;p.bl.rotation.z+=p.dir*rpm/60*Math.PI*2*dt;const spin=rpm>400;p.bl.visible=!spin;p.disc.visible=p.ring.visible=spin;p.pitchG.forEach(b=>b.rotation.x=fe?1.45:(e.beta?0.05:0.35));});
     if(G2.retract){const gp=sim.gearPos==null?1:sim.gearPos,u=1-gp;gear.forEach(o=>{if(o.nose)o.g.rotation.x=-u*1.65;else o.g.rotation.z=-o.sd*u*1.55;o.g.visible=gp>0.03;});}
     tl+=dt;const st=(tl%1.2)<0.06;strobes.forEach(m=>m.visible=st);beacon.visible=(tl%1.0)<0.12;}
-  return {group:G,ext,cockpit,animate,cabinLight,eye:[eyeM.x,eyeM.y,eyeM.z],shadow:P.shadow,chase:P.chase};}
+  return {group:G,ext,cockpit,animate,cabinLight,eye:[eyeM.x,eyeM.y,eyeM.z],shadow:P.shadow,chase:P.chase,beacon,strobes};}
 
 function build(T,opt){opt=opt||{};const ty=opt.type||"c172";if(ty==="c310"||ty==="dhc6")return buildTwin(T,opt);return build1(T,Object.assign({blades:(ty==="c182"||ty==="t182")?3:2},opt));}
 window.FPLANE={build,station,dims:{span:2*SPAN,length:Z1+0.75-(Z0-0.35)}};

@@ -189,7 +189,7 @@ Sim.prototype.integrate=function(dt){
   const s=this,ac=s.ac;
   /* control surfaces follow the inputs at a realistic rate */
   for(const k of ["ail","elev","rud"]){const d=s.ctl[k]-s.surf[k];s.surf[k]+=clamp(d,-4*dt,4*dt);}
-  const ft=(ac.flapDetents[s.ctl.flapIdx]||0)/(ac.flapMax||30),fd=ft-s.ctl.flap;s.ctl.flap+=clamp(fd,-dt/(ac.flapTime||7),dt/(ac.flapTime||7)); /* flaps take about 7 s full travel */
+  const ft=(ac.flapDetents[s.ctl.flapIdx]||0)/(ac.flapMax||30),fd=ft-s.ctl.flap,fdt=s.noFlapPwr?0:dt;s.ctl.flap+=clamp(fd,-fdt/(ac.flapTime||7),fdt/(ac.flapTime||7));/* noFlapPwr: electric flap motor dead (sim-elec.js) */ /* flaps take about 7 s full travel */
   if(s.multi&&s.systemsStep)s.systemsStep(dt);
   s._dt=dt;const {F,M}=s.forces(),q=s.q;
   let Fw=Q.rot(q,b2l(F));const Tw=[0,0,0];

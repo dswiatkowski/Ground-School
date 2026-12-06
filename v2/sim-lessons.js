@@ -205,6 +205,19 @@ add({id:"carbice",group:"emer",title:"Carburetor ice",where:"Practice area south
     until("Leave the carb heat on until the RPM recovers fully, then turn it off.",s=>s.eng.ice<0.02,{max:120})],
   grade:(Ls)=>Ls.iceAt!=null&&Ls.iceAt>=6&&Ls.iceAt<40});
 
+add({id:"altfail",group:"emer",title:"Alternator failure: load shedding",where:"Practice area southeast of Centennial, 7,500 ft, Centennial about 21 NM northwest",topics:["adm","enginetrouble"],landAnywhere:true,
+  setup:()=>PRACTICE(7500,308,{kias:100,thr:0.8}),
+  brief:"<p>The alternator quits. The engine keeps running (the magnetos are independent), but the bus is now fed by the battery alone, and the battery will not last forever. Watch for the <b>LOW VOLTS</b> light and the ammeter reading a discharge. The checklist idea: confirm it (voltmeter and ammeter), try the alternator switch and the field breaker once, and if power does not come back, <b>shed load</b>, then <b>land as soon as practical</b>.</p><p>Shed what you don't need to fly: landing light (<kbd>;</kbd> opens the switch panel), strobe, beacon, pitot heat if you are not in visible moisture, and nav lights by day. Keep COM1 for Centennial. Press <kbd>Y</kbd> for pitot heat, <kbd>J</kbd> for the GPS to fly direct to Centennial.</p><p>The battery here starts partly depleted so the lesson fits in a few minutes. All electrical figures are simulator values, not any POH's numbers. With everything on, the radios will drop out before Centennial; with load shed they will not.</p>",
+  steps:[
+    act(s=>{if(!window.FELEC)return;FELEC.setLoads(s,{landing:1,pitot:1,strobe:1,nav:1,beacon:1});FELEC.setSoc(s,0.3);}),
+    hold("Cruise toward Centennial, heading 308.",12,{alt:[7500,200]}),
+    act((s,c,Ls)=>{if(window.FELEC){FELEC.failure(s,"alt",0);Ls.note("The alternator failed. Battery only.",false);}}),
+    until("ALTERNATOR FAILURE. LOW VOLTS and a discharging ammeter. Shed load: landing light, strobe, beacon and pitot heat off (; opens the switch panel, Y is pitot heat).",s=>window.FELEC?FELEC.nonEssentialAmps(s)<0.5:true,{max:120,grade:true,score:c=>c.done&&c.time<45?1:c.done?0.6:0}),
+    act((s,c,Ls)=>{Ls.shed=true;}),
+    until("Land as soon as practical. Centennial is northwest. Keep COM1 for the tower and watch the voltmeter.",s=>s.wow&&s.out.gs<3,{max:1200,landing:true}),
+    act((s,c,Ls)=>{Ls.radiosAtEnd=window.FELEC?FELEC.avionicsPowered(s):true;Ls.note(Ls.radiosAtEnd?"The radios were still alive when you landed.":"The bus went dead before you landed: radios and GPS lost.",!Ls.radiosAtEnd);})],
+  grade:(Ls)=>!!Ls.shed&&!!Ls.radiosAtEnd});
+
 /* =========================================================== */
 G("inst","Instruments and navigation","Failures you have to recognize, VOR navigation, and the 180 degree turn out of cloud.");
 add({id:"pitot",group:"inst",title:"Pitot blockage in the climb",where:"Southeast of Centennial, climbing through 8,000 ft",topics:["pitotblock","pitot"],
@@ -309,6 +322,17 @@ add({id:"divert",group:"xc",title:"Diversion: rough engine in the Arkansas valle
     until("Get it on the ground at the airport you chose. Announce on the CTAF.",s=>s.wow&&s.out.gs<3,{max:900,landing:true}),
     act((s,c,Ls)=>{const g=s.ground(s.pos[0],s.pos[2]);const ap=g.id?g.id.ap.id:null;Ls.divertTo=ap;Ls.note(ap==="KAEJ"?"Diverted to Buena Vista: closer, about 2,000 ft lower and with a longer runway than Leadville. The right call.":ap==="KLXV"?"Diverted to Leadville. You made it, but Buena Vista was behind you, closer and 2,000 ft lower, which matters with a sick engine.":"Landed off airport.",ap!=="KAEJ"&&ap!=="KLXV");})],
   landAnywhere:true,grade:(Ls)=>Ls.divertTo==="KAEJ"||Ls.divertTo==="KLXV"});
+
+add({id:"gpsdivert",group:"xc",title:"Diversion with GPS: nearest suitable airport",where:"North of Longmont, 6,800 ft, engine trouble",topics:["lost","precaution","adm"],atc:{traffic:0},landAnywhere:true,
+  setup:()=>nearAp("KAPA",-5,-40,6800-5885,360,{kias:95,thr:0.8}),
+  brief:"<p>You are northbound at 6,800 ft over open country when the engine starts to run rough and loses power. Fly the airplane first. Then use the GPS (<kbd>J</kbd> opens it): the list shows the nearest airports with bearing, distance and longest runway, and a star marks one whose runway meets this simulator's rough minimum for your airplane. <kbd>Shift</kbd>+<kbd>J</kbd> goes direct-to the nearest suitable one, or tap an airport in the list. Turn to the bearing, keep the CDI centered, and announce on the CTAF.</p><p>The GPS is an aid, not a decision maker: the closest dot is not always the best field. Check wind and runway length. The GPS in this sim is a simple training unit and needs power; with the bus dead it goes dark.</p>",
+  steps:[
+    hold("Cruise north at 6,800 ft.",12,{alt:[6800,250]}),
+    act((s,c,Ls)=>{s.eng.partial=0.62;s.eng.rough=0.6;Ls.failT=s.t;const n=window.FGPS&&FGPS.nearest?FGPS.nearest(s,12).filter(a=>a.suit).slice(0,2).map(a=>a.id):[];Ls.nearIds=n;Ls.note("Engine trouble. Nearest suitable airports at the failure: "+n.join(", "),false);}),
+    until("The engine is rough and losing power. Open the GPS (J), pick the nearest suitable airport (Shift+J) and turn toward it.",(s,c,Ls)=>{const id=window.FGPS&&FGPS.dtoId();if(!id)return false;const a=W().ap(id)||W().vor(id);if(!a)return false;const tb=(Math.atan2(a.x-s.pos[0],-(a.z-s.pos[2]))*180/Math.PI+360)%360;Ls.dtoId=id;return Math.abs(((s.out.hdgT-tb+540)%360)-180)<30;},{max:90,grade:true,score:c=>c.done&&c.time<30?1:c.done?0.6:0.2}),
+    until("Fly to the airport and land. Announce on the CTAF.",s=>s.wow&&s.out.gs<3,{max:900,landing:true}),
+    act((s,c,Ls)=>{const g=s.ground(s.pos[0],s.pos[2]);const ap=g.id?g.id.ap.id:null;Ls.divertTo=ap;const ok=!!ap&&(Ls.nearIds||[]).includes(ap);Ls.note(ok?"Landed at "+ap+", one of the two nearest suitable airports. Good use of the GPS.":ap?"Landed at "+ap+". It was not one of the two nearest suitable airports ("+(Ls.nearIds||[]).join(", ")+").":"Landed off airport.",!ok);})],
+  grade:(Ls)=>!!Ls.dtoId&&!!Ls.divertTo&&(Ls.nearIds||[]).includes(Ls.divertTo)});
 
 /* =========================================================== */
 /* The aircraft ladder: each lesson sets its own type. Speeds and power settings are this simulator's numbers; the real airplane's POH governs. */

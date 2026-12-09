@@ -11,7 +11,13 @@
    them on a tuned frequency (radio full mode) or on the field frequency (easy mode), exactly like other radio traffic.
    The player is part of the sequence: AI slow down, extend the downwind or go around when the player is ahead or in the way.
    See and avoid: TCAS-style traffic advisory (on screen, log and optional voice) and a near miss check (under 500 ft slant range)
-   that writes a serious note into the debrief. */
+   that writes a serious note into the debrief.
+   Business jets and a turboprop (sim-jets.js, FJETS; spawn option jets:n, default one jet at KAPA when two or more airplanes are asked for):
+   a jet is an AI with a profile ac.P (simulator speeds). It arrives straight in on the active runway from about 6 NM, lands full stop, taxis to a
+   ramp, waits, taxis to the hold line and departs on runway heading with a steeper climb, leaves the area, then comes back as a new arrival
+   (a go-around also sends it away and back). Sequencing uses an equivalent distance (distance to go scaled to piston speed), so Tower can put a
+   jet ahead of or behind a piston. Tower adds CAUTION WAKE TURBULENCE (AIM 7-4-6) to the airplane that follows a jet, holds departures for 120 s
+   behind a jet takeoff (simulator value), and the wake itself is in FJETS. */
 (function(){
 "use strict";
 const T={};window.FTRAF=T;
@@ -37,6 +43,10 @@ const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gnd=(x,z)=>W().ground(x,z).h;
+const VPIS=36;                /* piston reference speed for equivalent distances, m/s */
+const eq=o=>(o.P&&o.dgo!=null)?o.dgo*VPIS/o.P.vref:o.dgo;      /* distance to go in piston-speed terms (time to go times a fixed speed) */
+const jetSay=(o,dgo)=>o.P&&o.leg==='final'&&dgo>3000?'a '+Math.round(dgo/NM)+' mile final':null;
+const JL=()=>list.filter(a=>a.model);
 const rTurn=v=>v*v/(G*Math.tan(BMAX));
 /* ---------- wind: the sim wind, low-passed so gusts do not make the AI jitter (steady part plus half the gust) ---------- */
 function windStep(h){const w=st&&st.sim&&st.sim.wind;let tx=0,tz=0;if(w&&w.kt>0){const v=(w.kt+(w.gust||0)*0.5)*KT,f=w.from*D2R;tx=-Math.sin(f)*v;tz=Math.cos(f)*v;}
@@ -92,8 +102,8 @@ function playerNode(){const s=st.sim;if(!s||s.crashed)return null;const [a,l]=to
 function nodes(){const out=list.filter(a=>(a.C||CM)===C&&!a.hidden&&a.dgo!=null&&a.dgo>-1e8);const p=playerNode();C.player=p;if(p&&p.dgo!=null)out.push(p);return out;}
 /* aircraft ahead of the player in the landing sequence, nearest first (for Tower's "number two, follow the Cessna on base") */
 T.ahead=function(){if(!st||!C||!list.length)return null;const p=C.player||playerNode();if(!p||p.dgo==null)return null;
-  const r=list.filter(a=>(a.C||CM)===C&&!a.hidden&&inSeq(a.leg)&&a.dgo!=null&&a.dgo<p.dgo&&p.dgo-a.dgo<9000).sort((x,y)=>y.dgo-x.dgo);
-  return r.length?r.map(a=>({leg:a.leg,type:a.type,name:a.name,say:a.leg==="final"?"final":a.leg==="base"?"base":a.leg==="entry"?"the 45 for downwind":"downwind",dgo:a.dgo})):null;};
+  const r=list.filter(a=>(a.C||CM)===C&&!a.hidden&&inSeq(a.leg)&&a.dgo!=null&&eq(a)<p.dgo&&p.dgo-eq(a)<9000).sort((x,y)=>eq(y)-eq(x));
+  return r.length?r.map(a=>({leg:a.leg,type:a.type,name:a.name,jet:!!a.P,say:jetSay(a,a.dgo)||(a.leg==="final"?"final":a.leg==="base"?"base":a.leg==="entry"?"the 45 for downwind":"downwind"),dgo:a.dgo})):null;};
 /* anything on the runway (or rolling out, or leaving it by the exit path) in the current frame; positions are recomputed because aircraft may belong to another frame */
 function runwayOccupied(except,myA){let hit=false;list.forEach(o=>{if(hit||o===except||o.hidden||o.leg==="hold"||o.leg==="ramp")return;const [oa,ol]=toF(o.x,o.z);
     if(o.leg==="roll"&&o.spd>=22&&myA!=null&&myA<C.aTD-350)return;
@@ -101,7 +111,7 @@ function runwayOccupied(except,myA){let hit=false;list.forEach(o=>{if(hit||o===e
     if(low&&(o.leg==="lineup"||o.leg==="roll"||o.leg==="rollout"||o.leg==="upwind"||o.leg==="final"))hit=true;
     else if(o.leg==="taxi"&&o.tx&&o.tx.kind==="exit"&&oa>-40&&oa<C.len+50&&Math.abs(ol)<C.hw+8)hit=true;});
   const p=C.player;if(p&&p.onRw)hit=true;return hit;}
-function finalBusy(ac,eta){const ns=nodes();return ns.some(o=>o!==ac&&(o.leg==="final"||o.leg==="base")&&o.dgo!=null&&o.dgo<eta);}
+function finalBusy(ac,eta){const ns=nodes();if(ac.P)eta=3000;return ns.some(o=>o!==ac&&(o.leg==="final"||o.leg==="base")&&o.dgo!=null&&eq(o)<eta);}
 /* ---------- the taxiway graph, from the OpenStreetMap taxiways in features.json ---------- */
 const GR={};
 const fw=(c,a,l)=>[c.e.x+c.e.ux*a+c.px*l,c.e.z+c.e.uz*a+c.pz*l];
@@ -183,11 +193,35 @@ T.spawn=function(n,opts){opts=opts||{};st=A().state();if(!st||!st.ap||!st.rw)ret
     if(k==="upwind"&&!done){place(ac,"upwind",len2(0.55),0,hdgOfDir(rwDir),38,150);ac.cwA=C.len+300;done=true;}
     if(k==="hold"&&!done){holdSpot(ac);done=true;}
     list.push(ac);st.traffic.push(ac);}
+  const nj=opts.jets!=null?opts.jets:((st.ap.id==="KAPA"&&n>=2&&window.FJETS)?1:0);
+  for(let j=0;j<nj&&window.FJETS;j++){const ac=mkJet(j);if(j%2===0){ac.leg="away";ac.hidden=true;ac.awayT=clk+3+j*15;}else jetRamp(ac);list.push(ac);st.traffic.push(ac);}
   list.forEach(ac=>sync(ac));return list;};
 function len2(f){return C.len*f;}
+/* ---------- business jets (sim-jets.js): profile in ac.P, model in ac.model ---------- */
+function mkJet(j){const n=FJETS.names[j%FJETS.names.length],k=FJETS.kinds[n.kind];const ac=mk(0,"away",0,0,0);
+  ac.name=ac.full=n.full;ac.short=n.short;ac.type=k.label;ac.model=n.kind;ac.accent=n.accent;ac.P=k;ac.spdF=0.98+0.04*rnd();ac.plan="stop";ac.jetId=j;ac.C=CM;return ac;}
+function jetRamp(ac){const g=graphFor(st.ap);let rp=null,hn=-1;if(g){const hw=CM.holdW||fw(CM,CM.hold[0],CM.hold[1]);hn=nearestNode(g,hw[0],hw[1],90,true);if(hn>=0)rp=pickRamp(g,hn,ac);}
+  if(!rp){ac.leg="away";ac.hidden=true;ac.awayT=clk+8;return;}
+  const q=g.nodes[rp.node],pv=g.nodes[rp.path[Math.max(0,rp.path.length-2)]];ac.x=q.x;ac.z=q.z;ac.y=gnd(q.x,q.z);ac.hdg=Math.atan2(pv.x-q.x,-(pv.z-q.z));ac.ah=ac.hdg;ac.leg="ramp";ac.rampT=clk+10+rnd()*12;ac.ev={};ac.hidden=false;ac.C=CM;}
+function jetLaunch(ac){C=CM;ac.C=CM;const D=11000+rnd()*1500,a=C.aTD-D,[x,z]=toW(a,0),pl=playerNode();
+  if(pl&&!pl.wow&&Math.hypot(x-pl.x,z-pl.z)<2500){ac.awayT=clk+10;return;}
+  place(ac,"final",a,0,hdgOfDir(dirW(1,0)),ac.P.vref*ac.spdF+14,glideAgl(a)+10);ac.hidden=false;ac.go=false;ac.nm=false;ac.flare=false;ac.ev={arrive:clk+1.5};ac.plan="stop";ac.seq=null;}
+function jetGone(ac,secs){ac.hidden=true;ac.leg="away";ac.awayT=clk+secs*(0.8+0.5*rnd());ac.ev={};ac.go=false;ac.tx=null;ac.spd=0;ac.gs=0;ac.circuits=(ac.circuits||0)+1;ac.agl=0;ac.dgo=null;ac.seq=null;}
+function jetUp(ac,a){if(!ac.go&&!ac.ev.dep&&ac.agl>150){ac.ev.dep=1;if(towered())enqueue([{who:"tower",text:()=>ac.short+", contact Departure, good day.",then:()=>lastOther(ac)},{who:"other",text:()=>"Departure, "+ac.short+"."}]);}}
+function jetFinal(ac,a){if(!ac.ev.clr&&C.aTD-a<7400){ac.ev.clr=1;jetClearCall(ac);}}
+function jetArrivalCall(ac){const tw=towered(),n=rwid();const d=Math.hypot(ac.x-st.ap.x,ac.z-st.ap.z)/NM;const b=(Math.atan2(ac.x-st.ap.x,-(ac.z-st.ap.z))*R2D+360)%360;const dir=DIRS[Math.round(b/45)%8];const miles=Math.max(1,Math.round(d));
+  if(tw)enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.full+", "+miles+" miles "+dir+", "+fmtAlt(ac.y)+", inbound for landing, straight in runway "+n+(st.f.atis?", with information "+st.atisLetter:"")+"."},
+      {who:"tower",text:()=>ac.short+", "+apName()+" Tower, make straight-in runway "+n+", report four mile final.",then:()=>lastOther(ac)},{who:"other",text:()=>"Straight-in runway "+n+", report four mile final, "+ac.short+"."}]);
+  else enqueue([{who:"other",text:()=>apName()+" traffic, "+ac.full+", "+miles+" miles "+dir+", "+fmtAlt(ac.y)+", inbound, straight in runway "+n+", "+apName()+"."}]);}
+function jetClearCall(ac){const tw=towered(),n=rwid();
+  if(tw)enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.short+", four mile final runway "+n+"."},
+      {who:"tower",text:()=>{const ah=T.aheadOf(ac),seq=ah.length?"number "+(ah.length+1)+", follow the "+ah[0].type+" on "+ah[0].say+", ":"";return ac.short+", wind "+(A()._ai.wind())+", "+seq+"runway "+n+", cleared to land.";},then:()=>{ac.cleared=true;lastOther(ac);}},
+      {who:"other",text:()=>"Cleared to land "+n+", "+ac.short+"."}]);
+  else enqueue([{who:"other",text:()=>callTo(ac,"four mile final runway "+n+", full stop")}]);}
 function holdSpot(ac){let [a,l]=C.hold;const p=playerNode();if(p&&p.wow&&Math.hypot(...[toW(a,l)[0]-p.x,toW(a,l)[1]-p.z])<120)a+=300;
   const to=dirW(0,-Math.sign(l)),h=hdgOfDir(to);place(ac,"hold",a,l,h,0,0);ac.holdT=clk+6+rnd()*12;ac.ev={};}
-T.clear=function(){if(st)st.traffic=st.traffic.filter(t=>!t.ai);list=[];Q=[];};
+function wakeNote(msg){(T.events=T.events||[]).push({t:clk,wake:true});stats.wakes=(stats.wakes||0)+1;if(st&&st.Ls&&st.Ls.note)st.Ls.note(msg,true);try{A()._ai.sys("Wake turbulence: you flew through the wake of a jet.");}catch(e){}}
+T.clear=function(){if(st)st.traffic=st.traffic.filter(t=>!t.ai);list=[];Q=[];if(window.FJETS)FJETS.reset();};
 T.stop=function(){T.clear();hideTA();st=null;C=null;CM=null;};
 T.list=()=>list;T.state=()=>({C:CM,Q,stats,clk,wind:[WX,WZ]});T.stats=stats;
 T.active=()=>!!(st&&list.length);
@@ -196,7 +230,7 @@ function sync(ac){ac.dist=Math.hypot(ac.x-C.e.x,ac.z-C.e.z)/NM;}
 /* ah is the heading the airplane's air path points (the crab); hdg and bank are what is drawn (hdg differs from ah in the low slip on short final) */
 function turnTo(ac,cmd,h){const err=wrap(cmd-ac.ah),bc=clamp(err*1.5,-BMAX,BMAX),rr=12*D2R;ac.tb+=clamp(bc-ac.tb,-rr*h,rr*h);ac.ah=wrap(ac.ah+G*Math.tan(ac.tb)/Math.max(ac.spd,15)*h);}
 function setSpeed(ac,tgt,h,acc){ac.spd+=clamp(tgt-ac.spd,-(acc||1.2)*h,(acc||1.2)*h);}
-function flyVert(ac,vsT,h){ac.vs+=clamp(vsT-ac.vs,-1.0*h,1.0*h);ac.y+=ac.vs*h;const pt=Math.atan2(ac.vs,Math.max(ac.gs||ac.spd,15))+(ac.flare?0.06:0);ac.pitch+=(pt-ac.pitch)*Math.min(1,2*h);}
+function flyVert(ac,vsT,h){ac.vs+=clamp(vsT-ac.vs,-1.0*h,1.0*h);ac.y+=ac.vs*h;const pt=Math.atan2(ac.vs,Math.max(ac.gs||ac.spd,15))+(ac.flare?0.06:0)+(ac.P?(ac.leg==="upwind"?0.075:0.04):0);ac.pitch+=(pt-ac.pitch)*Math.min(1,2*h);}
 function move(ac,h){const vx=Math.sin(ac.ah)*ac.spd+WX,vz=-Math.cos(ac.ah)*ac.spd+WZ;ac.x+=vx*h;ac.z+=vz*h;ac.gs=Math.hypot(vx,vz);ac.trk=Math.atan2(vx,-vz);}
 function moveG(ac,h){ac.x+=Math.sin(ac.hdg)*ac.spd*h;ac.z-=Math.cos(ac.hdg)*ac.spd*h;ac.gs=ac.spd;ac.ah=ac.hdg;}
 function glideAgl(a){return Math.max(0,(C.aTD-a)*Math.tan(3*D2R));}
@@ -210,7 +244,7 @@ function rejoin(ac){ac.C=CM;C=CM;ac.leg="entry";ac.rj=true;ac.ext=false;ac.go=fa
 function visuals(ac,h){let slipT=0,wlT=0;
   if(ac.leg==="final"&&ac.agl<60&&(WX||WZ)){const rwh=hdgOfDir(dirW(1,0)),wr=WX*Math.cos(rwh)+WZ*Math.sin(rwh);if(Math.abs(wr)>2.5)wlT=clamp(-wr*0.012,-0.1,0.1);if(ac.agl<14)slipT=clamp(wrap(rwh-ac.ah),-0.4,0.4);}
   ac.slip+=clamp(slipT-ac.slip,-0.12*h,0.12*h);ac.wl+=clamp(wlT-ac.wl,-0.04*h,0.04*h);ac.hdg=wrap(ac.ah+ac.slip);ac.bank=ac.tb+ac.wl;}
-function liftoff(ac,hwc){ac.spd=ac.spd+hwc;ac.ah=ac.hdg;ac.tb=0;ac.slip=0;ac.leg="upwind";ac.cwA=null;ac.legs.upwind=(ac.legs.upwind||0)+1;ac.vs=0.2;ac.ev={};legEvents(ac,"upwind");}
+function liftoff(ac,hwc){if(ac.P&&window.FJETS)FJETS.noteDeparture(ac);ac.spd=ac.spd+hwc;ac.ah=ac.hdg;ac.tb=0;ac.slip=0;ac.leg="upwind";ac.cwA=null;ac.legs.upwind=(ac.legs.upwind||0)+1;ac.vs=0.2;ac.ev={};legEvents(ac,"upwind");}
 /* ---------- on the ground: exit, taxi to the ramp, wait, taxi to the hold short line ---------- */
 function planExit(ac){const g=graphFor(st.ap);if(!g)return null;let cands=exitCands(g,C);
   const hw=CM.holdW||fw(CM,CM.hold[0],CM.hold[1]),hn=nearestNode(g,hw[0],hw[1],90,true);if(hn>=0){const ok=cands.filter(c=>g.comp[c.n]===g.comp[hn]);if(ok.length)cands=ok;}
@@ -218,13 +252,13 @@ function planExit(ac){const g=graphFor(st.ap);if(!g)return null;let cands=exitCa
   const need=ac.a+Math.max(0,(ac.spd*ac.spd-64)/(2*1.8))+40;let pick=cands.find(c=>c.aStart>=need);
   if(!pick){const last=cands[cands.length-1];if(last.aStart>ac.a+25)pick=last;}
   if(!pick)return null;const rp=pickRamp(g,pick.n,ac);if(!rp)return null;
-  return {aStart:pick.aStart,vExit:8,b:pick.b,n:pick.n,ramp:rp.node,route:rp.path,exitRef:nodeRef(g,pick.n),names:routeNames(g,rp.path)};}
+  return {aStart:pick.aStart,vExit:ac.P?14:8,b:pick.b,n:pick.n,ramp:rp.node,route:rp.path,exitRef:nodeRef(g,pick.n),names:routeNames(g,rp.path)};}
 function groundCalls(ac,kind){if(!towered()||!st.full||!st.f.gnd)return false;const f=st.f.gnd,n=rwid();
   if(kind==="exit"){const ep=ac.exitInfo;enqueue([{who:"other",f,text:()=>apName()+" Ground, "+ac.full+", clear of runway "+n+(ep.exitRef?" at "+tname(ep.exitRef):"")+", taxi to the ramp."},
       {who:"ground",f,text:()=>ac.short+", "+apName()+" Ground, taxi to the ramp"+(ep.names.length?" via "+ep.names.join(", "):"")+"."},
       {who:"other",f,text:()=>"Taxi to the ramp"+(ep.names.length?" via "+ep.names.join(", "):"")+", "+ac.short+"."}]);return true;}
   const nm=ac.rt.names,id=CM.rw.id;
-  enqueue([{who:"other",f,text:()=>apName()+" Ground, "+ac.full+", at the ramp, ready to taxi, "+CM.side+" closed traffic."},
+  enqueue([{who:"other",f,text:()=>apName()+" Ground, "+ac.full+", at the ramp, ready to taxi, "+(ac.P?"straight out departure":CM.side+" closed traffic")+"."},
     {who:"ground",f,text:()=>ac.short+", "+apName()+" Ground, runway "+id+", taxi via "+(nm.length?nm.join(", "):"the taxiways")+", hold short runway "+id+".",then:()=>{ac.taxiGo=true;}},
     {who:"other",f,text:()=>"Taxi to runway "+id+" via "+(nm.length?nm.join(", "):"the taxiways")+", hold short, "+ac.short+"."}]);return true;}
 function startExit(ac){const ep=ac.exitPlan,g=graphFor(st.ap);ac.exitInfo=ep;const full=[[ac.x,ac.z],[g.nodes[ep.b].x,g.nodes[ep.b].z]];ep.route.forEach(i=>full.push([g.nodes[i].x,g.nodes[i].z]));
@@ -237,6 +271,7 @@ function startTaxiOut(ac){const g=graphFor(st.ap),P=[[ac.x,ac.z]];ac.rt.path.for
   if(P.length<2)P.push([P[0][0]+0.1,P[0][1]]);ac.tx=makePath(P,"toHold");ac.leg="taxi";ac.taxiGo=false;ac.ev.gr=0;}
 function taxiBlocked(ac){const hx=Math.sin(ac.hdg),hz=-Math.cos(ac.hdg),reach=22+5*ac.spd;const chk=(x,z)=>{const dx=x-ac.x,dz=z-ac.z,f=dx*hx+dz*hz,la=Math.abs(-dx*hz+dz*hx);return f>2&&f<reach&&la<11;};
   if(list.some(o=>o!==ac&&!o.hidden&&(o.leg==="taxi"||o.leg==="hold"||o.leg==="ramp"||o.leg==="lineup")&&chk(o.x,o.z)))return true;
+  if(window.FRAMP&&FRAMP.hit&&FRAMP.hit(chk))return true;/* a ramp vehicle in the way (sim-ramp.js) */
   const s=st.sim;if(s&&s.wow&&s.out.gs<30&&Math.hypot(s.pos[0]-ac.x,s.pos[2]-ac.z)<reach+30&&chk(s.pos[0],s.pos[2]))return true;return false;}
 function taxiLogic(ac,h){const tx=ac.tx,gh=gnd(ac.x,ac.z);ac.y=gh;ac.pitch*=0.9;ac.bank=0;ac.tb=0;ac.slip=0;ac.wl=0;
   if(!tx){/* no ground path here: out of sight until the next departure, as before */
@@ -255,6 +290,8 @@ function rampLogic(ac,h){ac.spd=0;ac.gs=0;ac.y=gnd(ac.x,ac.z);if(!ac.rampT||clk<
     ac.rt=rt;if(!groundCalls(ac,"out")){ac.taxiGo=true;if(!towered())enqueue([{who:"other",text:()=>callTo(ac,"taxiing to runway "+CM.rw.id)}]);}}
   if((ac.taxiGo||clk>ac.rampT+100)&&ac.rt){const s=st.sim;if(s&&s.wow&&s.out.gs<3&&Math.hypot(s.pos[0]-ac.x,s.pos[2]-ac.z)<40)return;startTaxiOut(ac);}}
 function step(ac,h){let [a,l]=toF(ac.x,ac.z);const gh=gnd(ac.x,ac.z);ac.a=a;ac.l=l;ac.agl=Math.max(0,ac.y-gh);const leg=ac.leg;ac.t+=h;
+  if(leg==="away"){ac.hidden=true;if(clk>=ac.awayT)jetLaunch(ac);return;}
+  if(ac.P&&ac.C!==CM&&(leg==="upwind"||leg==="final")){jetGone(ac,30);return;}
   if(ac.C!==CM&&(leg==="upwind"||leg==="crosswind"||leg==="downwind"||leg==="entry")){rejoin(ac);return step(ac,h);}
   if(leg==="hold"){ac.spd=0;ac.gs=0;ac.y=gh;const face=hdgOfDir(dirW(0,-Math.sign(l||1)));ac.hdg=wrap(ac.hdg+clamp(wrap(face-ac.hdg),-0.5*h,0.5*h));ac.ah=ac.hdg;return holdLogic(ac);}
   if(leg==="lineup"){const k=clamp((clk-ac.luT)/14,0,1),sm=k*k*(3-2*k);const [x0,z0]=toW(ac.luA[0],ac.luA[1]),[x1,z1]=toW(60,0);
@@ -262,19 +299,20 @@ function step(ac,h){let [a,l]=toF(ac.x,ac.z);const gh=gnd(ac.x,ac.z);ac.a=a;ac.l
     if(k>=1){ac.leg="roll";ac.mode="to";ac.rollT=0;ac.hdg=hw;ac.ah=hw;ac.spd=0;ac.waitT=clk+3;}return;}
   if(leg==="roll"){const hw=hdgOfDir(dirW(1,0));ac.y=gh;ac.pitch*=0.9;ac.bank=0;ac.tb=0;ac.slip=0;ac.wl=0;const hwc=-(WX*C.e.ux+WZ*C.e.uz);
     const lc=rollSteer(ac);ac.hdg=wrap(ac.hdg+clamp(wrap(lc-ac.hdg),-0.25*h,0.25*h));
-    if(ac.mode==="to"){if(clk<ac.waitT){ac.spd=0;ac.gs=0;return;}setSpeed(ac,Math.max(0,32-hwc),h,1.6);if(ac.spd+hwc>=30.5){liftoff(ac,hwc);}}
+    if(ac.mode==="to"){if(clk<ac.waitT){ac.spd=0;ac.gs=0;return;}const Pj=ac.P;setSpeed(ac,Math.max(0,(Pj?Pj.vr+5:32)-hwc),h,Pj?Pj.acc:1.6);if(ac.spd+hwc>=(Pj?Pj.vr:30.5)){liftoff(ac,hwc);}}
     else if(ac.mode==="tg"){ac.rollT+=h;if(ac.rollT<4){setSpeed(ac,Math.max(0,24-hwc),h,2.2);}else{setSpeed(ac,Math.max(0,32-hwc),h,1.5);if(ac.spd+hwc>=30.5){liftoff(ac,hwc);}}}
     else{/* full stop: roll out to the planned exit */
       if(ac.exitPlan===undefined)ac.exitPlan=planExit(ac)||null;const ep=ac.exitPlan;
-      if(ep){const dist=ep.aStart-a;if(dist<=2){startExit(ac);return;}setSpeed(ac,Math.min(40,Math.sqrt(ep.vExit*ep.vExit+2*1.7*dist)),h,2.0);}
-      else{setSpeed(ac,0,h,2.0);if(ac.spd<10){ac.hidden=true;ac.leg="taxi";ac.tx=null;ac.taxiT=clk+40+rnd()*50;ac.circuits++;return;}}}
+      if(ep){const dist=ep.aStart-a;if(dist<=2){startExit(ac);return;}setSpeed(ac,Math.min(ac.P?75:40,Math.sqrt(ep.vExit*ep.vExit+2*(ac.P?ac.P.dec*0.8:1.7)*dist)),h,ac.P?ac.P.dec:2.0);}
+      else{setSpeed(ac,0,h,ac.P?ac.P.dec:2.0);if(ac.spd<10){ac.hidden=true;ac.leg="taxi";ac.tx=null;ac.taxiT=clk+40+rnd()*50;ac.circuits++;return;}}}
     if(ac.leg==="roll")moveG(ac,h);else move(ac,h);return;}
   if(leg==="taxi")return taxiLogic(ac,h);
   if(leg==="ramp")return rampLogic(ac,h);
   /* airborne legs */
-  let tv=V[leg]*ac.spdF,hc=ac.ah,vsT=0,tgtAgl=PAT;
-  const sq=ac.seq;if(sq&&sq.gap!=null&&sq.gap<GAPD[leg]){tv=Math.max(VMIN[leg],tv*(1-0.4*clamp((GAPD[leg]-sq.gap)/GAPD[leg],0,1)));}
-  if(leg==="upwind"){hc=lineCmd(ac,...toW(0,0),...dirW(1,0));tgtAgl=null;vsT=ac.agl<250?3.4:2.4;
+  let tv=V[leg]*ac.spdF,hc=ac.ah,vsT=0,tgtAgl=PAT;const P=ac.P;
+  const sq=ac.seq;if(sq&&sq.gap!=null&&sq.gap<GAPD[leg]){tv=Math.max(P?P.vref*0.9:VMIN[leg],tv*(1-0.4*clamp((GAPD[leg]-sq.gap)/GAPD[leg],0,1)));}
+  if(leg==="upwind"&&P){hc=lineCmd(ac,...toW(0,0),...dirW(1,0),9);tgtAgl=null;tv=(ac.go?P.vclimb*0.92:P.vclimb)*ac.spdF;vsT=ac.agl<45?P.vsClimb*0.5:(ac.go?P.vsGA:P.vsClimb);jetUp(ac,a);if(a>C.len+(ac.go?6500:9000)){jetGone(ac,ac.go?35:70);return;}}
+  else if(leg==="upwind"){hc=lineCmd(ac,...toW(0,0),...dirW(1,0));tgtAgl=null;vsT=ac.agl<250?3.4:2.4;
     if(ac.agl>=0.9*(PAT-300*FT)&&a>=C.len+150){if(ac.cwA==null)ac.cwA=a;toLeg(ac,"crosswind");}}
   else if(leg==="crosswind"){const ca=ac.cwA!=null?ac.cwA:a;hc=lineCmd(ac,...toW(ca,0),...dirW(0,1));tgtAgl=PAT;
     vsT=clamp((PAT-ac.agl)*0.25,-1,3.0);if(l>C.off-1000){const d=turnLead(ac,hdgOfDir(dirW(-1,0)));if(l+d[0]*C.px+d[1]*C.pz>=C.off)toLeg(ac,"downwind");}}
@@ -283,25 +321,25 @@ function step(ac,h){let [a,l]=toF(ac.x,ac.z);const gh=gnd(ac.x,ac.z);ac.a=a;ac.l
     if(dj<rTurn(ac.spd)*0.45||l<=C.off+80)toLeg(ac,"downwind");}
   else if(leg==="downwind"){hc=lineCmd(ac,...toW(0,C.off),...dirW(-1,0));
     if(a<C.aTD+100){const floor=Math.max(glideAgl(C.aB+rTurn(V.base))+20,150);vsT=ac.agl>floor?-2.5:clamp((floor-ac.agl)*0.25,-1,1);}else vsT=clamp((PAT-ac.agl)*0.3,-2.5,2.5);
-    let goB=false;if(a<=C.aB+1100&&(a>C.aB-1500||ac.rj)){const d=turnLead(ac,hdgOfDir(dirW(0,-1)));goB=a+d[0]*C.e.ux+d[1]*C.e.uz<=C.aB;}
-    if(goB){const sq2=ac.seq;const tight=sq2&&sq2.gap!=null&&sq2.gap<1500&&sq2.ahead&&sq2.ahead.dgo<=C.finalLen+C.off;
+    let goB=false;if(a<=C.aB+1100&&(a>C.aB-1500||ac.rj||ac.ext)){const d=turnLead(ac,hdgOfDir(dirW(0,-1)));goB=a+d[0]*C.e.ux+d[1]*C.e.uz<=C.aB;}
+    if(goB){const sq2=ac.seq;const tight=sq2&&sq2.gap!=null&&sq2.ahead&&((sq2.gap<1500&&sq2.ahead.dgo<=C.finalLen+C.off)||(sq2.ahead.P&&sq2.gap<3300&&sq2.ahead.dgo<=C.finalLen+C.off+3000));
       if(tight&&(clk-(ac.extStart||clk))<150){if(!ac.ext){ac.ext=true;ac.extStart=clk;stats.extends++;extendCall(ac);}}
       else{if(ac.ext){ac.ext=false;turnBaseCall(ac);}toLeg(ac,"base");}}}
   else if(leg==="base"){hc=lineCmd(ac,...toW(C.aB,0),...dirW(0,-1));const floor=glideAgl(C.aB+rTurn(V.final))+12;vsT=ac.agl>floor?-2.5:clamp((floor-ac.agl)*0.25,-1.5,1.5);
     if(l<=900){const d=turnLead(ac,hdgOfDir(dirW(1,0)));if(l+d[0]*C.px+d[1]*C.pz<=0)toLeg(ac,"final");}}
-  else if(leg==="final"){hc=lineCmd(ac,...toW(0,0),...dirW(1,0),6);const gt=glideAgl(a+100),tspd=clamp(31.5+(36-31.5)*clamp((C.aTD-a)/1500,0,1),31.5,36);tv=Math.min(tv,tspd*ac.spdF*0.99+0.5*(1-ac.spdF));tv=Math.max(tv,30);
-    if(sq&&sq.gap!=null&&sq.gap<GAPD.final)tv=Math.max(VMIN.final,tv*(1-0.25*clamp((GAPD.final-sq.gap)/GAPD.final,0,1)));
-    vsT=-(ac.gs||ac.spd)*Math.tan(3*D2R)+0.35*(gt-ac.agl);vsT=clamp(vsT,-4,2.2);if(ac.agl<9){vsT=-(0.4+0.22*ac.agl);ac.flare=true;}else ac.flare=false;
+  else if(leg==="final"){hc=lineCmd(ac,...toW(0,0),...dirW(1,0),6);const gt=glideAgl(a+100),tspd=clamp(31.5+(36-31.5)*clamp((C.aTD-a)/1500,0,1),31.5,36);if(P){tv=P.vref*ac.spdF+14*clamp((C.aTD-a)/4500,0,1);jetFinal(ac,a);}else{tv=Math.min(tv,tspd*ac.spdF*0.99+0.5*(1-ac.spdF));tv=Math.max(tv,30);}
+    if(sq&&sq.gap!=null&&sq.gap<GAPD.final)tv=Math.max(P?P.vref*0.9:VMIN.final,tv*(1-0.25*clamp((GAPD.final-sq.gap)/GAPD.final,0,1)));
+    vsT=-(ac.gs||ac.spd)*Math.tan(3*D2R)+0.35*(gt-ac.agl);vsT=clamp(vsT,P?-6.5:-4,2.2);if(ac.agl<9){vsT=-(0.4+0.22*ac.agl);ac.flare=true;}else ac.flare=false;
     goAroundCheck(ac);}
   /* avoidance: move off the altitude of anything close ahead */
   ac.avoTurn=0;if(leg!=="final"&&avoidance(ac))ac.avoT=clk+8;if(clk<ac.avoT&&leg!=="final"){vsT=ac.avoDir*4.2;ac.avoCnt=(ac.avoCnt||0)+h;}if(ac.avoTurn){hc=ac.ah+0.5;ac.avoTurnT=clk+4;}else if(clk<(ac.avoTurnT||0)){hc=ac.ah+0.15;}
-  if(ac.go){tv=Math.max(tv,V.upwind);}
-  setSpeed(ac,tv,h,1.2);turnTo(ac,hc,h);flyVert(ac,vsT,h);move(ac,h);visuals(ac,h);
+  if(ac.go&&!P){tv=Math.max(tv,V.upwind);}
+  setSpeed(ac,tv,h,P?P.acc*0.8:1.2);turnTo(ac,hc,h);flyVert(ac,vsT,h);move(ac,h);visuals(ac,h);
   if(ac.y<=gnd(ac.x,ac.z)+0.2&&ac.vs<=0.05){if(leg==="final"||leg==="base"){touchdown(ac);}else ac.y=gnd(ac.x,ac.z)+0.3;}}
 /* steering on the runway: hold the centerline with the runway heading (no crab on the ground) */
 function rollSteer(ac){const vx=ac.x-C.e.x,vz=ac.z-C.e.z,o=-vx*C.e.uz+vz*C.e.ux,hd=Math.atan2(C.e.ux,-C.e.uz);return hd-clamp(Math.atan(o/(Math.max(ac.spd,20)*4)),-0.4,0.4);}
 function touchdown(ac){ac.y=gnd(ac.x,ac.z);ac.vs=0;ac.pitch=0;ac.bank=0;ac.tb=0;ac.wl=0;ac.slip=0;ac.hdg=hdgOfDir(dirW(1,0));ac.ah=ac.hdg;ac.spd=Math.max(8,ac.gs||ac.spd);ac.go=false;ac.legs.rollout=(ac.legs.rollout||0)+1;ac.tdCount++;ac.circuits++;stats.touchdowns++;ac.rollT=0;
-  if(ac.C!==CM)ac.plan="stop";ac.mode=ac.plan==="stop"?"stop":"tg";ac.leg="roll";ac.ev={};ac.ext=false;ac.exitPlan=undefined;ac.rj=false;
+  if(ac.C!==CM||ac.P)ac.plan="stop";ac.mode=ac.plan==="stop"?"stop":"tg";ac.leg="roll";ac.ev={};ac.ext=false;ac.exitPlan=undefined;ac.rj=false;
   if(ac.mode==="stop")legEvents(ac,"rollout");}
 /* see and avoid: anything close at nearly our altitude makes us climb or descend away, and head-on traffic makes us turn right too */
 function avoidance(ac){const p=C.player;let hit=0;const chk=(o,pl)=>{if(!o||o===ac||o.hidden||o.wow||(o.agl!=null&&o.agl<15)||ac.agl<10)return;const dx=o.x-ac.x,dz=o.z-ac.z,dh=Math.hypot(dx,dz),dy=o.y-ac.y;
@@ -319,7 +357,7 @@ function legEvents(ac,leg){if(!st)return;const tw=towered(),n=rwid(),sd=C.side;
   if(leg==="base"&&!tw&&!ac.ev.base){ac.ev.base=1;enqueue([{who:"other",text:()=>callTo(ac,sd+" base runway "+n)}]);}
   if(leg==="final"&&!tw&&!ac.ev.final){ac.ev.final=1;enqueue([{who:"other",text:()=>callTo(ac,"final runway "+n+", "+planWord(ac))}]);}
   if(leg==="rollout"&&!ac.ev.clr){ac.ev.clr=1;enqueue(tw?[{who:"other",text:()=>apName()+" Tower, "+ac.short+", clear of runway "+n+"."},{who:"tower",text:()=>ac.short+", contact Ground "+st.f.gnd+".",then:()=>lastOther(ac)}]:[{who:"other",text:()=>callTo(ac,"clear of runway "+n)}]);}}
-function arrivalCall(ac){const tw=towered(),n=rwid(),sd=C.side;const d=Math.hypot(ac.x-st.ap.x,ac.z-st.ap.z)/NM;const b=(Math.atan2(ac.x-st.ap.x,-(ac.z-st.ap.z))*R2D+360)%360;const dir=DIRS[Math.round(b/45)%8];const miles=Math.max(1,Math.round(d));
+function arrivalCall(ac){if(ac.P)return jetArrivalCall(ac);const tw=towered(),n=rwid(),sd=C.side;const d=Math.hypot(ac.x-st.ap.x,ac.z-st.ap.z)/NM;const b=(Math.atan2(ac.x-st.ap.x,-(ac.z-st.ap.z))*R2D+360)%360;const dir=DIRS[Math.round(b/45)%8];const miles=Math.max(1,Math.round(d));
   if(tw){enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.full+", "+miles+" miles "+dir+", "+fmtAlt(ac.y)+", inbound for landing"+(st.f.atis?", with information "+st.atisLetter:"")+"."},
       {who:"tower",text:()=>ac.short+", "+apName()+" Tower, enter "+sd+" downwind runway "+n+", report midfield.",then:()=>lastOther(ac)},{who:"other",text:()=>"Enter "+sd+" downwind "+n+", "+ac.short+"."}]);}
   else enqueue([{who:"other",text:()=>apName()+" traffic, "+ac.full+", "+miles+" miles "+dir+", "+fmtAlt(ac.y)+", inbound for landing, will enter the 45 for "+sd+" downwind runway "+n+", "+apName()+"."}]);}
@@ -327,29 +365,32 @@ function midfieldCall(ac){const tw=towered(),n=rwid(),sd=C.side;
   if(!tw){enqueue([{who:"other",text:()=>callTo(ac,sd+" downwind runway "+n+", "+planWord(ac))}]);return;}
   const grp=[{who:"other",text:()=>apName()+" Tower, "+ac.short+", midfield "+sd+" downwind runway "+n+", "+planWord(ac)+"."},
     {who:"tower",text:()=>{const ah=T.aheadOf(ac),clr=ac.plan==="stop"?"cleared to land":"cleared touch and go";
-      const seq=ah.length?"number "+(ah.length+1)+", follow the "+ah[0].type+" on "+ah[0].say+", ":"";
+      const seq=ah.length?"number "+(ah.length+1)+", follow the "+ah[0].type+" on "+ah[0].say+", "+(ah[0].jet?"caution wake turbulence, ":""):"";
       ac.rb2=(ah.length?"number "+(ah.length+1)+", following the "+ah[0].type+", ":"")+"runway "+n+", "+clr;
       return ac.short+", "+seq+"runway "+n+", "+clr+".";},then:()=>{ac.cleared=true;lastOther(ac);}},
     {who:"other",text:()=>cap(ac.rb2||"")+", "+ac.short+"."}];
   enqueue(grp);}
 /* aircraft ahead of an AI in the sequence, nearest first (player included) */
-T.aheadOf=function(ac){const out=[];const Cs=C;C=ac.C||CM;const ns=nodes();C=Cs;ns.forEach(o=>{if(o===ac||o.dgo==null||!inSeq(o.leg))return;if(o.dgo<ac.dgo&&ac.dgo-o.dgo<9000)out.push({type:o.type||"Skyhawk",say:o.leg==="final"?"final":o.leg==="base"?"base":o.leg==="entry"?"the 45 for downwind":"downwind",dgo:o.dgo,player:!!o.player});});
-  return out.sort((x,y)=>y.dgo-x.dgo);};
+T.aheadOf=function(ac){const out=[];const Cs=C;C=ac.C||CM;const ns=nodes();C=Cs;ns.forEach(o=>{if(o===ac||o.dgo==null||!inSeq(o.leg))return;if(eq(o)<eq(ac)&&eq(ac)-eq(o)<9000)out.push({type:o.type||"Skyhawk",jet:!!o.P,say:jetSay(o,o.dgo)||(o.leg==="final"?"final":o.leg==="base"?"base":o.leg==="entry"?"the 45 for downwind":"downwind"),dgo:o.dgo,eqd:eq(o),player:!!o.player});});
+  return out.sort((x,y)=>y.eqd-x.eqd);};
 function extendCall(ac){const tw=towered(),n=rwid();
-  if(tw)enqueue([{who:"tower",text:()=>ac.short+", extend downwind, I'll call your base.",then:()=>lastOther(ac)},{who:"other",text:()=>"Extend downwind, "+ac.short+"."}]);
+  if(tw)enqueue([{who:"tower",text:()=>{const j=ac.seq&&ac.seq.ahead&&ac.seq.ahead.P?ac.seq.ahead:null;return ac.short+", extend downwind, "+(j?"number two behind the "+j.type+" on a "+Math.max(1,Math.round(j.dgo/NM))+" mile final, caution wake turbulence, ":"")+"I'll call your base.";},then:()=>lastOther(ac)},{who:"other",text:()=>"Extend downwind, "+ac.short+"."}]);
   else enqueue([{who:"other",text:()=>callTo(ac,"extending downwind runway "+n)}]);}
-function turnBaseCall(ac){if(!towered())return;const rid=rwid();enqueue([{who:"tower",text:()=>ac.short+", turn base now, runway "+rid+", cleared "+(ac.plan==="stop"?"to land":"touch and go")+".",then:()=>lastOther(ac)},{who:"other",text:()=>"Base now, cleared "+(ac.plan==="stop"?"to land":"touch and go")+", "+ac.short+"."}]);}
+function turnBaseCall(ac){if(!towered())return;const rid=rwid();enqueue([{who:"tower",text:()=>ac.short+", turn base now, "+(ac.seq&&ac.seq.ahead&&ac.seq.ahead.P?"caution wake turbulence, ":"")+"runway "+rid+", cleared "+(ac.plan==="stop"?"to land":"touch and go")+".",then:()=>lastOther(ac)},{who:"other",text:()=>"Base now, cleared "+(ac.plan==="stop"?"to land":"touch and go")+", "+ac.short+"."}]);}
 function goAroundCall(ac){const n=rwid(),sd=C.side;
   if(towered())enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.short+", going around."},{who:"tower",text:()=>ac.short+", roger, fly runway heading, make "+sd+" closed traffic.",then:()=>lastOther(ac)}]);
   else enqueue([{who:"other",text:()=>callTo(ac,"going around runway "+n)}]);}
 /* at the hold: ready for departure (towered) or departing (CTAF), only when the runway and the final are clear */
-function clearToGo(ac){if(runwayOccupied(ac))return false;if(list.some(o=>(o.C||CM)!==C&&!o.hidden&&(o.leg==="final"||o.leg==="base"||o.leg==="roll"||o.leg==="rollout"||o.leg==="lineup")))return false;if(list.some(o=>o!==ac&&(o.leg==="lineup"||o.leg==="roll")))return false;if(finalBusy(ac,2400))return false;
+function clearToGo(ac){T.why=null;if(!ac.P&&window.FJETS&&FJETS.wakeHold()>0){T.why="wake";return false;}if(runwayOccupied(ac))return false;
+  /* a jet does not depart under a slower airplane climbing out ahead of it (own AI or the player) */
+  if(ac.P){const pl=C.player;if(list.some(o=>o!==ac&&!o.hidden&&o.leg==="upwind"&&(o.C||CM)===C&&o.a>-200&&o.a<C.len+5200&&o.agl<700)||(pl&&!pl.wow&&pl.leg==="upwind"&&pl.a<C.len+5200&&pl.agl<700))return false;}
+  if(list.some(o=>(o.C||CM)!==C&&!o.hidden&&(o.leg==="final"||o.leg==="base"||o.leg==="roll"||o.leg==="rollout"||o.leg==="lineup")))return false;if(list.some(o=>o!==ac&&(o.leg==="lineup"||o.leg==="roll")))return false;if(finalBusy(ac,2400))return false;
   const s=st.sim;if(s&&s.wow&&(st.cleared&&(st.cleared.to||st.cleared.luaw))&&Math.hypot(s.pos[0]-st.ap.x,s.pos[2]-st.ap.z)<2500)return false;return true;}
 function holdLogic(ac){if(clk<ac.holdT)return;const n=rwid(),sd=C.side;
   if(!ac.ev.ready){if(!clearToGo(ac)){ac.holdT=clk+5;return;}ac.ev.ready=1;
-    if(towered()){enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.full+", holding short runway "+n+", ready for departure, "+sd+" closed traffic."},
-      {who:"tower",text:()=>{if(clearToGo(ac)){return ac.short+", wind "+(A()._ai.wind())+", runway "+n+", cleared for takeoff, "+sd+" closed traffic.";}ac.ev.ready=0;ac.holdT=clk+14;return ac.short+", hold short runway "+n+", traffic on final.";},then:()=>{if(clearToGo(ac)){ac.clrAt=clk;}lastOther(ac);}},
-      {who:"other",text:()=>ac.clrAt?"Cleared for takeoff "+n+", "+sd+" closed traffic, "+ac.short+".":"Hold short "+n+", "+ac.short+"."}]);}
+    if(towered()){enqueue([{who:"other",text:()=>apName()+" Tower, "+ac.full+", holding short runway "+n+", ready for departure, "+(ac.P?"straight out":sd+" closed traffic")+"."},
+      {who:"tower",text:()=>{if(clearToGo(ac)){return ac.short+", wind "+(A()._ai.wind())+", runway "+n+", cleared for takeoff, "+(ac.P?"fly runway heading":sd+" closed traffic")+".";}ac.ev.ready=0;const wk=T.why==="wake"?FJETS.wakeHold():0;ac.holdT=clk+(wk||14);return ac.short+", hold short runway "+n+", "+(wk?"wake turbulence from the departing "+(FJETS.depWho?FJETS.depWho.type:"jet")+", I'll call you.":"traffic on final.");},then:()=>{ac.clrSaid=0;if(clearToGo(ac)){ac.clrAt=clk;ac.clrSaid=1;}lastOther(ac);}},
+      {who:"other",text:()=>ac.clrSaid?"Cleared for takeoff "+n+", "+(ac.P?"runway heading":sd+" closed traffic")+", "+ac.short+".":"Hold short "+n+", "+ac.short+"."}]);}
     else{enqueue([{who:"other",text:()=>callTo(ac,"departing runway "+n+", "+sd+" closed traffic"),then:()=>{ac.clrAt=clk;}}]);}
     return;}
   if(ac.clrAt!=null&&clk>=ac.clrAt+2){if(!clearToGo(ac)){ac.clrAt=null;ac.ev.ready=0;ac.holdT=clk+8;return;}
@@ -391,13 +432,13 @@ function switchRunway(best){const old=CM;st.rw=best;try{st.taxi=A().taxiPlan(st.
   list.forEach(ac=>{if(ac.leg==="hold"&&(ac.C||old)===old){C=CM;const rt=routeToHold(ac);if(rt){ac.rt=rt;ac.ev={};ac.clrAt=null;startTaxiOut(ac);}else{ac.hidden=true;ac.leg="taxi";ac.tx=null;ac.taxiT=clk+8+rnd()*10;ac.ev={};ac.clrAt=null;}}});
   C=CM;}
 /* ---------- the clock ---------- */
-const NOPOS=l=>l==="hold"||l==="lineup"||l==="roll"||l==="taxi"||l==="ramp";
+const NOPOS=l=>l==="hold"||l==="lineup"||l==="roll"||l==="taxi"||l==="ramp"||l==="away";
 T.update=function(dt){const s0=A()&&A().state();if(!s0)return;if(st!==s0){st=s0;}if(!CM||!list.length){return;}
   if(CM.ap!==st.ap||CM.rw.id!==st.rw.id){T.clear();return;}
   const steps=Math.max(1,Math.ceil(dt/0.1)),h=dt/steps;
   for(let k=0;k<steps;k++){clk+=h;windStep(h);rwWatch();
     const frames=[];list.forEach(ac=>{const f=ac.C||CM;if(frames.indexOf(f)<0)frames.push(f);C=f;const [a,l]=toF(ac.x,ac.z);ac.a=a;ac.l=l;ac.dgo=NOPOS(ac.leg)?null:acDgo(ac);});
-    frames.forEach(f=>{C=f;const ns=nodes();list.forEach(ac=>{if((ac.C||CM)!==f)return;ac.seq=null;if(ac.dgo==null)return;let ah=null,gap=null;ns.forEach(o=>{if(o===ac||o.dgo==null||o.dgo>=ac.dgo)return;const g=ac.dgo-o.dgo;if(gap==null||g<gap){gap=g;ah=o;}});if(ah&&gap<4500)ac.seq={gap,ahead:ah};});});
+    frames.forEach(f=>{C=f;const ns=nodes();list.forEach(ac=>{if((ac.C||CM)!==f)return;ac.seq=null;if(ac.dgo==null)return;let ah=null,gap=null;const ea=eq(ac),vf=ac.P?ac.P.vref/VPIS:1;ns.forEach(o=>{if(o===ac||o.dgo==null||eq(o)>=ea)return;const g=(ea-eq(o))*vf;if(gap==null||g<gap){gap=g;ah=o;}});if(ah&&gap<4500)ac.seq={gap,ahead:ah};});});
     list.forEach(ac=>{C=ac.C||CM;if(ac.ev.arrive!=null&&clk>=ac.ev.arrive){ac.ev.arrive=null;arrivalCall(ac);}
       step(ac,h);C=ac.C||CM;sync(ac);if(ac.leg==="downwind"&&!ac.ev.mid&&ac.a<C.len*0.6&&ac.a>C.aTD){ac.ev.mid=1;midfieldCall(ac);}
       });
@@ -405,7 +446,8 @@ T.update=function(dt){const s0=A()&&A().state();if(!s0)return;if(st!==s0){st=s0;
     /* separation between the AI themselves */
     for(let i=0;i<list.length;i++){const p=list[i];if(p.hidden||p.agl<8||NOPOS(p.leg))continue;for(let j=i+1;j<list.length;j++){const q=list[j];if(q.hidden||q.agl<8||NOPOS(q.leg))continue;
       const d=Math.hypot(p.x-q.x,p.z-q.z,p.y-q.y);if(d<stats.minAI)stats.minAI=d;}}
-    monitor(h);drain();}
-  C=CM;
+    monitor(h);drain();
+    if(window.FJETS){const jl=JL();if(jl.length||FJETS.trails().size)FJETS.update(h,jl,WX,WZ,st.sim,wakeNote);}}
+  C=CM;if(window.FJETS&&st.sim)FJETS.sound(JL(),st.sim.pos);
   list.forEach(ac=>{if(ac.trace&&clk-(ac.trT||0)>=2){ac.trT=clk;ac.trace.push([Math.round(clk),Math.round(ac.a),Math.round(ac.l),Math.round(ac.agl/FT),ac.leg,Math.round(ac.gs/KT),Math.round(wrap(ac.hdg-(ac.trk!=null?ac.trk:ac.hdg))*R2D)]);if(ac.trace.length>600)ac.trace.shift();}});};
 })();

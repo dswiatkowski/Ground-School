@@ -147,7 +147,7 @@ function obb(P){let best=null;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)
 
 /* ---------- the field builder ---------- */
 function Field(ap,F,o,ctx,cfg){this.ap=ap;this.F=F;this.o=o;this.ctx=ctx;this.cfg=cfg;this.root=new T.Group();o.group.add(this.root);this.level=-1;this.want=-1;this.wantT=0;this.night=false;this.dyn=[];this.sock=null;}
-Field.prototype.clear=function(){const r=this.root;while(r.children.length){const c=r.children.pop();c.traverse(k=>{if(k.geometry)k.geometry.dispose();if(k.isInstancedMesh&&k.dispose)k.dispose();});}this.dyn=[];this.towerGlass=null;this.lights=[];this.fallbackGlass=null;};
+Field.prototype.clear=function(){const r=this.root;while(r.children.length){const c=r.children.pop();c.traverse(k=>{if(k.geometry)k.geometry.dispose();if(k.isInstancedMesh&&k.dispose)k.dispose();});}this.dyn=[];this.towerGlass=null;this.lights=[];this.doorN=[];this.fallbackGlass=null;};
 Field.prototype.build=function(level){load(this.ap.id);const D=data[this.ap.id];this.clear();this.level=level;this.hasData=!!D;const t0=performance.now();
   const ctlT=(this.F.towers||[]).find(t=>t.k==="ctl");
   if(level<=0||!D){/* Low, or the data file is missing: today's boxes and generic tower */
@@ -255,7 +255,7 @@ Field.prototype.hangar=function(P,ob,k,gmin,y0,e,rcol,tint,hi,cx,cz){const G=thi
     box(det,S.c[0]+S.n[0]*0.25,gmin+dh,S.c[1]+S.n[1]*0.25,dw+0.6,0.6,0.5,ry,C(0x4a4f55));
     const pd=dw/2+1.2;if(S.L/2-pd>1){box(det,S.c[0]+S.t[0]*pd+S.n[0]*0.08,gmin,S.c[1]+S.t[1]*pd+S.n[1]*0.08,1.0,2.2,0.12,ry,C(0x5d646b));}
     /* apron flood lights on the door header */
-    this.lights=this.lights||[];this.lights.push(S.c[0]+S.n[0]*1.2,gmin+dh+1.2,S.c[1]+S.n[1]*1.2);}};
+    this.lights=this.lights||[];this.lights.push(S.c[0]+S.n[0]*1.2,gmin+dh+1.2,S.c[1]+S.n[1]*1.2);(this.doorN=this.doorN||[]).push(S.n[0],S.n[1]);}};
 Field.prototype.canopy=function(P,gmin,cx,cz,det,big){/* the edge facing away from the apron gets the entrance canopy */let best=null,bs=-1e9;
   for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<8)continue;const n=[(c[1]-a[1])/L,-(c[0]-a[0])/L];/* outward for clockwise polygons */
     const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;const sc=Math.min(60,this.apronD(mx+n[0]*25,mz+n[1]*25))+L*0.1;if(sc>bs){bs=sc;best={a,c,L,n,mx,mz};}}
@@ -346,7 +346,7 @@ Field.prototype.tanks=function(level){const D=this.D,det=this.det;(D.tanks||[]).
     cyl(det,t.x,gh-0.3,t.z,r,h+0.3,level>=2?16:10,col,C(0xc8c8c4));if(t.c==="fuel"&&level>=2){/* containment wall */cyl(det,t.x,gh-0.2,t.z,r+1.1,0.9,16,C(0xb9b4aa),false);}});};
 /* ---------- ramp: parked airplanes on the aprons (High), instanced per livery ---------- */
 const MODEL={};
-function flatModel(key,opt){if(MODEL[key])return MODEL[key];if(!window.FPLANE)return null;let o;try{o=FPLANE.build(T,opt);}catch(e){return null;}
+function flatModel(key,opt){if(MODEL[key])return MODEL[key];if(!window.FPLANE)return null;let o;try{o=(opt.jet&&window.FJETS)?FJETS.build(T,opt):FPLANE.build(T,opt);}catch(e){return null;}
   if(o.cockpit)o.cockpit.visible=false;const grp=o.group;grp.updateMatrixWorld(true);const parts={};
   grp.traverse(m=>{if(!m.isMesh)return;for(let p=m;p;p=p.parent)if(p.visible===false)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(!mt||mt.transparent||mt.opacity<1||mt.isMeshBasicMaterial)return;
     let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();
@@ -359,7 +359,9 @@ function flatModel(key,opt){if(MODEL[key])return MODEL[key];if(!window.FPLANE)re
   grp.traverse(m=>{if(m.isMesh&&m.geometry)m.geometry.dispose();});return MODEL[key]={parts:out,minY};}
 const VARIANTS=[{k:"c172a",o:{type:"c172",reg:" "},span:11,w:5},{k:"c172b",o:{type:"c172",stripe:"#2f6b3a",pin:"#c9a23a",reg:" "},span:11,w:4},{k:"c172c",o:{type:"c172",stripe:"#7a1f24",pin:"#24324a",reg:" "},span:11,w:3},
   {k:"c182",o:{type:"c182",reg:" "},span:11,w:2},{k:"c310",o:{type:"c310",reg:" "},span:11.3,w:2},{k:"dhc6",o:{type:"dhc6",reg:" "},span:19.8,w:1}];
-Field.prototype.ramp=function(){const D=this.D,n=this.cfg.parked||0;if(!n)return;const pref=this.cfg.ramps||[];const cand=[];
+/* business jets and a turboprop (sim-jets.js, original generic models), parked among the others when FJETS is loaded */
+function addJets(){if(window.FJETS&&!VARIANTS.some(v=>v.k==="jetmid"))VARIANTS.push({k:"jetmid",o:{jet:"jetmid",accent:"#1f5d8a"},span:17.4,w:2},{k:"jetmid2",o:{jet:"jetmid",accent:"#7a1f24"},span:17.4,w:1},{k:"jetlt",o:{jet:"jetlt",accent:"#2f6b3a"},span:13.6,w:2},{k:"tprop",o:{jet:"tprop",accent:"#c9831c"},span:12.2,w:1});;}
+Field.prototype.ramp=function(){const D=this.D,n=this.cfg.parked||0;if(!n)return;addJets();const pref=this.cfg.ramps||[];const cand=[];
   this.aprons.forEach((a,ai)=>{const ob=obb(a.P);if(!ob||ob.b<10)return;const u=ob.u,v=[-u[1],u[0]],sp=15;const w=pref.indexOf(a.r)>=0?3:1;
     for(let al=-ob.a+9;al<=ob.a-9;al+=sp)for(let ac=-ob.b+9;ac<=ob.b-9;ac+=sp){const x=ob.c[0]+u[0]*al+v[0]*ac,z=ob.c[1]+u[1]*al+v[1]*ac;if(!inside(a.P,x,z))continue;if(edgeD(a.P,x,z)<8)continue;
       if(this.taxiD(x,z)<32)continue;cand.push({x,z,w,ai,u,ob});}});
@@ -423,5 +425,7 @@ Field.prototype.dispose=function(){this.clear();this.genericSock(true);if(this.b
 
 /* called by sim-airports.js build() for a listed field */
 B.build=function(ap,F,o,ctx){T=ctx.T;W=ctx.W;A=ctx.A;load(ap.id);const f=new Field(ap,F,o,ctx,B.fields[ap.id]);B.cur=B.cur||{};B.cur[ap.id]=f;
-  nearT=-1;nearCheck(performance.now()/1000);f.build(near[ap.id]?lvl():0);o.anim.push(t=>f.tick(t));o.onNight=on=>{f.night=on;f.applyNight();};o.dispose=()=>{f.dispose();if(B.cur[ap.id]===f)delete B.cur[ap.id];};return f;};
+  nearT=-1;nearCheck(performance.now()/1000);f.build(near[ap.id]?lvl():0);o.anim.push(t=>f.tick(t));o.onNight=on=>{f.night=on;f.applyNight();};o.dispose=()=>{f.dispose();if(B.cur[ap.id]===f)delete B.cur[ap.id];};
+  if(window.FRAMP&&FRAMP.attach)FRAMP.attach(ap,f,o,ctx);/* ramp vehicles and floodlights (sim-ramp.js) */
+  return f;};
 })();

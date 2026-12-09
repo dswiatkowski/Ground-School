@@ -14,7 +14,7 @@
    "coordSource": "USGS NWIS site 393912104512100 below the dam outlet (north end of the dam)",
    "coordConfidence": "about 200 m",
    "cue": "A long, curved earth embankment wrapping the north and west sides of Cherry Creek Reservoir, the big lake 3 to 4 NM north of the field. The flag is at the north end.",
-   "desc": "Charted VFR checkpoint about 4.5 NM north of Centennial. The dam is 14,300 ft long and 141 ft high. Arrivals from the north use it to line up for 17L and 17R; Tower may ask you to report it.",
+   "desc": "Charted VFR checkpoint about 4.5 NM north of Centennial. The dam is 14,300 ft long and 141 ft high.",
    "say": [
     "cherry creek dam",
     "the dam"
@@ -44,7 +44,7 @@
    "coordSource": "Town point from US-Cities-Database (features.json); the chart flag is just west of the town",
    "coordConfidence": "about 1 km",
    "cue": "The town along Parker Road (CO 83) and Cherry Creek, about 6 NM southeast of the field. E-470 passes along its north side.",
-   "desc": "Charted VFR checkpoint southeast of Centennial. A good place to call Tower when arriving from the southeast, before the Class D.",
+   "desc": "Charted VFR checkpoint southeast of Centennial, outside the Centennial Class D. (Course advice: a good place to call Tower when arriving from the southeast.)",
    "say": [
     "parker"
    ],

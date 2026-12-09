@@ -26,7 +26,7 @@ function textures(){
   for(let rw=0;rw<TF;rw++){const rowP=0.12+0.62*r()*r()+(rw%5===0?0.18:0);
     for(let c=0;c<TB;c++){const x0=c*CELL,y0=rw*CELL,v=118+Math.floor(r()*52);
       g.fillStyle="rgb("+v+","+(v+5)+","+(v+11)+")";g.fillRect(x0,y0,CELL,23);
-      g.fillStyle="#e8e8e6";g.fillRect(x0,y0,2,23);
+      g.fillStyle="#e8e8e6";g.fillRect(x0,y0,2,23);if(c===0){g.fillStyle="#fff";g.fillRect(x0,y0,4,23);}
       if(r()<rowP){const w=r(),cr=w<0.62?[255,226,160]:w<0.85?[255,244,214]:[200,222,255],k=0.65+0.35*r();n.fillStyle="rgb("+Math.round(cr[0]*k)+","+Math.round(cr[1]*k)+","+Math.round(cr[2]*k)+")";n.fillRect(x0+3,y0+2,CELL-5,19);}}}
   const a=Math.min(8,R&&R.renderer?R.renderer.capabilities.getMaxAnisotropy():1);
   [day,nt].forEach((cv,i)=>{const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=a;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;if(i)nightTex=t;else dayTex=t;});}
@@ -39,9 +39,10 @@ function tri(g,P,UV,N,col){/* P: three [x,y,z]; N: outward normal hint; winding 
   let nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];
   if(nx*N[0]+ny*N[1]+nz*N[2]<0){[b,c]=[c,b];[ub,uc]=[uc,ub];}
   const L=Math.hypot(N[0],N[1],N[2])||1,k=g.p.length/3;
-  [[a,ua],[b,ub],[c,uc]].forEach(([p,u])=>{g.p.push(p[0],p[1],p[2]);g.n.push(N[0]/L,N[1]/L,N[2]/L);g.u.push(u[0],u[1]);g.c.push(col[0],col[1],col[2]);});
+  const pc=col[0].length?[col[P.indexOf(a)],col[P.indexOf(b)],col[P.indexOf(c)]]:[col,col,col];
+  [[a,ua],[b,ub],[c,uc]].forEach(([p,u],q)=>{const cc=pc[q];g.p.push(p[0],p[1],p[2]);g.n.push(N[0]/L,N[1]/L,N[2]/L);g.u.push(u[0],u[1]);g.c.push(cc[0],cc[1],cc[2]);});
   g.i.push(k,k+1,k+2);}
-function quad(g,P,UV,N,col){tri(g,[P[0],P[1],P[2]],[UV[0],UV[1],UV[2]],N,col);tri(g,[P[0],P[2],P[3]],[UV[0],UV[2],UV[3]],N,col);}
+function quad(g,P,UV,N,col){const c=col[0].length?col:[col,col,col,col];tri(g,[P[0],P[1],P[2]],[UV[0],UV[1],UV[2]],N,[c[0],c[1],c[2]]);tri(g,[P[0],P[2],P[3]],[UV[0],UV[2],UV[3]],N,[c[0],c[2],c[3]]);}
 /* an oriented box. frame: {cx,cz,ex:[x,z],ez:[x,z]}; w along ex, d along ez. opts: win (windowed walls), top (roof face), uo,vo window offsets */
 function box(g,F,y0,y1,w,d,col,fh,baseY,o){o=o||{};if(y1<=y0)return;
   const hw=w/2,hd=d/2,L=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
@@ -53,7 +54,9 @@ function box(g,F,y0,y1,w,d,col,fh,baseY,o){o=o||{};if(y1<=y0)return;
     if(o.win===false){uA=uB=ROOF_UV[0];vA=vB=ROOF_UV[1];}
     else{const uo=o.uo!=null?o.uo:((hstr("u"+k+F.cx)>>>0)%100)/100;uA=uo+(k%2?0:0);uB=uA+len/(BAY*TB);vA=(y0-baseY)/fh/TF;vB=(y1-baseY)/fh/TF;}
     const UV=o.win===false?[[uA,vA],[uB,vA],[uB,vA],[uA,vA]]:[[uA,vA],[uB,vA],[uB,vB],[uA,vB]];
-    quad(g,[[A[0],y0,A[1]],[B[0],y0,B[1]],[B[0],y1,B[1]],[A[0],y1,A[1]]],UV,N,col);}
+    const lit=Math.max(-1,Math.min(1,nx*0.536+nz*0.844)),sh=o.win===false?1:1+0.24*lit,gb=o.win===false?1:0.78,gt=o.win===false?1:1.1;
+    const cb=[col[0]*sh*gb,col[1]*sh*gb,col[2]*sh*gb],ct=[col[0]*sh*gt,col[1]*sh*gt,col[2]*sh*gt];
+    quad(g,[[A[0],y0,A[1]],[B[0],y0,B[1]],[B[0],y1,B[1]],[A[0],y1,A[1]]],UV,N,[cb,cb,ct,ct]);}
   if(o.top!==false)quad(g,W2.map(p=>[p[0],y1,p[1]]),[ROOF_UV,ROOF_UV,ROOF_UV,ROOF_UV],[0,1,0],roofCol);}
 /* a four-sided tapered prism (crown, pyramid, mast) */
 function frustum(g,F,y0,y1,w0,d0,w1,d1,col,fh,baseY,win){
@@ -86,14 +89,14 @@ function tower(gD,gS,lt,b){
   const skirt=g=>box(g,F,baseY-38,baseY+0.3,w,d,[0.36,0.36,0.36],fh,baseY,{win:false,top:false});
   skirt(gD);skirt(gS);
   /* simple level: one windowed box to the roof */
-  box(gS,F,baseY,top,w,d,col,fh,baseY,{});
+  box(gS,F,baseY,top,w,d,col,fh,baseY,{uo:0});
   let mastTop=top;
-  const g=gD;
-  if(style==="cap"){const hc=Math.min(H*0.17,34),yb=top-hc;box(g,F,baseY,yb,w,d,col,fh,baseY,{top:false});vault(g,F,yb,hc,w,d,col,fh,baseY,14);}
-  else if(style==="step4"){const tiers=[[1,0.82],[0.9,0.88],[0.78,0.93],[0.64,0.97],[0.48,1]];let y=baseY;tiers.forEach(([s,k],i)=>{const y1=baseY+H*k;box(g,F,y,y1,w*s,d*s,col,fh,baseY,{top:i===tiers.length-1||true});y=y1;});}
-  else if(style==="step"){const t=[[1,0.9],[0.72,0.97],[0.4,1]];let y=baseY;t.forEach(([s,k])=>{const y1=baseY+H*k;box(g,F,y,y1,w*s,d*s,col,fh,baseY,{});y=y1;});}
-  else if(style==="pyramid"){const y1=baseY+H*0.8;box(g,F,baseY,y1,w,d,col,fh,baseY,{top:false});frustum(g,F,y1,top,w,d,w*0.08,d*0.08,col,fh,baseY,true);}
-  else{box(g,F,baseY,top,w,d,col,fh,baseY,{});const ph=Math.min(9,3+H*0.012);box(g,F,top,top+ph,w*0.5,d*0.5,[0.5,0.5,0.52],fh,baseY,{win:false});}
+  const g=gD;const BX=(g,F,a,b,ww,dd,c,f,by,o)=>box(g,F,a,b,ww,dd,c,f,by,Object.assign({uo:0},o));
+  if(style==="cap"){const hc=Math.min(H*0.17,34),yb=top-hc;BX(g,F,baseY,yb,w,d,col,fh,baseY,{top:false});vault(g,F,yb,hc,w,d,col,fh,baseY,14);}
+  else if(style==="step4"){const tiers=[[1,0.82],[0.9,0.88],[0.78,0.93],[0.64,0.97],[0.48,1]];let y=baseY;tiers.forEach(([s,k],i)=>{const y1=baseY+H*k;BX(g,F,y,y1,w*s,d*s,col,fh,baseY,{top:i===tiers.length-1||true});y=y1;});}
+  else if(style==="step"){const t=[[1,0.9],[0.72,0.97],[0.4,1]];let y=baseY;t.forEach(([s,k])=>{const y1=baseY+H*k;BX(g,F,y,y1,w*s,d*s,col,fh,baseY,{});y=y1;});}
+  else if(style==="pyramid"){const y1=baseY+H*0.8;BX(g,F,baseY,y1,w,d,col,fh,baseY,{top:false});frustum(g,F,y1,top,w,d,w*0.08,d*0.08,col,fh,baseY,true);}
+  else{BX(g,F,baseY,top,w,d,col,fh,baseY,{});const ph=Math.min(9,3+H*0.012);BX(g,F,top,top+ph,w*0.5,d*0.5,[0.5,0.5,0.52],fh,baseY,{win:false});}
   if(b.spireFt){const sp=b.spireFt*FT,y1=baseY+sp,y0=style==="flat"||style==="spire"?top+Math.min(9,3+H*0.012):top;frustum(g,F,y0,y1,2.4,2.4,0.3,0.3,[0.55,0.55,0.58],fh,baseY,false);mastTop=y1;}
   else if(style==="flat"||style==="spire")mastTop=top+Math.min(9,3+H*0.012);
   if(b.heightFt>=200)lt.push({x:cx,y:mastTop+0.5,z:cz,h:b.heightFt,tall:b.heightFt>=450});}
@@ -104,7 +107,8 @@ function filler(gD,gS,spec,gridAz,sourced){
     const lx=i*P+(r()-0.5)*8,lz=k*P+(r()-0.5)*8,x=cx+lx*F0.ex[0]+lz*F0.ez[0],z=cz+lx*F0.ex[1]+lz*F0.ez[1];
     const t=Math.min(1,tt),w=P*(0.62+0.26*r()),d=P*(0.62+0.26*r());
     let hit=false;for(const s of sourced){if(Math.hypot(s.x-x,s.z-z)<s.r+Math.hypot(w,d)/2+8){hit=true;break;}}if(hit)continue;
-    const ft=Math.max(spec.minFt*0.6,(spec.minFt+(spec.maxFt-spec.minFt)*Math.pow(1-t*0.8,1.3)*(0.18+0.82*Math.pow(r(),1.15)))*Math.min(1,(1.3-tt)/0.5+0.35));const H=ft*FT,fh=Math.max(3.2,Math.min(4.2,H/Math.max(2,Math.round(H/3.9))));
+    const ft=spec.minFt+(spec.maxFt-spec.minFt)*Math.min(1,(1-0.5*t)*(0.22+0.78*Math.pow(r(),0.85)))*Math.min(1,(1.3-tt)/0.5+0.45);
+    const H=ft*FT,fh=Math.max(3.2,Math.min(4.2,H/Math.max(2,Math.round(H/3.9))));
     const F=frameOf(x,z,az),baseY=groundMin(F,w,d),tn=FILLC[Math.floor(r()*FILLC.length)],j=0.92+0.14*r(),col=[tn[0]*j,tn[1]*j,tn[2]*j],uo=r();
     [gD,gS].forEach(g=>box(g,F,baseY-38,baseY+0.3,w,d,[0.36,0.36,0.36],fh,baseY,{win:false,top:false}));
     [gD,gS].forEach(g=>box(g,F,baseY,baseY+H,w,d,col,fh,baseY,{uo}));

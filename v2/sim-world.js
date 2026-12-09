@@ -307,7 +307,7 @@ W.build=function(host,opts){
     R.inCloud=!!(R.imcBands&&R.imcBands.some(b=>cam.position.y>b[0]&&cam.position.y<b[1]));
     if(!R.inCloud&&R.baseFog){if(R.q.fx>=1&&R.hazeBeta){fog.near=-R.hazeBeta;fog.far=Math.max(0,cam.position.y-W.ground(cam.position.x,cam.position.z).h);}else{fog.near=R.baseFog[0];fog.far=R.baseFog[1];}}const wv=sim.windAt(5);const ws=Math.hypot(wv[0],wv[2]);socks.forEach(s=>{s.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;s.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9;});
     const tl=(window.FATC&&FATC.trafficList())||[];while(trafficMeshes.length<tl.length)trafficMeshes.push(trafficMesh());
-    trafficMeshes.forEach((m,i)=>{const t=tl[i];m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.order="YXZ";m.rotation.set(t.pitch||0,-t.hdg,-(t.bank||0));m.userData.p.animate(TRF,dt,false);}});
+    trafficMeshes.forEach((m0,i)=>{const t=tl[i];let m=m0;if(t&&window.FJETS)m=FJETS.fit(trafficMeshes,i,t,scene,trafficMesh,T);m.visible=!!t;if(t){m.position.set(t.x,t.y+1.05,t.z);m.rotation.order="YXZ";m.rotation.set(t.pitch||0,-t.hdg,-(t.bank||0));m.userData.p.animate(TRF,dt,false);}});
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}
     R.lightGunTick(cam.position);    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.inCloud);
     labels.forEach(l=>{const d=l.position.distanceTo(cam.position);l.visible=R.labels&&d<(l.userData.town?22000:45000)&&d>1500;});

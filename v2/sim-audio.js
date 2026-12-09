@@ -36,6 +36,7 @@ FA.start=function(){if(A)return true;try{A=new (window.AudioContext||window.webk
   V.pump=A.createOscillator();V.pump.type="sawtooth";V.pump.frequency.value=190;V.pumpLP=filt("lowpass",700,1);V.pumpG=gain(0,comp);V.pump.connect(V.pumpLP);V.pumpLP.connect(V.pumpG);V.pump.start();
   V.flap=A.createOscillator();V.flap.type="sawtooth";V.flap.frequency.value=330;V.flapLP=filt("bandpass",900,3);V.flapG=gain(0,comp);V.flap.connect(V.flapLP);V.flapLP.connect(V.flapG);V.flap.start();
   V.hum=A.createOscillator();V.hum.type="sine";V.hum.frequency.value=400;V.humG=gain(0,comp);V.hum.connect(V.humG);V.hum.start();
+  /* distant jet: turbine hiss and low roar, outside the cabin filter's mid range, loudness set by FJETS.sound */V.jet=nsrc();V.jetBP=filt("bandpass",1500,0.5);V.jetG=gain(0,cab);V.jet.connect(V.jetBP);V.jetBP.connect(V.jetG);V.jet2=nsrc();V.jet2LP=filt("lowpass",260,0.8);V.jet2G=gain(0,cab);V.jet2.connect(V.jet2LP);V.jet2LP.connect(V.jet2G);
   V.radio=nsrc();V.radioBP=filt("bandpass",2200,0.8);V.radioG=gain(0,comp);V.radio.connect(V.radioBP);V.radioBP.connect(V.radioG);
   st={wow:true,gear:null,vs:0,flaps:null,t:0,bump:0};return true;};
 let st=null;
@@ -43,6 +44,8 @@ function burst(freq,q,dur,peak,type,sweep){if(!A)return;const s=A.createBufferSo
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+0.008);g.gain.exponentialRampToValueAtTime(0.0005,t+dur);if(sweep)b.frequency.exponentialRampToValueAtTime(sweep,t+dur);s.start(t,Math.random());s.stop(t+dur+0.05);}
 function thump(f,dur,peak){if(!A)return;const o=A.createOscillator();o.type="sine";const g=gain(0,cab);o.connect(g);const t=A.currentTime;o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+dur*0.5);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(0.0005,t+dur);o.start(t);o.stop(t+dur+0.05);}
 FA.squelch=function(){burst(2400,0.7,0.12,0.18,"bandpass");};
+/* distant jet engines: level 0 to 1 from the nearest jet (FJETS.sound); speed raises the hiss a little */
+FA.jet=function(level,spd){if(!A||!V.jet)return;const l=Math.max(0,Math.min(1,level));set(V.jetG.gain,l*0.07,0.4);set(V.jet2G.gain,l*0.10,0.4);set(V.jetBP.frequency,1000+Math.min(1,(spd||0)/90)*900,0.5);};
 FA.radio=function(on){if(!A)return;set(V.radioG.gain,on?0.035:0,0.03);};
 FA.setMuted=function(m){muted=m;if(M)M.gain.value=m?0:vol;};
 FA.stop=function(){if(A){try{A.close();}catch(e){}}A=null;st=null;};

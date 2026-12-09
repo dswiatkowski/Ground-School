@@ -1,7 +1,7 @@
 {
  "meta": {
   "built": "2026-12-09",
-  "note": "Kinds: tac = magenta flag VFR checkpoint on the FAA Denver TAC; vfr-waypoint = FAA NFDC VFR waypoint (VP...); pilot-info = landmark named in FAA or airport pilot information, not a charted checkpoint; event-point = reporting point from an expired FAA Letter to Airmen. Coordinates and sources per entry. Verify against the current chart before real flight.",
+  "note": "Kinds: tac = magenta flag VFR checkpoint on the FAA Denver TAC; vfr-waypoint = FAA NFDC VFR waypoint (VP...); pilot-info = landmark named in FAA or airport pilot information, not a charted checkpoint; event-point = reporting point from an expired FAA Letter to Airmen; pass = mountain pass with sourced elevation (elevFt); ski = ski area (topFt, baseFt, rKm for the modeled trail cuts); mtn = mountain landmark (town, reservoir, tunnel). Coordinates and sources per entry. Verify against the current chart before real flight.",
   "format": "id, name, kind, lat, lon, coordSource, coordConfidence, cue (what you see), desc, say (words Tower accepts as a position), sources [{title,url}], feature (optional 3D model hint: dam, plant, tanks, interchange, road)"
  },
  "checkpoints": [
@@ -409,6 +409,395 @@
      "lon": -105.123281,
      "r": 10.6,
      "osm": "way/371987340"
+    }
+   ]
+  },
+  {
+   "id": "HOOSIER",
+   "name": "Hoosier Pass",
+   "kind": "pass",
+   "lat": 39.36167,
+   "lon": -106.0625,
+   "coordSource": "Wikipedia (pass summit); FAA VFR waypoint VPOOZ is at 39-22-17.41N 106-03-21.84W, about 1 km north",
+   "coordConfidence": "about 200 m",
+   "cue": "The CO 9 switchbacks over the Continental Divide south of Breckenridge, between Breckenridge and Alma.",
+   "desc": "Mountain pass, 11,542 ft, on CO 9 between Breckenridge and Fairplay. Course guidance: cross with plenty of height (2,000 ft above in wind, as in the Kenosha Pass lesson) and at an angle, so you can turn away toward lower ground.",
+   "say": [
+    "hoosier pass",
+    "hoosier"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Hoosier Pass",
+     "url": "https://en.wikipedia.org/wiki/Hoosier_Pass"
+    },
+    {
+     "title": "GlobalAir fix details from FAA NFDC data: VPOOZ, VFR waypoint, charted on the VFR Terminal Area and VFR Flyway Planning charts",
+     "url": "https://www.globalair.com/airport/fixdetails.aspx?fix=VPOOZ"
+    },
+    {
+     "title": "CDOT Aeronautics, Colorado Mountain Pass VFR GPS Waypoints (pass elevations)",
+     "url": "https://www.codot.gov/programs/aeronautics/co_vfrgps_waypoints"
+    }
+   ],
+   "elevFt": 11542
+  },
+  {
+   "id": "FREMONT",
+   "name": "Fremont Pass",
+   "kind": "pass",
+   "lat": 39.36639,
+   "lon": -106.18667,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 200 m",
+   "cue": "CO 91 over the Continental Divide past the Climax mine, the route from Copper Mountain to Leadville.",
+   "desc": "Mountain pass, 11,318 ft, on CO 91 between Copper Mountain and Leadville. Course guidance: cross with plenty of height (2,000 ft above in wind, as in the Kenosha Pass lesson) and at an angle, so you can turn away toward lower ground.",
+   "say": [
+    "fremont pass",
+    "fremont"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Fremont Pass (Colorado)",
+     "url": "https://en.wikipedia.org/wiki/Fremont_Pass_(Colorado)"
+    }
+   ],
+   "elevFt": 11318
+  },
+  {
+   "id": "VAILPASS",
+   "name": "Vail Pass",
+   "kind": "pass",
+   "lat": 39.53056,
+   "lon": -106.21722,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 200 m",
+   "cue": "I-70 climbing west out of Copper Mountain over the Gore Range divide toward Vail.",
+   "desc": "Mountain pass, 10,662 ft, on I-70 between Copper Mountain and Vail. Course guidance: cross with plenty of height (2,000 ft above in wind, as in the Kenosha Pass lesson) and at an angle, so you can turn away toward lower ground.",
+   "say": [
+    "vail pass"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Vail Pass",
+     "url": "https://en.wikipedia.org/wiki/Vail_Pass"
+    }
+   ],
+   "elevFt": 10662
+  },
+  {
+   "id": "LOVELAND",
+   "name": "Loveland Pass",
+   "kind": "pass",
+   "lat": 39.66361,
+   "lon": -105.87917,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 200 m",
+   "cue": "US 6 switchbacks over the Continental Divide above Arapahoe Basin, east of Dillon. I-70 goes under the divide in the Eisenhower Tunnel just north of it.",
+   "desc": "Mountain pass, 11,990 ft, on US 6 between Dillon and Loveland ski area. Course guidance: cross with plenty of height (2,000 ft above in wind, as in the Kenosha Pass lesson) and at an angle, so you can turn away toward lower ground.",
+   "say": [
+    "loveland pass"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Loveland Pass",
+     "url": "https://en.wikipedia.org/wiki/Loveland_Pass"
+    }
+   ],
+   "elevFt": 11990
+  },
+  {
+   "id": "RABBIT",
+   "name": "Rabbit Ears Pass",
+   "kind": "pass",
+   "lat": 40.38467,
+   "lon": -106.61167,
+   "coordSource": "FAA VFR waypoint VPRBT 40-23-04.80N 106-36-42.00W (Wikipedia elevation; its map link centers about 2 km north)",
+   "coordConfidence": "about 1 to 2 km",
+   "cue": "US 40 crossing the Park Range east of Steamboat, with the two rock ears of Rabbit Ears Peak north of the road.",
+   "desc": "Mountain pass, 9,426 ft, on US 40 east of Steamboat Springs. Course guidance: cross with plenty of height (2,000 ft above in wind, as in the Kenosha Pass lesson) and at an angle, so you can turn away toward lower ground.",
+   "say": [
+    "rabbit ears pass",
+    "rabbit ears"
+   ],
+   "sources": [
+    {
+     "title": "GlobalAir fix details from FAA NFDC data: VPRBT, VFR waypoint, charted on the VFR Terminal Area and VFR Flyway Planning charts",
+     "url": "https://www.globalair.com/airport/fixdetails.aspx?fix=VPRBT"
+    },
+    {
+     "title": "Wikipedia, Rabbit Ears Pass",
+     "url": "https://en.wikipedia.org/wiki/Rabbit_Ears_Pass"
+    },
+    {
+     "title": "CDOT Aeronautics, Colorado Mountain Pass VFR GPS Waypoints (pass elevations)",
+     "url": "https://www.codot.gov/programs/aeronautics/co_vfrgps_waypoints"
+    }
+   ],
+   "elevFt": 9426
+  },
+  {
+   "id": "EISEN",
+   "name": "Eisenhower Tunnel",
+   "kind": "mtn",
+   "lat": 39.6785,
+   "lon": -105.92,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 200 m",
+   "cue": "The I-70 tunnel portals under the Continental Divide (west portal 11,158 ft, east portal 11,013 ft), with Loveland ski area at the east portal.",
+   "desc": "I-70 goes under the divide here; above it the ridge is over 12,000 ft. VFR traffic crosses at Loveland Pass or elsewhere with enough height.",
+   "say": [
+    "eisenhower tunnel",
+    "the tunnel"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Eisenhower Tunnel",
+     "url": "https://en.wikipedia.org/wiki/Eisenhower_Tunnel"
+    }
+   ]
+  },
+  {
+   "id": "BRECK",
+   "name": "Breckenridge",
+   "kind": "mtn",
+   "lat": 39.50972,
+   "lon": -106.04,
+   "coordSource": "Wikipedia (town)",
+   "coordConfidence": "about 300 m",
+   "cue": "The town in the Blue River valley at the foot of the Tenmile Range ski runs, on CO 9 between Frisco and Hoosier Pass.",
+   "desc": "Town at 9,728 ft. The ski area is on Peaks 6 to 10 directly west of town.",
+   "say": [
+    "breckenridge"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Breckenridge, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Breckenridge,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "BRECKSKI",
+   "name": "Breckenridge Ski Resort",
+   "kind": "ski",
+   "lat": 39.48,
+   "lon": -106.067,
+   "coordSource": "Wikipedia (resort)",
+   "coordConfidence": "about 1 km",
+   "cue": "Trail cuts down the east face of Peaks 6 to 10 of the Tenmile Range, west of Breckenridge.",
+   "desc": "Top 12,998 ft, base 9,600 ft, 187 trails, 2,908 acres (Wikipedia).",
+   "say": [
+    "breckenridge ski area"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Breckenridge Ski Resort",
+     "url": "https://en.wikipedia.org/wiki/Breckenridge_Ski_Resort"
+    }
+   ],
+   "topFt": 12998,
+   "baseFt": 9600,
+   "rKm": 2.6
+  },
+  {
+   "id": "COPPER",
+   "name": "Copper Mountain",
+   "kind": "ski",
+   "lat": 39.50167,
+   "lon": -106.15639,
+   "coordSource": "Wikipedia (resort)",
+   "coordConfidence": "about 1 km",
+   "cue": "Ski runs on the north face of Copper Mountain where I-70 meets CO 91, at the bottom of Vail Pass.",
+   "desc": "Top 12,313 ft, base 9,712 ft (Wikipedia).",
+   "say": [
+    "copper mountain",
+    "copper"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Copper Mountain (Colorado)",
+     "url": "https://en.wikipedia.org/wiki/Copper_Mountain_(Colorado)"
+    }
+   ],
+   "topFt": 12313,
+   "baseFt": 9712,
+   "rKm": 2.2
+  },
+  {
+   "id": "FRISCO",
+   "name": "Frisco",
+   "kind": "mtn",
+   "lat": 39.57917,
+   "lon": -106.09139,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 300 m",
+   "cue": "The town on the southwest arm of Lake Dillon where I-70 meets CO 9.",
+   "desc": "Town at 9,026 ft.",
+   "say": [
+    "frisco"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Frisco, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Frisco,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "DILLON",
+   "name": "Dillon",
+   "kind": "mtn",
+   "lat": 39.625,
+   "lon": -106.04306,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 300 m",
+   "cue": "The town on the north shore of Lake Dillon, east of the dam.",
+   "desc": "Town at 9,111 ft.",
+   "say": [
+    "dillon"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Dillon, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Dillon,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "SILVER",
+   "name": "Silverthorne",
+   "kind": "mtn",
+   "lat": 39.64,
+   "lon": -106.07833,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 300 m",
+   "cue": "The town directly below Dillon Dam where I-70 crosses the Blue River and CO 9 heads north.",
+   "desc": "Town at 8,790 ft.",
+   "say": [
+    "silverthorne"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Silverthorne, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Silverthorne,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "LKDILLON",
+   "name": "Lake Dillon",
+   "kind": "mtn",
+   "lat": 39.59804,
+   "lon": -106.06106,
+   "coordSource": "Polygon centroid of the OSM lake in features.json",
+   "coordConfidence": "about 300 m",
+   "cue": "The big branching reservoir in the middle of Summit County, with Frisco, Dillon and Silverthorne on its shores.",
+   "desc": "Dillon Reservoir, 3,233 acres, surface 9,017 ft (Wikipedia). The best landmark in Summit County.",
+   "say": [
+    "lake dillon",
+    "dillon reservoir"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Dillon Reservoir",
+     "url": "https://en.wikipedia.org/wiki/Dillon_Reservoir"
+    },
+    {
+     "title": "features.json lakes: OpenStreetMap contributors (ODbL), polygon centroid",
+     "url": "https://www.openstreetmap.org/copyright"
+    }
+   ]
+  },
+  {
+   "id": "STEAMBOAT",
+   "name": "Steamboat Springs",
+   "kind": "mtn",
+   "lat": 40.47278,
+   "lon": -106.81639,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 300 m",
+   "cue": "The town along US 40 and the Yampa River, with the ski area on Mount Werner to the southeast.",
+   "desc": "Town at 6,867 ft. The airport (KSBS) is just northwest of town.",
+   "say": [
+    "steamboat springs",
+    "steamboat"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Steamboat Springs, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Steamboat_Springs,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "WERNER",
+   "name": "Steamboat Ski Resort (Mount Werner)",
+   "kind": "ski",
+   "lat": 40.45609,
+   "lon": -106.74032,
+   "coordSource": "Wikipedia (Mount Werner summit)",
+   "coordConfidence": "about 200 m",
+   "cue": "Trail cuts down the west face of Mount Werner, southeast of town.",
+   "desc": "Summit 10,570 ft, base 6,900 ft (Wikipedia).",
+   "say": [
+    "mount werner",
+    "steamboat ski area"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Mount Werner",
+     "url": "https://en.wikipedia.org/wiki/Mount_Werner"
+    },
+    {
+     "title": "Wikipedia, Steamboat Ski Resort",
+     "url": "https://en.wikipedia.org/wiki/Steamboat_Ski_Resort"
+    }
+   ],
+   "topFt": 10568,
+   "baseFt": 6900,
+   "rKm": 3.2,
+   "top": 1
+  },
+  {
+   "id": "STAGE",
+   "name": "Stagecoach Reservoir",
+   "kind": "mtn",
+   "lat": 40.279,
+   "lon": -106.85382,
+   "coordSource": "Polygon centroid of the OSM lake in features.json",
+   "coordConfidence": "about 300 m",
+   "cue": "A reservoir on the Yampa River south of Steamboat, near Oak Creek and CO 131.",
+   "desc": "Landmark south of Steamboat Springs.",
+   "say": [
+    "stagecoach reservoir",
+    "stagecoach"
+   ],
+   "sources": [
+    {
+     "title": "features.json lakes: OpenStreetMap contributors (ODbL), polygon centroid",
+     "url": "https://www.openstreetmap.org/copyright"
+    }
+   ]
+  },
+  {
+   "id": "CATAMOUNT",
+   "name": "Lake Catamount",
+   "kind": "mtn",
+   "lat": 40.35456,
+   "lon": -106.8079,
+   "coordSource": "Polygon centroid of the OSM lake in features.json",
+   "coordConfidence": "about 300 m",
+   "cue": "A reservoir on the Yampa River just south of US 40, about 5 NM southeast of Steamboat.",
+   "desc": "Landmark between Steamboat and Rabbit Ears Pass.",
+   "say": [
+    "lake catamount",
+    "catamount"
+   ],
+   "sources": [
+    {
+     "title": "features.json lakes: OpenStreetMap contributors (ODbL), polygon centroid",
+     "url": "https://www.openstreetmap.org/copyright"
     }
    ]
   }

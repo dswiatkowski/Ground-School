@@ -10,7 +10,7 @@
 "use strict";
 const FT=0.3048,NM=1852,R2D=180/Math.PI;
 const L=window.FLAND={data:null,cps:[],reports:[],stats:{},showMarkers:false};
-const BB={s:39.35,w:-105.25,n:40.05,e:-104.55};
+const BB=[{s:39.35,w:-105.25,n:40.05,e:-104.55},/* Summit County */{s:39.30,w:-106.35,n:39.75,e:-105.80},/* Steamboat Springs */{s:40.25,w:-107.00,n:40.60,e:-106.55}];
 /* ---------- road model (simulator values; see notes) ---------- */
 const LANE=3.66;/* 12 ft */
 const DASH=3.05,GAP=9.14;/* 10 ft line, 30 ft gap */
@@ -35,7 +35,8 @@ function wrapWorld(){const W=window.FWORLD;if(!W||W._landWrap)return;W._landWrap
 function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 function rnd(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 function resample(P,step){const out=[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/step));for(let k=1;k<=n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}return out;}
-function focusXZ(W){const [x0,z0]=W.llToXZ(BB.n,BB.w),[x1,z1]=W.llToXZ(BB.s,BB.e);return [x0,z0,x1,z1];}
+function focusXZ(W){return BB.map(b=>{const [x0,z0]=W.llToXZ(b.n,b.w),[x1,z1]=W.llToXZ(b.s,b.e);return [x0,z0,x1,z1];});}
+const inAny=(Fs,x,z)=>Fs.some(b=>inBox(b,x,z));
 const inBox=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 /* ---------- shaders ---------- */
 function roadMaterial(T){const uni=T.UniformsUtils.merge([T.UniformsLib.fog,{}]);Object.assign(uni,{uDim:{value:1},uQ:{value:1},uTime:{value:0}});
@@ -112,7 +113,7 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
   const plain=[];
   ((W.feat&&W.feat.roads)||[]).forEach(r=>{const P=resample(r.p,400);let cur=[],cls=null;
     const flush=()=>{if(cur.length>1){if(cls==="F")roads.push({t:r.t==="I"?"motorway":"primary",ref:(r.t==="I"?"I ":"US ")+r.n,lanes:r.t==="I"?4:2,oneway:0,div:r.t==="I"?1:0,p:cur,ne:1});else if(cls==="O")plain.push({p:cur,t:r.t});}cur=[];};
-    for(const q of P){const c=cover.some(b=>inBox(b,q[0],q[1]))?"C":inBox(F,q[0],q[1])?"F":"O";
+    for(const q of P){const c=cover.some(b=>inBox(b,q[0],q[1]))?"C":inAny(F,q[0],q[1])?"F":"O";
       if(c!==cls){const last=cur.length?cur[cur.length-1]:null;flush();cls=c;if(c!=="C"&&last)cur.push(last);}
       if(c!=="C")cur.push(q);}
     flush();});
@@ -130,7 +131,7 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
       aRd.push(0,v,d.w,0,d.w,v,d.w,0);const kd=d.one?0:d.med?2:1;aLn.push(d.lanes,d.shL,d.shR,kd,d.lanes,d.shL,d.shR,kd);
       if(i<P.length-1){const q=vN;idx.push(q,q+2,q+1,q+1,q+2,q+3);}vN+=2;}
     /* traffic pieces and lamp posts, inside the Denver area only */
-    const mid=P[P.length>>1];if(!inBox(F,mid[0],mid[1]))return;
+    const mid=P[P.length>>1];if(!inAny(F,mid[0],mid[1]))return;
     const big=r.t==="motorway"||r.t==="trunk";const lit=r.lit||big||r.t==="link";
     let acc=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],sl=Math.hypot(b[0]-a[0],b[1]-a[1]);if(sl<1)continue;const ux=(b[0]-a[0])/sl,uz=(b[1]-a[1])/sl,nx=-uz,nz=ux;
       pieces.push({a,b,len:sl,r,d,nx,nz});
@@ -159,6 +160,13 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
     cars=new T.Points(cg,pointsMaterial(T,true));cars.frustumCulled=false;cars.visible=false;cars.renderOrder=5;scene.add(cars);cars.userData.n=cA.length/3;}
   let lamps=null;if(lampPts.length){const n=lampPts.length/6,lp=new Float32Array(n*3),lc=new Float32Array(n*3);for(let i=0;i<n;i++){lp.set(lampPts.slice(i*6,i*6+3),i*3);lc.set(lampPts.slice(i*6+3,i*6+6),i*3);}
     const lg=new T.BufferGeometry();lg.setAttribute("position",new T.BufferAttribute(lp,3));lg.setAttribute("color",new T.BufferAttribute(lc,3));lamps=new T.Points(lg,pointsMaterial(T,false));lamps.frustumCulled=false;lamps.visible=false;lamps.renderOrder=5;scene.add(lamps);lamps.userData.n=n;}
+  /* water level for the existing lakes: sim-world.js puts each lake at its lowest shoreline sample, which buries big reservoirs whose shore
+     samples dip into the valley below the dam (Lake Dillon sat 13 m under the terrain). Raise to the 60th percentile of the terrain inside the polygon. */
+  {const lakeMeshes=scene.children.filter(o=>o.isMesh&&o.geometry&&o.geometry.type==="ShapeGeometry");const lakes=((W.feat&&W.feat.lakes)||[]).filter(l=>l.p.length>=4);let raised=0;
+    if(lakeMeshes.length===lakes.length)lakes.forEach((l,i)=>{const m=lakeMeshes[i];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;l.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
+      const r=rnd(i+7),hs=[];for(let k=0;k<160&&hs.length<50;k++){const x=x0+r()*(x1-x0),z=z0+r()*(z1-z0);if(inPoly(l.p,x,z))hs.push(W.ground(x,z).h);}
+      if(hs.length<8)return;hs.sort((a,b)=>a-b);const lv=hs[Math.floor(hs.length*0.6)]+1.0;if(lv>m.position.y+0.5&&lv-m.position.y<60){m.position.y=lv;raised++;}});
+    L.stats.lakesRaised=raised;}
   /* extra reservoirs from the OSM data (those not already in features.json) */
   const known=((W.feat&&W.feat.lakes)||[]).map(l=>{let x=0,z=0;l.p.forEach(q=>{x+=q[0];z+=q[1];});return [x/l.p.length,z/l.p.length,l.n];});
   let lakeRef=null;scene.children.forEach(o=>{if(!lakeRef&&o.isMesh&&o.geometry&&o.geometry.type==="ShapeGeometry")lakeRef=o;});
@@ -169,14 +177,31 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
   /* structures */
   const S=buildStructs(T,W,D);if(S)scene.add(S);
   /* checkpoint labels (off unless the pilot turns them on) */
-  const marks=new T.Group();marks.visible=L.showMarkers;L.cps.forEach(c=>{if(Math.hypot(c.x,c.z)>140000)return;const tx=labelTex(T,c);const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true,sizeAttenuation:false}));
-    sp.scale.set(0.12,0.024,1);sp.position.set(c.x,W.ground(c.x,c.z).h+120,c.z);sp.renderOrder=9;marks.add(sp);});scene.add(marks);
-  ctx={R,roadMesh,rmat,plainMesh,ne,cars,lamps,waters,lakeRef,S,marks,t:0};
-  L.stats={roads:roads.length,roadVerts:vN,neHidden:ne.length,plain:plain.length,cars:cars?cars.userData.n:0,lamps:lamps?lamps.userData.n:0,water:waters.length,structs:S?S.userData.n:0,ms:Math.round(performance.now()-t0),source:D.meta?D.meta.source:"none"};
-  const of=R.frame;R.frame=function(sim,dt){try{frame(sim,dt);}catch(e){}return of.apply(this,arguments);};}
-function labelTex(T,c){const cv=document.createElement("canvas");cv.width=320;cv.height=64;const g=cv.getContext("2d");const col=c.kind==="tac"?"#b0237d":c.kind==="vfr-waypoint"?"#8a2a9e":"#16627a";
-  g.font="bold 26px Arial";g.textAlign="center";g.textBaseline="middle";g.lineWidth=6;g.strokeStyle="rgba(255,255,255,.9)";const t=(c.kind==="tac"?"▲ ":"◆ ")+c.name.replace(/ \(.*\)$/,"").toUpperCase();g.strokeText(t,160,32);g.fillStyle=col;g.fillText(t,160,32);
-  const tx=new T.CanvasTexture(cv);return tx;}
+  const marks=new T.Group(),passMarks=new T.Group();marks.visible=L.showMarkers;L.cps.forEach(c=>{const tx=labelTex(T,c);const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true,sizeAttenuation:false}));
+    sp.scale.set(0.2,0.0333,1);sp.frustumCulled=false;sp.position.set(c.x,W.ground(c.x,c.z).h+(c.kind==="pass"?90:120),c.z);sp.renderOrder=9;(c.kind==="pass"?passMarks:marks).add(sp);});scene.add(marks);scene.add(passMarks);
+  /* ski areas: OSM downhill pistes when the data has them, else modeled trail cuts */
+  const ski=buildSki(T,W,D);if(ski)scene.add(ski);
+  ctx={R,roadMesh,rmat,plainMesh,ne,cars,lamps,waters,lakeRef,S,marks,passMarks,ski,t:0};
+  L.stats={roads:roads.length,roadVerts:vN,neHidden:ne.length,plain:plain.length,cars:cars?cars.userData.n:0,lamps:lamps?lamps.userData.n:0,water:waters.length,structs:S?S.userData.n:0,skiTrails:ski?ski.userData.n:0,skiSource:ski?ski.userData.src:'',ms:Math.round(performance.now()-t0),source:D.meta?D.meta.source:"none"};
+  const of=R.frame;R.frame=function(sim,dt){try{frame(sim,dt);}catch(e){L._err=String(e);}return of.apply(this,arguments);};L._ctx=()=>ctx;}
+const KCOL={"tac":"#b0237d","vfr-waypoint":"#8a2a9e","pass":"#6b3d0c","ski":"#1d5fa8","mtn":"#16627a"};
+function labelTex(T,c){const cv=document.createElement("canvas");cv.width=384;cv.height=64;const g=cv.getContext("2d");const col=KCOL[c.kind]||"#16627a";
+  const nm=c.name.replace(/ \(.*\)$/,"").toUpperCase();const t=c.kind==="pass"?"\u25B2 "+nm+" "+c.elevFt.toLocaleString("en-US")+" FT":(c.kind==="tac"?"\u25B2 ":"\u25C6 ")+nm;
+  g.font="bold "+(t.length>24?22:26)+"px Arial";g.textAlign="center";g.textBaseline="middle";g.lineWidth=6;g.strokeStyle="rgba(255,255,255,.9)";g.strokeText(t,192,32);g.fillStyle=col;g.fillText(t,192,32);
+  return new T.CanvasTexture(cv);}
+/* trail cuts: steepest-descent lines from high on the mountain to the base elevation (modeled, not the real trail map), or OSM pistes */
+function buildSki(T,W,D){const pos=[],idx=[];let n=0,vn=0;const src=[];
+  const rib=(P,wid)=>{if(P.length<2)return;for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*wid/2,nz=dx/l*wid/2;
+      pos.push(P[i][0]+nx,W.ground(P[i][0]+nx,P[i][1]+nz).h+0.8,P[i][1]+nz,P[i][0]-nx,W.ground(P[i][0]-nx,P[i][1]-nz).h+0.8,P[i][1]-nz);if(i<P.length-1)idx.push(vn,vn+1,vn+2,vn+1,vn+3,vn+2);vn+=2;}n++;};
+  const pistes=(D.structs||[]).filter(s=>s.k==="piste"&&s.f&&s.f.length>1);pistes.forEach(s=>rib(resample(s.f,25),s.a?40:30));if(pistes.length)src.push("OSM pistes");
+  L.cps.filter(c=>c.kind==="ski").forEach(c=>{if(pistes.some(s=>Math.hypot(s.c[0]-c.x,s.c[1]-c.z)<5000))return;const r=rnd(c.id.length*977+13),top=c.topFt*FT,base=c.baseFt*FT,R=(c.rKm||2.5)*1000;
+    const gh=(x,z)=>W.ground(x,z).h;let made=0;src.push("modeled "+c.id);
+    for(let k=0;k<400&&made<34;k++){const a=r()*Math.PI*2,d=Math.sqrt(r())*R;let x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;const h0=gh(x,z);if(h0<base+(top-base)*0.6||h0>top+60)continue;
+      const P=[[x,z]];let h=h0,ok=0;for(let i=0;i<220;i++){const e=20,gx=(gh(x+e,z)-gh(x-e,z))/(2*e),gz=(gh(x,z+e)-gh(x,z-e))/(2*e),g=Math.hypot(gx,gz);if(g<0.06)break;
+        const w=(r()-0.5)*0.5,ux=-gx/g,uz=-gz/g,cs=Math.cos(w),sn=Math.sin(w);x+=(ux*cs-uz*sn)*25;z+=(ux*sn+uz*cs)*25;h=gh(x,z);P.push([x,z]);if(h<=base+15){ok=1;break;}}
+      if(P.length>12&&(ok||h<base+(top-base)*0.35)){rib(P,22+r()*22);made++;}}});
+  if(!n)return null;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(vn>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));g.computeBoundingSphere();
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xa7b98a,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,transparent:true,opacity:0.85,depthWrite:false}));m.frustumCulled=false;m.userData.n=n;m.userData.src=src.join(", ");return m;}
 /* simple shapes, merged into one mesh with vertex colors */
 function buildStructs(T,W,D){const P=[],C=[];let n=0;
   const tri=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col[0],col[1],col[2]);};
@@ -225,7 +250,9 @@ function frame(sim,dt){const c=ctx;if(!c)return;const R=c.R,q=R.q?R.q.fx:1,tod=R
   if(c.cars){c.cars.visible=detail&&(night||dusk);if(c.cars.visible){c.cars.material.uniforms.uTime.value=c.t;c.cars.geometry.setDrawRange(0,q>=2?c.cars.userData.n:Math.floor(c.cars.userData.n/2));}}
   if(c.lamps){c.lamps.visible=detail&&(night||dusk);c.lamps.material.uniforms.uDim.value=night?1:0.6;}
   if(c.lakeRef)c.waters.forEach(m=>{if(m.material!==c.lakeRef.material)m.material=c.lakeRef.material;});
-  c.marks.visible=!!L.showMarkers;}
+  c.marks.visible=!!L.showMarkers;const cp=R.cam?R.cam.position:null;
+  if(cp){const lab=R.labels!==false;c.passMarks.children.forEach(sp=>{const d=sp.position.distanceTo(cp);sp.visible=lab&&d<60000&&d>700;});if(c.marks.visible)c.marks.children.forEach(sp=>{const d=sp.position.distanceTo(cp);sp.visible=d<60000&&d>700;});}
+  if(c.ski){c.ski.visible=detail;const win=R.season==="winter";c.ski.material.color.setHex(win?0xf4f6f8:R.season==="summer"?0xa7b98a:0xd4dcc6);c.ski.material.color.multiplyScalar(night?0.3:dusk?0.7:1);}}
 L.setMarkers=v=>{L.showMarkers=!!v;if(ctx)ctx.marks.visible=L.showMarkers;try{localStorage.setItem("gs.landMarks",L.showMarkers?"1":"0");}catch(e){}};
 try{L.showMarkers=localStorage.getItem("gs.landMarks")==="1";}catch(e){}
 /* ---------- Kneeboard map ---------- */
@@ -234,17 +261,19 @@ L.mapDraw=function(g,P,inV,k,big,S){hits=[];if(!big||!L.cps.length)return;g.save
   L.cps.forEach(c=>{const [x,y]=P(c.x,c.z);if(!inV(x,y,30))return;hits.push({x,y,c});
     if(c.kind==="tac"){g.strokeStyle="#b0237d";g.fillStyle="#b0237d";g.lineWidth=2*k;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-16*k);g.stroke();g.beginPath();g.moveTo(x,y-16*k);g.lineTo(x+11*k,y-12*k);g.lineTo(x,y-8*k);g.closePath();g.fill();}
     else if(c.kind==="vfr-waypoint"){g.strokeStyle="#8a2a9e";g.lineWidth=2*k;g.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/2;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*8*k,y+Math.sin(a)*8*k);}g.stroke();g.beginPath();g.arc(x,y,4*k,0,7);g.stroke();}
+    else if(c.kind==="pass"){g.strokeStyle=KCOL.pass;g.lineWidth=2.4*k;g.beginPath();g.arc(x-9*k,y,7*k,-0.9,0.9);g.stroke();g.beginPath();g.arc(x+9*k,y,7*k,Math.PI-0.9,Math.PI+0.9);g.stroke();}
+    else if(c.kind==="ski"){g.strokeStyle=KCOL.ski;g.lineWidth=2*k;g.beginPath();g.moveTo(x-6*k,y-6*k);g.lineTo(x+6*k,y+6*k);g.moveTo(x+6*k,y-6*k);g.lineTo(x-6*k,y+6*k);g.stroke();}
     else{g.fillStyle=c.kind==="event-point"?"#6b7280":"#16627a";g.beginPath();g.moveTo(x,y-6*k);g.lineTo(x+6*k,y);g.lineTo(x,y+6*k);g.lineTo(x-6*k,y);g.closePath();g.fill();}
-    const nm=c.name.replace(/ \(.*\)$/,"");g.font=(c.kind==="tac"?"bold ":"italic ")+(11*k)+"px sans-serif";g.textAlign="left";g.lineWidth=3*k;g.strokeStyle="rgba(255,255,255,.85)";
-    const tx=c.kind==="tac"?nm.toUpperCase():nm;g.strokeText(tx,x+9*k,y+4*k);g.fillStyle=c.kind==="tac"?"#b0237d":c.kind==="vfr-waypoint"?"#8a2a9e":"#16404f";g.fillText(tx,x+9*k,y+4*k);});
+    const nm=c.name.replace(/ \(.*\)$/,"");const bold=c.kind==="tac"||c.kind==="pass";g.font=(bold?"bold ":"italic ")+(11*k)+"px sans-serif";g.textAlign="left";g.lineWidth=3*k;g.strokeStyle="rgba(255,255,255,.85)";
+    const tx=c.kind==="tac"?nm.toUpperCase():c.kind==="pass"?nm.toUpperCase()+" "+c.elevFt.toLocaleString("en-US"):nm;g.strokeText(tx,x+9*k,y+4*k);g.fillStyle=c.kind==="tac"?"#b0237d":c.kind==="vfr-waypoint"?"#8a2a9e":c.kind==="pass"?KCOL.pass:c.kind==="ski"?KCOL.ski:"#16404f";g.fillText(tx,x+9*k,y+4*k);});
   g.restore();};
 L.mapTap=function(x,y,dpr){let b=null;hits.forEach(h=>{const d=Math.hypot(h.x-x,h.y-y+6*dpr);if(d<22*dpr&&(!b||d<b.d))b={d,c:h.c};});return b?b.c:null;};
-const KIND={"tac":"VFR checkpoint (Denver TAC)","vfr-waypoint":"VFR waypoint (FAA)","pilot-info":"Landmark from FAA or airport pilot information","event-point":"Former FAA event reporting point"};
+const KIND={"tac":"VFR checkpoint (Denver TAC)","vfr-waypoint":"VFR waypoint (FAA)","pilot-info":"Landmark from FAA or airport pilot information","event-point":"Former FAA event reporting point","pass":"Mountain pass","ski":"Ski area","mtn":"Mountain landmark"};
 L.card=function(el,c,S){el.textContent="";el.hidden=false;const h=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const n in a){if(n==="text")e.textContent=a[n];else if(n==="onclick")e.onclick=a[n];else e.setAttribute(n,a[n]);}k.forEach(x=>x&&e.append(x));return e;};
   const rel=S?(L.distNM(S,c).toFixed(1)+" NM, bearing "+String(Math.round(L.brgMag(S,c))%360||360).padStart(3,"0")+"° magnetic"):"";
   const b=(t,fn)=>h("button",{class:"tb2",text:t,onclick:e=>{e.stopPropagation();fn();}});const msg=h("span",{class:"ft-note"});
   const src=h("div",{class:"sub"});src.append("Sources: ");(c.sources||[]).forEach((s,i)=>{if(i)src.append("; ");if(s.url){const a=h("a",{href:s.url,target:"_blank",rel:"noopener",text:s.title.split(/[:(]/)[0].split(",")[0].trim()});src.append(a);}else src.append(s.title.split(/[:(]/)[0].trim());});
-  el.append(h("h4",{text:c.name}),h("div",{class:"sub",text:KIND[c.kind]+(rel?" · "+rel:"")}),h("p",{text:"Look for: "+c.cue}),h("p",{class:"small",text:c.desc}),h("div",{class:"sub",text:"Position: "+c.coordSource+" ("+c.coordConfidence+")."}),src,
+  el.append(h("h4",{text:c.name}),h("div",{class:"sub",text:KIND[c.kind]+(c.elevFt?" · "+c.elevFt.toLocaleString("en-US")+" ft":"")+(rel?" · "+rel:"")}),h("p",{text:"Look for: "+c.cue}),h("p",{class:"small",text:c.desc}),h("div",{class:"sub",text:"Position: "+c.coordSource+" ("+c.coordConfidence+")."}),src,
     h("div",{class:"ft-row"},window.FGPS&&S?b("Direct to",()=>{if(FGPS.powered&&!FGPS.powered(S)){msg.textContent="GPS has no power.";return;}FGPS.directTo(S,{id:c.id,name:c.name,kind:"VRP",x:c.x,z:c.z});msg.textContent="Direct to "+c.name+" set on the GPS.";}):null,
       b(L.showMarkers?"Hide 3D labels":"Show 3D labels",()=>{L.setMarkers(!L.showMarkers);msg.textContent=L.showMarkers?"Checkpoint labels shown in the 3D view.":"Labels hidden.";}),b("Close",()=>{el.hidden=true;}),msg));};
 L.nearestText=function(S){if(!S||!L.cps.length)return "";const n=L.nearest(S);if(!n||n.d>40)return "";return " · CP "+n.cp.name.replace(/ \(.*\)$/,"")+" "+String(Math.round(n.brg)%360||360).padStart(3,"0")+"° "+n.d.toFixed(1)+" NM";};

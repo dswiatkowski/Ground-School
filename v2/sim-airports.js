@@ -24,7 +24,7 @@ function alpha(){if(alphaTex)return alphaTex;const c=document.createElement("can
   for(let i=0;i<14;i++){const v=Math.round(255*(i+1)/14);g.fillStyle=`rgb(${v},${v},${v})`;const r=6+i*1.2;g.beginPath();if(g.roundRect)g.roundRect(r,r,128-2*r,128-2*r,18);else g.rect(r,r,128-2*r,128-2*r);g.fill();}
   alphaTex=new T.CanvasTexture(c);alphaTex.wrapS=alphaTex.wrapT=T.ClampToEdgeWrapping;return alphaTex;}
 function matFor(id){if(mats[id])return mats[id];const m=new T.MeshLambertMaterial({transparent:true,alphaMap:alpha(),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,depthWrite:false});
-  m.visible=false;m.color.setScalar(dim);mats[id]=m;if(A.matHook)A.matHook(m);
+  m.visible=false;m.color.setScalar(dim);mats[id]=m;if(A.matHook)A.matHook(m,id);
   const im=new Image();im.onload=()=>{const t=new T.Texture(im);t.anisotropy=8;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;m.map=t;m.visible=true;m.needsUpdate=true;
     /* a small copy for sampling roof colors and forests */
     const c=document.createElement("canvas"),k=Math.min(1,768/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.drawImage(im,0,0,c.width,c.height);

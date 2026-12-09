@@ -1,41 +1,57 @@
-/* Centennial (KAPA) airfield surface: runways, blast pads, markings, taxiways, aprons, holding positions, signs, grass and lights.
-   Sources (details in notes/SIM.md, "Centennial airfield surface"):
-   - Runway ends and elevations: FAA 5010 airport master record via AirNav.com (retrieved 2026-12-08). These replace the OurAirports
-     ends for KAPA, which put the 35R and 35L ends 13 to 19 m east of the pavement seen in the USGS photo.
-   - Lengths, widths, lighting, displaced threshold, approach aids: FAA Chart Supplement SW, Oct 29 to Dec 24 2026.
-   - Marking category per end (17L/35R precision, others nonprecision): FAA 5010 via AirNav, confirmed in the USGS photo.
+/* Detailed airfield surfaces: runways, blast pads, markings, taxiways, aprons, holding positions, signs, grass and lights,
+   for every field listed in FKFIELD.fields. Centennial (KAPA) was the first; the others use the same code with their own table entry
+   and data file. Sources per field are in notes/FIELDS.md; the KAPA sources are in notes/SIM.md ("Centennial airfield surface").
+   - Runway ends and elevations: FAA 5010 airport master record via AirNav.com (replace the OurAirports ends).
+   - Lengths, widths, lighting, displaced thresholds, approach aids: FAA Chart Supplement SW, Oct 29 to Dec 24 2026.
+   - Marking category per end (precision, nonprecision, basic): FAA 5010 via AirNav.
    - Marking dimensions: FAA AC 150/5340-1M, Standards for Airport Markings (2019, Change 1 2020).
    - Blast pads, aprons, taxiways (with refs), holding positions, aerodrome boundary: OpenStreetMap contributors (ODbL).
-   - Beacon at the tower: FAA airport diagram AL-5715 ("TWR/BCN").
-   Simulator values (no source) are marked SIM in the comments. */
+   Simulator values (no source) are marked SIM in the comments.
+   Cost: the runways and runway lights of every listed field are built when the world is built (one mesh per runway and one point cloud
+   per field, replacing the generic runway meshes). The rest (taxiways, aprons, markings, signs, taxiway lights, grass) is built only for
+   the nearest one or two fields within K.LOAD of the airplane and removed beyond K.UNLOAD. */
 (function(){
 "use strict";
 const K={};window.FKFIELD=K;
 const FT=0.3048,W=window.FWORLD;
-/* FAA 5010 runway end coordinates (degrees, minutes) and elevations (ft), via AirNav */
-const END={"17L":[39,35.048662,104,51.088380,5793.0],"35R":[39,33.402900,104,51.012350,5884.9],"17R":[39,34.739158,104,51.223140,5803.7],
-  "35L":[39,33.587100,104,51.169833,5868.7],"10":[39,34.373745,104,50.892795,5824.1],"28":[39,34.090992,104,49.939033,5793.8]};
-const PREC={"17L":1,"35R":1};               /* precision markings (5010 marking type) */
-const INSTR={"17L":1,"35R":1,"28":1};       /* ends with an instrument approach (ILS or LOC 35R, RNAV 35R, RNAV Y / RNP Z 17L, RNAV 28): caution zone edge lights */
-const ILS_HOLD=[4.7,1133.1];                /* OSM untagged holding_position node on taxiway A, matches "ILS HOLD" on the FAA diagram */
-let D=null;K.ownsTaxiLights=id=>id==="KAPA";K.stats={};
+K.LOAD=18000;K.UNLOAD=24000;K.CORE=80000;
+/* Field table. end: FAA 5010 runway end coordinates (degrees, minutes) and elevations (ft), via AirNav. mk: marking category per end
+   from the 5010 record (P precision, N nonprecision, B basic; default N). instr: ends with a straight-in instrument approach (caution zone
+   edge lights). dt: displaced threshold override in ft (Chart Supplement). cl, tdz: centerline and touchdown zone lights (Chart Supplement).
+   ils: ILS critical area holds {p:[x,z], dir: taxi direction the hold faces}. autoHold: distance in ft from the runway centerline at which a
+   runway holding position is drawn on a taxiway that OSM gives no hold for (SIM: a typical design value, see notes/FIELDS.md). */
+K.fields={
+  KAPA:{data:"kapa-field.json",
+    end:{"17L":[39,35.048662,104,51.088380,5793.0],"35R":[39,33.402900,104,51.012350,5884.9],"17R":[39,34.739158,104,51.223140,5803.7],
+      "35L":[39,33.587100,104,51.169833,5868.7],"10":[39,34.373745,104,50.892795,5824.1],"28":[39,34.090992,104,49.939033,5793.8]},
+    mk:{"17L":"P","35R":"P"},instr:{"17L":1,"35R":1,"28":1},
+    ils:[{p:[4.7,1133.1],dir:[0,1]}]/* OSM untagged holding_position node on taxiway A, matches "ILS HOLD" on the FAA diagram; faces aircraft taxiing south */}
+};
+const fieldIds=()=>Object.keys(K.fields).filter(id=>!K.fields[id].off);
+const CATN={B:0,N:1,P:2};
+let CFG=null,PREC={},CAT=()=>1;/* set per field while building */
+const sgnName=id=>id.replace(/^0+(?=\d)/,"");/* "03" is painted and signed as "3" */
+const DATA={};K.ownsTaxiLights=id=>!!K.fields[id]&&!K.fields[id].off;K.stats={};K.state={};K.holds=[];
 
-/* ---------- data: correct the KAPA runway ends before the world flattens the ground under them ---------- */
-function fixRunways(){const ap=(W.airports||[]).find(a=>a.id==="KAPA");if(!ap||!W.T)return;
+/* ---------- data: correct the runway ends before the world flattens the ground under them ---------- */
+function fixRunways(){fieldIds().forEach(id=>{const ap=(W.airports||[]).find(a=>a.id===id);const cfg=K.fields[id];if(!ap||!W.T||!cfg.end)return;
   const ll=e=>W.llToXZ(e[0]+e[1]/60,-(e[2]+e[3]/60));
-  ap.rw.forEach(r=>{const a=END[r.le],b=END[r.he];if(!a||!b)return;const p=ll(a),q=ll(b);r.lx=p[0];r.lz=p[1];r.hx=q[0];r.hz=q[1];r.lel=a[4];r.hel=b[4];});}
+  ap.rw.forEach(r=>{const a=cfg.end[r.le],b=cfg.end[r.he];if(!a||!b)return;const p=ll(a),q=ll(b);r.lx=p[0];r.lz=p[1];r.hx=q[0];r.hz=q[1];r.lel=a[4];r.hel=b[4];
+    if(cfg.dt){if(cfg.dt[r.le]!=null)r.ldt=cfg.dt[r.le];if(cfg.dt[r.he]!=null)r.hdt=cfg.dt[r.he];}if(cfg.wid&&cfg.wid[r.le+"/"+r.he])r.wid=cfg.wid[r.le+"/"+r.he];});});}
 if(W){
-  const ol=W.load;W.load=async function(base){K.base=base||"";try{D=await (await fetch((base||"")+"terrain/airports/kapa-field.json")).json();}catch(e){D=null;}return ol.apply(this,arguments);};
-  const op=W.prepRunways;W.prepRunways=function(){fixRunways();const r=op.apply(this,arguments);K.rws=(W.rws||[]).filter(R=>R.ap&&R.ap.id==="KAPA");K.rws.forEach(R=>{R.skip3d=true;});return r;};
-  /* The terrain mesh near the field has 62.5 m triangles. Where the ground beside a runway is higher than the runway, a triangle that spans the
-     runway edge would rise through the flat pavement. So within 75 m of a KAPA runway the ground is kept no higher than the runway, rising
+  const ol=W.load;W.load=async function(base){K.base=base||"";await Promise.all(fieldIds().map(async id=>{try{DATA[id]=await (await fetch((base||"")+"terrain/airports/"+K.fields[id].data)).json();}catch(e){DATA[id]=null;}}));return ol.apply(this,arguments);};
+  const op=W.prepRunways;W.prepRunways=function(){fixRunways();const r=op.apply(this,arguments);const ids=fieldIds();
+    K.rws=(W.rws||[]).filter(R=>R.ap&&ids.indexOf(R.ap.id)>=0&&K.fields[R.ap.id].end[R.r.le]&&K.fields[R.ap.id].end[R.r.he]);K.rws.forEach(R=>{R.skip3d=true;const m=R.hw+75+80+60;
+      R.kbb=[Math.min(R.lx,R.lx+R.ux*R.len)-m,Math.max(R.lx,R.lx+R.ux*R.len)+m,Math.min(R.lz,R.lz+R.uz*R.len)-m,Math.max(R.lz,R.lz+R.uz*R.len)+m];});return r;};
+  /* The terrain mesh near a field has 62.5 m triangles. Where the ground beside a runway is higher than the runway, a triangle that spans the
+     runway edge would rise through the flat pavement. So within 75 m of a detailed runway the ground is kept no higher than the runway, rising
      back to the natural ground at 12 percent beyond that (SIM shaping; changes the ground by at most a few meters, on grass only). */
-  const og=W.ground;W.ground=function(x,z){const g=og.call(W,x,z);const L=K.rws;if(!L||!L.length||Math.abs(x)>4000||Math.abs(z)>4000)return g;
-    for(const R of L){const px=x-R.lx,pz=z-R.lz,t=px*R.ux+pz*R.uz,s=Math.abs(-px*R.uz+pz*R.ux),pad=80,band=R.hw+75;
+  const og=W.ground;W.ground=function(x,z){const g=og.call(W,x,z);const L=K.rws;if(!L||!L.length)return g;
+    for(const R of L){const b=R.kbb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;const px=x-R.lx,pz=z-R.lz,t=px*R.ux+pz*R.uz,s=Math.abs(-px*R.uz+pz*R.ux),pad=80,band=R.hw+75;
       const over=Math.max(0,-t-pad,t-R.len-pad),lat=Math.max(0,s-band),dd=Math.hypot(over,lat);if(dd>60)continue;
       const tc=Math.max(0,Math.min(R.len,t)),e=R.e0+(R.e1-R.e0)*tc/R.len,cap=e+dd*0.12;if(g.h>cap)g.h=cap;}
     return g;};
-  const ob=W.build;W.build=function(){const R=ob.apply(this,arguments);try{attach(R);}catch(e){console.error("KAPA field: "+(e&&e.stack||e));}return R;};}
+  const ob=W.build;W.build=function(){const R=ob.apply(this,arguments);try{attach(R);}catch(e){console.error("Airfield detail: "+(e&&e.stack||e));}return R;};}
 
 /* ---------- stroke font: original clean vector strokes approximating the FAA runway numeral and sign shapes (no font files) ---------- */
 const GL={"0":[[[0,1],[0,5],[1,6],[3,6],[4,5],[4,1],[3,0],[1,0],[0,1]]],"1":[[[1.1,1.1],[2.4,0],[2.4,6]]],
@@ -52,7 +68,6 @@ function strokeGlyph(g,ch,x,y,w,h,lw){const P=GL[ch];if(!P)return;const r=lw/2,s
   g.beginPath();P.forEach(line=>line.forEach((p,i)=>{const X=x+r+p[0]*sx,Y=y+r+p[1]*sy;i?g.lineTo(X,Y):g.moveTo(X,Y);}));g.stroke();}
 
 /* ---------- shared shader pieces ---------- */
-let T=null,U=null;
 const NOISE=`float kH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float kN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(kH(i),kH(i+vec2(1,0)),f.x),mix(kH(i+vec2(0,1)),kH(i+vec2(1,1)),f.x),f.y);}
 #if __VERSION__ >= 300
@@ -85,25 +100,36 @@ function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){co
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;let t=((px-a[0])*dx+(pz-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));const x=a[0]+dx*t,z=a[1]+dz*t;return {d:Math.hypot(px-x,pz-z),t,x,z};}
 function densify(P,step){const out=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/step));for(let k=1;k<=n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}return out;}
 
-/* ---------- build everything for KAPA ---------- */
-function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const FA=window.FAIRPORT,F=FA&&FA.info?FA.info("KAPA"):null;
-  U={uKq:{value:R.q?R.q.fx:1},uKDay:{value:1},uKSeason:{value:0},uKBias:{value:1}};K.U=U;
-  const scene=R.scene,group=new T.Group();group.name="kapa-field";scene.add(group);K.group=group;
-  const rws=W.rws.filter(r=>r.ap===ap);const taxi=(F&&F.taxi)||[],holds=(F&&F.hold)||[],aprons=(D&&D.apron)||[];
-  /* runway frame helpers: a = meters along from the le end, l = meters right of the le-to-he direction */
-  rws.forEach(Rw=>{Rw.kpad=[0,0];((D&&D.stop)||[]).forEach(s=>{if(s.r!==Rw.r.le+"/"+Rw.r.he)return;s.p.forEach(q=>{const a=(q[0]-Rw.lx)*Rw.ux+(q[1]-Rw.lz)*Rw.uz;if(a<0)Rw.kpad[0]=Math.max(Rw.kpad[0],-a);if(a>Rw.len)Rw.kpad[1]=Math.max(Rw.kpad[1],a-Rw.len);});});});
-  const P=(Rw,a,l)=>[Rw.lx+Rw.ux*a-Rw.uz*l,Rw.lz+Rw.uz*a+Rw.ux*l];
-  const local=(Rw,x,z)=>{const px=x-Rw.lx,pz=z-Rw.lz;return [px*Rw.ux+pz*Rw.uz,-px*Rw.uz+pz*Rw.ux];};
-  const onRunway=(x,z,m)=>rws.some(Rw=>{const [a,l]=local(Rw,x,z);return Math.abs(l)<Rw.hw+m&&a>-Rw.kpad[0]-m&&a<Rw.len+Rw.kpad[1]+m;});
-  const elevAt=(Rw,a)=>{const t=Math.max(0,Math.min(1,a/Rw.len));return Rw.e0+(Rw.e1-Rw.e0)*t;};
-  let dc=0;const add=(m)=>{group.add(m);dc++;return m;};
+function fixUp(g){/* make every triangle face up */const p=g.attributes.position.array,ix=g.index.array;for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3;
+    const ux=p[b]-p[a],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vz=p[c+2]-p[a+2];if(uz*vx-ux*vz<0){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t;}}g.computeVertexNormals();}
 
-  /* ===== 1-2. runways, blast pads and markings: one mesh per runway, markings evaluated in the shader (crisp at any range) ===== */
-  const glyphTex=(()=>{const c=document.createElement("canvas");c.width=2048;c.height=512;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,2048,512);
+/* ---------- per field: runway frame helpers ---------- */
+function prep(S){const ap=S.ap,D=S.D;const rws=K.rws.filter(r=>r.ap===ap);S.rws=rws;
+  rws.forEach(Rw=>{Rw.kpad=[0,0];((D&&D.stop)||[]).forEach(s=>{if(s.r!==Rw.r.le+"/"+Rw.r.he&&s.r!==sgnName(Rw.r.le)+"/"+sgnName(Rw.r.he))return;s.p.forEach(q=>{const a=(q[0]-Rw.lx)*Rw.ux+(q[1]-Rw.lz)*Rw.uz;if(a<0)Rw.kpad[0]=Math.max(Rw.kpad[0],-a);if(a>Rw.len)Rw.kpad[1]=Math.max(Rw.kpad[1],a-Rw.len);});});});
+  /* runway frame helpers: a = meters along from the le end, l = meters right of the le-to-he direction */
+  S.P=(Rw,a,l)=>[Rw.lx+Rw.ux*a-Rw.uz*l,Rw.lz+Rw.uz*a+Rw.ux*l];
+  S.local=(Rw,x,z)=>{const px=x-Rw.lx,pz=z-Rw.lz;return [px*Rw.ux+pz*Rw.uz,-px*Rw.uz+pz*Rw.ux];};
+  S.onRunway=(x,z,m)=>rws.some(Rw=>{const [a,l]=S.local(Rw,x,z);return Math.abs(l)<Rw.hw+m&&a>-Rw.kpad[0]-m&&a<Rw.len+Rw.kpad[1]+m;});
+  S.elevAt=(Rw,a)=>{const t=Math.max(0,Math.min(1,a/Rw.len));return Rw.e0+(Rw.e1-Rw.e0)*t;};}
+function useCfg(S){CFG=S.cfg;PREC={};const mk=S.cfg.mk||{};Object.keys(mk).forEach(k=>{if(mk[k]==="P")PREC[k]=1;});CAT=id=>{const c=mk[id];return c==null?1:CATN[c];};}
+
+/* a light buffer: one point cloud, color per direction */
+function lightBuf(){const L={p:[],c1:[],c2:[],d:[],s:[]};
+  L.light=(x,z,y,c1,c2,dir,mode,size)=>{L.p.push(x,y,z);L.c1.push(...c1);L.c2.push(...c2);L.d.push(dir?dir[0]:0,dir?dir[1]:0,mode);L.s.push(size||1);};
+  L.mesh=()=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(L.p,3));g.setAttribute("c1",new T.Float32BufferAttribute(L.c1,3));g.setAttribute("c2",new T.Float32BufferAttribute(L.c2,3));
+    g.setAttribute("ld",new T.Float32BufferAttribute(L.d,3));g.setAttribute("ls",new T.Float32BufferAttribute(L.s,1));const p=new T.Points(g,lightMat);p.frustumCulled=false;p.renderOrder=8;return p;};return L;}
+const WH=[1,0.95,0.82],YE=[1,0.78,0.25],RE=[1,0.12,0.08],GR=[0.25,1,0.45],BL=[0.25,0.45,1],NO=[0,0,0];
+let T=null,U=null,glyphTex=null,lightMat=null,SC=null;
+
+/* ===== core: runways, blast pads, markings and runway lights (built for every listed field when the world is built) ===== */
+function buildCore(S,R){useCfg(S);const cfg=S.cfg,ap=S.ap,rws=S.rws,P=S.P,elevAt=S.elevAt;const group=new T.Group();group.name="field-core-"+S.id;SC.add(group);S.core=group;
+  let dc=0;const add=(m)=>{group.add(m);dc++;return m;};
+  glyphTex=glyphTex||(()=>{const c=document.createElement("canvas");c.width=2048;c.height=512;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,2048,512);
     if("filter" in g)g.filter="blur(5px)";g.strokeStyle="#fff";g.lineWidth=32;g.lineJoin="miter";g.lineCap="butt";
     "0123456789LRC".split("").forEach((ch,i)=>strokeGlyph(g,ch,i*128+6,64,116,384,32));
     const t=new T.CanvasTexture(c);t.anisotropy=8;t.minFilter=T.LinearMipmapLinearFilter;return t;})();
   const slot=ch=>"0123456789LRC".indexOf(ch);
+
   const RWFRAG=`
  vec2 r=vRw;bool he=r.x>uRA.x*0.5;vec4 E=he?uHe:uLe;vec4 G=he?uGHe:uGLe;
  float hw=uRA.y,Wd=hw*2.0,L=uRA.x;
@@ -114,13 +140,13 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
  if(!pad){
   if(d>=0.0){
    float nps=Wd>=149.0?6.0:Wd>=99.0?4.0:Wd>=74.0?3.0:2.0;
-   if(d<175.0){float k=floor((al-5.75)/11.5);if(k>=0.0&&k<nps){float x0=5.75+k*11.5;wm=max(wm,kBox(vec2(al,d),vec2(x0,20.0),vec2(x0+5.75,170.0),aa));}}
-   float d0=190.0;
-   if(G.z>=0.0){vec2 uv=vec2((lat+10.0)/20.0,(d-d0)/60.0);if(uv.x>0.0&&uv.x<1.0&&uv.y>0.0&&uv.y<1.0){float gg=texture2D(uKGlyph,vec2((G.z+uv.x)/16.0,(64.0+uv.y*384.0)/512.0)).r;float w=max(KFW(gg)*0.8,0.03);wm=max(wm,smoothstep(0.5-w,0.5+w,gg));}d0=270.0;}
-   if(d>d0&&d<d0+60.0){float x0=lat<0.0?-27.5:7.5;float s=lat<0.0?G.x:G.y;vec2 uv=vec2((lat-x0)/20.0,(d-d0)/60.0);
+   if(d<175.0&&E.w>0.5){float k=floor((al-5.75)/11.5);if(k>=0.0&&k<nps){float x0=5.75+k*11.5;wm=max(wm,kBox(vec2(al,d),vec2(x0,20.0),vec2(x0+5.75,170.0),aa));}}
+   float d0=E.w>0.5?190.0:20.0;
+   if(G.z>=0.0){vec2 uv=vec2((lat+10.0)/20.0,(d-d0)/60.0);if(uv.x>0.0&&uv.x<1.0&&uv.y>0.0&&uv.y<1.0){float gg=texture2D(uKGlyph,vec2((G.z+uv.x)/16.0,(64.0+uv.y*384.0)/512.0)).r;float w=max(KFW(gg)*0.8,0.03);wm=max(wm,smoothstep(0.5-w,0.5+w,gg));}d0+=80.0;}
+   if(d>d0&&d<d0+60.0){float x0=lat<0.0?-27.5:7.5;float s=lat<0.0?G.x:G.y;if(G.w<1.5){x0=-10.0;s=G.x;}vec2 uv=vec2((lat-x0)/20.0,(d-d0)/60.0);
     if(uv.x>0.0&&uv.x<1.0){float gg=texture2D(uKGlyph,vec2((s+uv.x)/16.0,(64.0+uv.y*384.0)/512.0)).r;float w=max(KFW(gg)*0.8,0.03);wm=max(wm,smoothstep(0.5-w,0.5+w,gg));}}
    float ai=Wd>=149.0?36.0:Wd>=99.0?24.0:Wd>=74.0?18.0:14.4,aw=Wd>=149.0?30.0:Wd>=99.0?20.0:Wd>=74.0?15.0:12.0,alen=L-uLe.x-uHe.x>=4200.0?150.0:100.0;
-   wm=max(wm,kBox(vec2(al,d),vec2(ai,1020.0),vec2(ai+aw,1020.0+alen),aa));
+   if(E.w>0.5)wm=max(wm,kBox(vec2(al,d),vec2(ai,1020.0),vec2(ai+aw,1020.0+alen),aa));
    if(E.z>0.5){float f=Wd/150.0,bw=6.0*f,bs=5.0*f,bi=36.0*f;
     for(int i=0;i<5;i++){float D=i==0?500.0:i==1?1500.0:i==2?2000.0:i==3?2500.0:3000.0;float nb=i==0?3.0:i<3?2.0:1.0;
      if(abs(D+37.5-(L-uLe.x-uHe.x)*0.5)<900.0+37.5)continue;
@@ -134,7 +160,7 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
      if(u>=26.0&&u<150.0)m1=max(m1,1.0-smoothstep(0.75-aa.x,0.75+aa.x,al));}
    float ah=q-15.0;if(ah>0.0&&ah<30.0&&E.x>60.0){float c1=0.17*Wd,c2=0.39*Wd;float lx=min(abs(al-c1),abs(al-c2));m1=max(m1,(1.0-smoothstep(4.0-aa.y*3.0,4.0+aa.y*3.0,abs(ah-lx*4.0)))*step(lx,7.5));}
    wm=max(wm,m1);}
-  float cw=E.z>0.5||(he?uLe.z:uHe.z)>0.5?3.0:1.5;
+  float cw=E.z>0.5||(he?uLe.z:uHe.z)>0.5?3.0:max(E.w,he?uLe.w:uHe.w)<0.5?1.0:1.5;
   float s0=uRB.x,s1=L-uRB.y;
   if(r.x>s0&&r.x<s1&&mod(r.x-s0,200.0)<120.0)wm=max(wm,kBox(vec2(lat,mod(r.x-s0,200.0)),vec2(-cw*0.5,0.0),vec2(cw*0.5,120.0),vec2(aa.x,0.001)));
   if(uRB.z>0.5)wm=max(wm,kBox(vec2(al,0.5),vec2(hw-3.0,0.0),vec2(hw,1.0),vec2(aa.x,0.001)));
@@ -165,14 +191,78 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
       if(i>0&&j>0){const k=i*5+j;idx.push(k-6,k-5,k-1,k-5,k,k-1);}});});
     /* triangle winding: the strip normals must point up */
     const g=geo(pos,{aRw:{a:rw,n:2}},idx);fixUp(g);
-    const le=Rw.r.le,hi=Rw.r.he,gs=id=>{const n=id.replace(/[LRC]$/,""),l=id.slice(n.length);return new T.Vector4(slot(n[0]),slot(n[1]||n[0]),l?slot(l):-1,n.length);};
-    const desig=id=>/[LRC]$/.test(id)?330:250;
-    const uni={uRA:{value:new T.Vector2(L/FT,hw/FT)},uLe:{value:new T.Vector4(Rw.r.ldt||0,Rw.kpad[0]/FT,PREC[le]?1:0,0)},uHe:{value:new T.Vector4(Rw.r.hdt||0,Rw.kpad[1]/FT,PREC[hi]?1:0,0)},
+    const le=Rw.r.le,hi=Rw.r.he,gs=id=>{const n=id.replace(/[LRC]$/,"").replace(/^0+(?=\d)/,""),l=id.slice(id.replace(/[LRC]$/,"").length);return new T.Vector4(slot(n[0]),slot(n[1]||n[0]),l?slot(l):-1,n.length);};
+    const desig=id=>CAT(id)>0?(/[LRC]$/.test(id)?330:250):(/[LRC]$/.test(id)?160:80);
+    const uni={uRA:{value:new T.Vector2(L/FT,hw/FT)},uLe:{value:new T.Vector4(Rw.r.ldt||0,Rw.kpad[0]/FT,PREC[le]?1:0,CAT(le))},uHe:{value:new T.Vector4(Rw.r.hdt||0,Rw.kpad[1]/FT,PREC[hi]?1:0,CAT(hi))},
       uGLe:{value:gs(le)},uGHe:{value:gs(hi)},uRB:{value:new T.Vector3((Rw.r.ldt||0)+desig(le)+40,(Rw.r.hdt||0)+desig(hi)+40,PREC[le]||PREC[hi]?1:0)},
       uKCol:{value:new T.Color(0.40,0.40,0.40)},uKGlyph:{value:glyphTex}};
     const m=lam({transparent:true,depthWrite:true},"rw",{uni,vsDecl:"attribute vec2 aRw;varying vec2 vRw;",vs:"vRw=aRw;",fsDecl:"varying vec2 vRw;uniform vec2 uRA;uniform vec4 uLe,uHe,uGLe,uGHe;uniform vec3 uRB,uKCol;uniform sampler2D uKGlyph;",frag:RWFRAG});
     m.userData.uni=uni;rwMats.push({m,Rw});const mesh=new T.Mesh(g,m);mesh.renderOrder=3;mesh.receiveShadow=true;add(mesh);});
+  S.rwMats=rwMats;
 
+
+  lightMat=lightMat||new T.ShaderMaterial({uniforms:{uInt:{value:1},uSz:{value:1},uPix:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,
+    vertexShader:`attribute vec3 c1,c2,ld;attribute float ls;uniform float uInt,uSz,uPix;varying vec3 vC;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
+#include <logdepthbuf_vertex>
+ vec3 tc=cameraPosition-position;float dist=length(tc);vec2 h=normalize(tc.xz+vec2(1e-4));vec3 col=c1;
+ if(ld.z>0.5){float f=dot(h,ld.xy);float up=clamp(tc.y/dist,0.0,1.0);float beam=1.0-smoothstep(0.25,0.6,up);
+  col=f>=0.0?c1*smoothstep(-0.05,0.3,f):c2*smoothstep(-0.05,0.3,-f);col*=beam;}
+ float b=clamp(600.0/dist,0.5,1.0);vC=col*uInt*(0.55+0.45*b);
+ gl_PointSize=max(1.5,ls*uSz*uPix*clamp(9.0*sqrt(150.0/max(dist,1.0)),3.0,12.0));
+ if(dot(col,col)<0.0004)gl_PointSize=0.0;}`,
+    fragmentShader:`varying vec3 vC;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+void main(){
+#include <logdepthbuf_fragment>
+ float r=length(gl_PointCoord-0.5);float a=1.0-smoothstep(0.12,0.5,r);gl_FragColor=vec4(vC*a*1.4,a);}`});
+
+  /* ===== 6. lights: one point cloud with direction-dependent color ===== */
+  const L=lightBuf(),light=L.light;
+  rws.forEach(Rw=>{const Lft=Rw.len/FT,ldt=(Rw.r.ldt||0),hdt=(Rw.r.hdt||0),le=Rw.r.le,hi=Rw.r.he;
+    /* edge lights (MIRL or HIRL per the Chart Supplement) at equal spacing of no more than 200 ft, 2 ft outside the edge */
+    const n=Math.ceil(Lft/200);const cz=(a,instr)=>instr&&a>Lft-Math.min(2000,Lft/2);
+    for(let i=0;i<=n;i++){const a=i*Lft/n;
+      const leC=a<ldt-1?RE:(cz(a,(cfg.instr||{})[le])?YE:WH),heA=Lft-a,heC=heA<hdt-1?RE:(cz(heA,(cfg.instr||{})[hi])?YE:WH);
+      [-1,1].forEach(sd=>{const [x,z]=P(Rw,a*FT,sd*(Rw.hw+0.6));light(x,z,elevAt(Rw,a*FT)+0.36,leC,heC,[-Rw.ux,-Rw.uz],1,1);});}
+    /* threshold (green) and runway end (red) lights; precision runway across the width at 10 ft, others in groups of four each side (SIM count) */
+    [["le",0,ldt,-1],["he",Rw.len,hdt,1]].forEach(([end,aEnd,dt,out])=>{const prec=PREC[Rw.r[end]],fx=Rw.ux*out,fz=Rw.uz*out;/* (fx,fz) points outward, toward the approach */
+      const lats=[];if(prec){for(let o=-Rw.hw;o<=Rw.hw+0.01;o+=3.05)lats.push(o);}else{for(let k=0;k<4;k++){lats.push(-Rw.hw+k*3.05,Rw.hw-k*3.05);}}
+      const ap_=aEnd+out*0.6,y=elevAt(Rw,aEnd)+0.3;
+      if(!dt){lats.forEach(o=>{const [x,z]=P(Rw,ap_,o);light(x,z,y,GR,RE,[fx,fz],1,1.1);});}
+      else{lats.forEach(o=>{const [x,z]=P(Rw,ap_,o);light(x,z,y,RE,NO,[-fx,-fz],2,1.1);});
+        const at=aEnd-out*dt*FT;for(let k=0;k<5;k++)[-1,1].forEach(sd=>{const [x,z]=P(Rw,at,sd*(Rw.hw+1+k*3.05));light(x,z,elevAt(Rw,at)+0.3,GR,NO,[fx,fz],2,1.1);});}});
+    /* runway centerline lights (Chart Supplement "CL"): every 50 ft, white; for the last 3,000 ft alternating red and white, last 1,000 ft red (AC 150/5340-30) */
+    if(cfg.cl&&(cfg.cl[le]||cfg.cl[hi])){const n2=Math.floor(Lft/50);for(let i=1;i<n2;i++){const a=i*50,ra=Lft-a;/* remaining distance for a pilot landing on le is Lft-a */
+      const col=rem=>rem<1000?RE:rem<3000?(i%2?RE:WH):WH;const [x,z]=P(Rw,a*FT,0.25);light(x,z,elevAt(Rw,a*FT)+0.08,col(ra),col(a),[-Rw.ux,-Rw.uz],1,0.85);}}
+    /* touchdown zone lights (Chart Supplement "TDZL"): rows of three white lights each side of the centerline, every 100 ft to 3,000 ft (layout from AC 150/5340-30, simplified) */
+    [["le",0,1],["he",Rw.len,-1]].forEach(([end,aEnd,dir])=>{if(!(cfg.tdz&&cfg.tdz[Rw.r[end]]))return;const dt=(end==="le"?ldt:hdt)*FT;
+      for(let a=100;a<=Math.min(3000,Lft/2);a+=100){const al=aEnd+dir*(dt+a*FT);[-1,1].forEach(sd=>{for(let k=0;k<3;k++){const [x,z]=P(Rw,al,sd*(11+k*1.5));light(x,z,elevAt(Rw,al)+0.08,WH,NO,[-Rw.ux*dir,-Rw.uz*dir],2,0.8);}});}});});
+
+  if(L.p.length)add(L.mesh());
+  K.stats[S.id]={coreDrawCalls:dc,runwayLights:L.p.length/3};}
+
+/* holds from OSM: named "A15@17L/35R" or unnamed (runway and taxiway found here) */
+function holdsFor(S){const D=S.D,F=S.F;return (D&&D.hold)||(F&&F.hold)||[];}
+
+/* ===== detail: taxiways, aprons, holds, signs, taxiway lights, grass (nearest fields only) ===== */
+function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,ap=S.ap,D=S.D,F=S.F,rws=S.rws,P=S.P,local=S.local,onRunway=S.onRunway,elevAt=S.elevAt;
+  const group=new T.Group();group.name="field-detail-"+S.id;SC.add(group);S.group=group;S.disp=[];S.gone=false;
+  const taxi=(D&&D.taxi)||(F&&F.taxi)||[],aprons=(D&&D.apron)||[];
+  let dc=0;const add=(m)=>{group.add(m);dc++;return m;};
+  /* an unnamed OSM hold (or one made by autoHold) gets its runway from the geometry and its name from the OSM taxiway ref, if any */
+  const resolveHold=h=>{if(h.n&&h.n.indexOf("@")>0&&h.n.split("@")[1])return h;let best=null,bd=1e9;rws.forEach(Rw=>{const [a,l]=local(Rw,h.x,h.z);if(a<-60||a>Rw.len+60)return;if(Math.abs(l)<bd){bd=Math.abs(l);best=Rw;}});
+    if(!best||bd>140)return null;let tn="",td=1e9;taxi.forEach(tw=>{for(let i=0;i<tw.p.length-1;i++){const s=segDist(h.x,h.z,tw.p[i],tw.p[i+1]);if(s.d<td){td=s.d;tn=tw.r||"";}}});
+    return {n:(td<12?tn:"")+"@"+best.r.le+"/"+best.r.he,x:h.x,z:h.z};};
+  const holds=holdsFor(S).slice();
+  /* autoHold: a holding position on every taxiway that crosses onto a runway where OSM has none within 60 m (SIM distance from the table) */
+  if(cfg.autoHold){const dist=cfg.autoHold*FT;taxi.forEach(tw=>{const Pd=densify(tw.p,1.0);rws.forEach(Rw=>{const lim=Rw.hw+dist;
+      for(let i=1;i<Pd.length;i++){const [a0,l0]=local(Rw,Pd[i-1][0],Pd[i-1][1]),[a1,l1]=local(Rw,Pd[i][0],Pd[i][1]);if(a1<-Rw.kpad[0]-30||a1>Rw.len+Rw.kpad[1]+30)continue;
+        if((Math.abs(l0)-dist)*(Math.abs(l1)-dist)>0)continue;const dx=Pd[i][0]-Pd[i-1][0],dz=Pd[i][1]-Pd[i-1][1],L=Math.hypot(dx,dz)||1;if(Math.abs((dx*Rw.ux+dz*Rw.uz)/L)>0.87)continue;/* not along a parallel taxiway */
+        const q=Pd[i];if(holds.some(h=>Math.hypot(h.x-q[0],h.z-q[1])<60))continue;holds.push({n:(tw.r||"")+"@"+Rw.r.le+"/"+Rw.r.he,x:q[0],z:q[1],auto:1});}});});}
   /* ===== 3. taxiways and aprons ===== */
   const apPolys=aprons.map(a=>a.p);const onApron=(x,z)=>apPolys.some(p=>inPoly(p,x,z));
   const tx={pos:[],t:[],c:[],idx:[]},mk={pos:[],m:[],h:[],c:[],idx:[]};
@@ -229,6 +319,7 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
  if(uKq>0.5)c*=1.0+(kN(vKW.xz*8.0)-0.5)*0.10*(1.0-smoothstep(0.03,0.12,KFW(vKW.x)));
  diffuseColor.rgb=c;`});
     apronMesh=new T.Mesh(g,m);apronMesh.receiveShadow=true;apronMesh.renderOrder=1;add(apronMesh);}
+  S.apronMesh=apronMesh;
 
   /* ===== holding position markings, enhanced centerlines, ILS critical area, surface painted holding signs ===== */
   const nearestTaxi=(x,z)=>{let best=null;taxi.forEach((tw,wi)=>{for(let i=0;i<tw.p.length-1;i++){const s=segDist(x,z,tw.p[i],tw.p[i+1]);if(!best||s.d<best.d)best={d:s.d,wi,i,x:s.x,z:s.z,t:s.t};}});return best;};
@@ -238,7 +329,7 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
       if(L>1e-6){ux=(tx_-x)/L;uz=(tz_-z)/L;}if(L>=left&&L>1e-6){const f=left/L;return {x:x+(tx_-x)*f,z:z+(tz_-z)*f,ux,uz,done:false};}left-=L;x=tx_;z=tz_;j+=sgn;}}
   const rwByName=n=>rws.find(Rw=>Rw.r.le+"/"+Rw.r.he===n);
   const seen=[];const holdList=[];
-  holds.forEach(h=>{const [tname,rname]=h.n.split("@");const Rw=rwByName(rname);if(!Rw)return;if(seen.some(s=>s.n===h.n&&Math.hypot(s.x-h.x,s.z-h.z)<30))return;seen.push(h);
+  holds.forEach(h0=>{const h=resolveHold(h0);if(!h)return;const [tname,rname]=h.n.split("@");const Rw=rwByName(rname);if(!Rw)return;if(seen.some(s=>s.n===h.n&&Math.hypot(s.x-h.x,s.z-h.z)<30))return;seen.push(h);
     const nt=nearestTaxi(h.x,h.z);if(!nt||nt.d>12)return;const tw=taxi[nt.wi],a=tw.p[nt.i],b=tw.p[nt.i+1];let ux=b[0]-a[0],uz=b[1]-a[1];const L=Math.hypot(ux,uz)||1;ux/=L;uz/=L;
     const [ra,rl]=local(Rw,nt.x,nt.z);const toward=-Math.sign(rl);/* lateral direction toward the runway centerline, in runway-right units */
     const vx=-Rw.uz*toward,vz=Rw.ux*toward;let sgn=1;if(ux*vx+uz*vz<0){ux=-ux;uz=-uz;sgn=-1;}
@@ -251,14 +342,14 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
     for(let s=1.2;s<150*FT;s+=12*FT){const p1=walk(H.wi,H.i,H.t,-H.sgn,s+4.5*FT);if(p1.done&&s>10)break;[-1,1].forEach(sd=>{const off=0.3048*sd;stripe(p1.x-p1.uz*off,p1.z+p1.ux*off,p1.ux,p1.uz,4.5*FT,0.0762,YEL,0.24);});}
     H.inscr=holdText(H);});
   function holdText(H){const Rw=H.Rw,[la,ll]=local(Rw,H.x,H.z);/* viewer faces (ux,uz) toward the runway; left vector: */const lx=H.uz,lz=-H.ux;
-    const leX=Rw.lx,leZ=Rw.lz;const leftIsLe=(leX-H.x)*lx+(leZ-H.z)*lz>0;return leftIsLe?Rw.r.le+"-"+Rw.r.he:Rw.r.he+"-"+Rw.r.le;}
-  /* ILS critical area marking at the ILS hold on taxiway A (Pattern B: two 2 ft lines 4 ft apart joined by 1 ft rungs in pairs, repeating every 10 ft) */
-  let ilsH=null;{const nt=nearestTaxi(ILS_HOLD[0],ILS_HOLD[1]);if(nt&&nt.d<12){const tw=taxi[nt.wi],a=tw.p[nt.i],b=tw.p[nt.i+1];let ux=b[0]-a[0],uz=b[1]-a[1];const L=Math.hypot(ux,uz)||1;ux/=L;uz/=L;
-    /* the hold faces aircraft taxiing south on A toward the 35R end (the glide slope antenna area) */
-    if(uz<0){ux=-ux;uz=-uz;}const hw=(tw.w||15)/2,nx=-uz,nz=ux;const x=nt.x,z=nt.z;
+    const leX=Rw.lx,leZ=Rw.lz;const leftIsLe=(leX-H.x)*lx+(leZ-H.z)*lz>0,a=sgnName(Rw.r.le),b=sgnName(Rw.r.he);return leftIsLe?a+"-"+b:b+"-"+a;}
+  /* ILS critical area marking at an ILS hold from the field table (Pattern B: two 2 ft lines 4 ft apart joined by 1 ft rungs in pairs, repeating every 10 ft) */
+  const ilsList=[];(cfg.ils||[]).forEach(IH=>{const nt=nearestTaxi(IH.p[0],IH.p[1]);if(nt&&nt.d<12){const tw=taxi[nt.wi],a=tw.p[nt.i],b=tw.p[nt.i+1];let ux=b[0]-a[0],uz=b[1]-a[1];const L=Math.hypot(ux,uz)||1;ux/=L;uz/=L;
+    /* the hold faces aircraft taxiing in the table's direction (toward the critical area) */
+    if(ux*IH.dir[0]+uz*IH.dir[1]<0){ux=-ux;uz=-uz;}const hw=(tw.w||15)/2,nx=-uz,nz=ux;const x=nt.x,z=nt.z;
     [-3,3].forEach(o=>stripe(x+ux*o*FT,z+uz*o*FT,nx,nz,hw,0.3048,YEL,0.24));
     for(let s=-hw+0.5;s<hw-0.3;s+=10*FT){[-1,1].forEach(k=>{const sx=x+nx*(s+k*0.3048),sz=z+nz*(s+k*0.3048);stripe(sx,sz,ux,uz,2*FT,0.1524,YEL,0.24);});}
-    ilsH={x,z,ux,uz,hw,name:"ILS"};}}
+    ilsList.push({x,z,ux,uz,hw,name:"ILS"});}});
   const mkMat=lam({vertexColors:true,transparent:true,depthWrite:false},"mk",{vsDecl:"attribute vec2 aM,aMH;varying vec2 vM,vMH;",vs:"vM=aM;vMH=aMH;",fsDecl:"varying vec2 vM,vMH;",frag:`
  vec2 w=max(KFW(vM),vec2(0.002));vec2 cv=clamp((vMH-abs(vM))/w+0.5,0.0,1.0);float a=cv.x*cv.y;
  float wear=0.85+0.15*kN(vKW.xz*1.3);diffuseColor.rgb*=wear;diffuseColor.a=a*min(1.0,0.4+0.6*min(vMH.x/w.x,1.0));`});
@@ -298,14 +389,14 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
     dirt.push([x,z,total/2+0.8]);}
   let nSigns=0;
   holdList.forEach(H=>{/* mandatory holding position sign on the left, location sign outboard of it */const lx=H.uz,lz=-H.ux;const off=H.hw+4.6;
-    const m={kind:"M",parts:[{t:H.inscr}]},l={kind:"L",parts:[{t:H.name}]};
-    const rgM=signRegion("M",m.parts),rgL=signRegion("L",l.parts);if(!rgM||!rgL)return;const wM=rgM.w*PANEL_H,wL=rgL.w*PANEL_H;
+    const m={kind:"M",parts:[{t:H.inscr}]},l={kind:"L",parts:[{t:H.name}]};const named=!!H.name&&/^[A-Z0-9]+$/.test(H.name);/* no location sign without a sourced taxiway name */
+    const rgM=signRegion("M",m.parts),rgL=named?signRegion("L",l.parts):{w:0};if(!rgM||!rgL)return;const wM=rgM.w*PANEL_H,wL=rgL.w*PANEL_H;
     /* the array center sits so the holding sign's inboard edge is at off */
-    const c=off+(wM+wL)/2;signArray(H.x+lx*c,H.z+lz*c,H.ux,H.uz,[l,m]);nSigns++;
+    const c=off+(wM+wL)/2;signArray(H.x+lx*c,H.z+lz*c,H.ux,H.uz,named?[l,m]:[m]);nSigns++;
     /* surface painted holding position signs, 2 to 4 ft before the marking, one each side of the centerline: 12 ft inscription, 15 in background margin */
     const rg=signRegion("P",[{t:H.inscr}]);if(!rg)return;const len=12*FT+2*15/12*FT,wid=Math.min(H.hw-1.2,len*rg.w*0.55),back=(3+4)*FT+len/2;
     [-1,1].forEach(sd=>{const cxp=H.x-H.ux*back+(-H.uz)*sd*(wid/2+0.5),czp=H.z-H.uz*back+H.ux*sd*(wid/2+0.5);paintQuad(cxp,czp,H.ux,H.uz,len/2,wid/2,rg);});});
-  if(ilsH){const rg=signRegion("M",[{t:"ILS"}]);if(rg){const lx=ilsH.uz,lz=-ilsH.ux,c=ilsH.hw+4.6+rg.w*PANEL_H/2;signArray(ilsH.x+lx*c,ilsH.z+lz*c,ilsH.ux,ilsH.uz,[{kind:"M",parts:[{t:"ILS"}]}]);nSigns++;}}
+  ilsList.forEach(ilsH=>{const rg=signRegion("M",[{t:"ILS"}]);if(rg){const lx=ilsH.uz,lz=-ilsH.ux,c=ilsH.hw+4.6+rg.w*PANEL_H/2;signArray(ilsH.x+lx*c,ilsH.z+lz*c,ilsH.ux,ilsH.uz,[{kind:"M",parts:[{t:"ILS"}]}]);nSigns++;}});
   function paintQuad(cx,cz,ux,uz,hl,hwid,rg){const n=pg.pos.length/3;const rx=-uz,rz=ux;
     [[-1,-1,rg.u0,rg.v0],[1,-1,rg.u1,rg.v0],[1,1,rg.u1,rg.v1],[-1,1,rg.u0,rg.v1]].forEach(([s,t,u,v])=>{const x=cx+rx*hwid*s+ux*hl*t,z=cz+rz*hwid*s+uz*hl*t;pg.pos.push(x,g0(x,z)+0.23,z);pg.uv.push(u,v);});
     pg.idx.push(n,n+1,n+2,n,n+2,n+3);}
@@ -331,10 +422,10 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
         const pts=[-0.5,0,0.5].map(k=>[sx+rx*total*k*1.1,sz+rz*total*k*1.1]);
         if(pts.some(q=>onRunway(q[0],q[1],10)||onApron(q[0],q[1])||taxi.some(tw=>tw.p.some((p,i)=>i<tw.p.length-1&&segDist(q[0],q[1],p,tw.p[i+1]).d<(tw.w||15)/2+3))))return;
         signArray(sx,sz,fx,fz,panels);nd++;});});
-    K.stats.directionSigns=nd;}
-  K.stats.holdSigns=nSigns;
+    K.stats[S.id].directionSigns=nd;}
+  K.stats[S.id].holdSigns=nSigns;
   const atlasTex=new T.CanvasTexture(AT);atlasTex.anisotropy=8;atlasTex.minFilter=T.LinearMipmapLinearFilter;
-  const signMat=new T.MeshBasicMaterial({map:atlasTex,side:T.DoubleSide});const frameMat=new T.MeshLambertMaterial({color:0x202224,side:T.DoubleSide});
+  const signMat=new T.MeshBasicMaterial({map:atlasTex,side:T.DoubleSide});S.signMat=signMat;S.disp.push(atlasTex);const frameMat=new T.MeshLambertMaterial({color:0x202224,side:T.DoubleSide});
   if(sg.idx.length){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(sg.pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(sg.uv,2));g.setIndex(sg.idx);g.computeBoundingSphere();add(new T.Mesh(g,signMat));}
   if(fr.idx.length){const g=geo(fr.pos,{},fr.idx);const m=new T.Mesh(g,frameMat);m.castShadow=true;add(m);}
   let paintMesh=null;if(pg.idx.length){const g=geo(pg.pos,{uv:{a:pg.uv,n:2}},pg.idx);fixUp(g);
@@ -343,24 +434,10 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
   let dirtMesh=null;if(dirt.length){const pos=[],uv=[],idx=[];dirt.forEach(([x,z,r])=>{const n=pos.length/3;[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([s,t])=>{const px=x+s*r,pz=z+t*r*0.6;pos.push(px,g0(px,pz)+0.1,pz);uv.push(s,t);});idx.push(n,n+2,n+1,n,n+3,n+2);});
     const g=geo(pos,{dv:{a:uv,n:2}},idx);fixUp(g);dirtMesh=new T.Mesh(g,lam({transparent:true,depthWrite:false,color:0x7a6a52},"dirt",{vsDecl:"attribute vec2 dv;varying vec2 vDv;",vs:"vDv=dv;",fsDecl:"varying vec2 vDv;",
       frag:"float rr=length(vDv);float nn=kN(vKW.xz*1.7);diffuseColor.a=(1.0-smoothstep(0.45,1.0,rr+nn*0.35))*0.75;diffuseColor.rgb*=0.85+0.3*nn;"}));dirtMesh.renderOrder=2;add(dirtMesh);}
+  S.dirtMesh=dirtMesh;
 
-  /* ===== 6. lights: one point cloud with direction-dependent color ===== */
-  const L={p:[],c1:[],c2:[],d:[],s:[]};
-  const light=(x,z,y,c1,c2,dir,mode,size)=>{L.p.push(x,y,z);L.c1.push(...c1);L.c2.push(...c2);L.d.push(dir?dir[0]:0,dir?dir[1]:0,mode);L.s.push(size||1);};
-  const WH=[1,0.95,0.82],YE=[1,0.78,0.25],RE=[1,0.12,0.08],GR=[0.25,1,0.45],BL=[0.25,0.45,1],NO=[0,0,0];
-  rws.forEach(Rw=>{const Lft=Rw.len/FT,ldt=(Rw.r.ldt||0),hdt=(Rw.r.hdt||0),le=Rw.r.le,hi=Rw.r.he;
-    /* MIRL edge lights at equal spacing of no more than 200 ft, 2 ft outside the edge (Chart Supplement: MIRL on all three runways) */
-    const n=Math.ceil(Lft/200);const cz=(a,instr)=>instr&&a>Lft-Math.min(2000,Lft/2);
-    for(let i=0;i<=n;i++){const a=i*Lft/n;
-      const leC=a<ldt-1?RE:(cz(a,INSTR[le])?YE:WH),heA=Lft-a,heC=heA<hdt-1?RE:(cz(heA,INSTR[hi])?YE:WH);
-      [-1,1].forEach(sd=>{const [x,z]=P(Rw,a*FT,sd*(Rw.hw+0.6));light(x,z,elevAt(Rw,a*FT)+0.36,leC,heC,[-Rw.ux,-Rw.uz],1,1);});}
-    /* threshold (green) and runway end (red) lights; precision runway across the width at 10 ft, others in groups of four each side (SIM count) */
-    [["le",0,ldt,-1],["he",Rw.len,hdt,1]].forEach(([end,aEnd,dt,out])=>{const prec=PREC[Rw.r[end]],fx=Rw.ux*out,fz=Rw.uz*out;/* (fx,fz) points outward, toward the approach */
-      const lats=[];if(prec){for(let o=-Rw.hw;o<=Rw.hw+0.01;o+=3.05)lats.push(o);}else{for(let k=0;k<4;k++){lats.push(-Rw.hw+k*3.05,Rw.hw-k*3.05);}}
-      const ap_=aEnd+out*0.6,y=elevAt(Rw,aEnd)+0.3;
-      if(!dt){lats.forEach(o=>{const [x,z]=P(Rw,ap_,o);light(x,z,y,GR,RE,[fx,fz],1,1.1);});}
-      else{lats.forEach(o=>{const [x,z]=P(Rw,ap_,o);light(x,z,y,RE,NO,[-fx,-fz],2,1.1);});
-        const at=aEnd-out*dt*FT;for(let k=0;k<5;k++)[-1,1].forEach(sd=>{const [x,z]=P(Rw,at,sd*(Rw.hw+1+k*3.05));light(x,z,elevAt(Rw,at)+0.3,GR,NO,[fx,fz],2,1.1);});}});});
+
+  const L=lightBuf(),light=L.light;
   /* blue taxiway edge lights along the pavement edges: at most 200 ft apart on straight runs, 50 ft on curves (spacing from AC 150/5340-30, approximated) */
   runs.forEach(run=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;run.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});run.bb=[x0-run.hw-2,x1+run.hw+2,z0-run.hw-2,z1+run.hw+2];});
   runs.forEach(run=>{if(run.apron)return;const Q=run.p,hw=run.hw+0.6;let acc=1e9,prevDir=null;
@@ -368,33 +445,11 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
       const sp=turn>0.03?15:60;acc+=Lg;if(acc<sp)continue;acc=0;
       [-1,1].forEach(sd=>{const x=a[0]-uz*hw*sd,z=a[1]+ux*hw*sd;if(onRunway(x,z,2)||onApron(x,z))return;
         if(runs.some(o=>o!==run&&!o.apron&&x>o.bb[0]&&x<o.bb[1]&&z>o.bb[2]&&z<o.bb[3]&&o.p.some((p,k)=>k<o.p.length-1&&segDist(x,z,p,o.p[k+1]).d<o.hw-0.3)))return;light(x,z,g0(x,z)+0.35,BL,BL,null,0,0.8);});}});
-  K.stats.lights=L.p.length/3;
-  const lightMat=new T.ShaderMaterial({uniforms:{uInt:{value:1},uSz:{value:1},uPix:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,
-    vertexShader:`attribute vec3 c1,c2,ld;attribute float ls;uniform float uInt,uSz,uPix;varying vec3 vC;
-#include <common>
-#include <logdepthbuf_pars_vertex>
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
-#include <logdepthbuf_vertex>
- vec3 tc=cameraPosition-position;float dist=length(tc);vec2 h=normalize(tc.xz+vec2(1e-4));vec3 col=c1;
- if(ld.z>0.5){float f=dot(h,ld.xy);float up=clamp(tc.y/dist,0.0,1.0);float beam=1.0-smoothstep(0.25,0.6,up);
-  col=f>=0.0?c1*smoothstep(-0.05,0.3,f):c2*smoothstep(-0.05,0.3,-f);col*=beam;}
- float b=clamp(600.0/dist,0.5,1.0);vC=col*uInt*(0.55+0.45*b);
- gl_PointSize=max(1.5,ls*uSz*uPix*clamp(9.0*sqrt(150.0/max(dist,1.0)),3.0,12.0));
- if(dot(col,col)<0.0004)gl_PointSize=0.0;}`,
-    fragmentShader:`varying vec3 vC;
-#include <common>
-#include <logdepthbuf_pars_fragment>
-void main(){
-#include <logdepthbuf_fragment>
- float r=length(gl_PointCoord-0.5);float a=1.0-smoothstep(0.12,0.5,r);gl_FragColor=vec4(vC*a*1.4,a);}`});
-  let lightPts=null;if(L.p.length){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(L.p,3));g.setAttribute("c1",new T.Float32BufferAttribute(L.c1,3));g.setAttribute("c2",new T.Float32BufferAttribute(L.c2,3));
-    g.setAttribute("ld",new T.Float32BufferAttribute(L.d,3));g.setAttribute("ls",new T.Float32BufferAttribute(L.s,1));lightPts=new T.Points(g,lightMat);lightPts.frustumCulled=false;lightPts.renderOrder=8;add(lightPts);}
-  /* rotating beacon at the tower (FAA airport diagram: TWR/BCN) */
-  const twr=F&&F.towers&&F.towers.find(t=>t.k==="ctl");const bi=W.airports.indexOf(ap);
-  if(twr&&R.beacons&&R.beacons[bi]&&!(window.FBLDG&&FBLDG.handles&&FBLDG.handles(ap.id))){const pa=R.beacons[bi].geometry.attributes.position;pa.setXYZ(0,twr.x,g0(twr.x,twr.z)+(twr.h||25)+2.5,twr.z);pa.needsUpdate=true;R.beacons[bi].geometry.computeBoundingSphere();}
+  K.stats[S.id].lights=L.p.length/3;
+  if(L.p.length)add(L.mesh());
 
   /* ===== 5. grass: the photo material gets a mown-grass detail and a season tint inside the airfield (mask from OSM boundary minus pavement) ===== */
-  const mask=(()=>{if(!D||!D.aero)return null;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;D.aero.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
+  const mask=(()=>{if(!D||!D.aero||!D.aero.length)return null;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;D.aero.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
     x0-=20;z0-=20;x1+=20;z1+=20;const S=3,w=Math.ceil((x1-x0)/S),h=Math.ceil((z1-z0)/S);const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
     const X=x=>(x-x0)/S,Z=z=>(z-z0)/S;g.fillStyle="#000";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.beginPath();D.aero.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();
     g.fillStyle="#000";g.strokeStyle="#000";g.lineCap="round";g.lineJoin="round";
@@ -403,8 +458,40 @@ void main(){
     const poly=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();};
     aprons.forEach(a=>poly(a.p));((F&&F.buildings)||[]).forEach(b=>{g.lineWidth=4/S;poly(b.p);g.stroke();});
     const t=new T.CanvasTexture(c);t.minFilter=T.LinearFilter;t.generateMipmaps=false;return {tex:t,b:new T.Vector4(x0,z0,1/(x1-x0),1/(z1-z0))};})();
-  if(mask&&FA){const uM={uKMask:{value:mask.tex},uKMB:{value:mask.b}};K.mask=mask;
-    const GRASS=`
+  if(mask){const u=maskU(S.id);u.uKMask.value=mask.tex;u.uKMB.value.copy(mask.b);S.disp.push(mask.tex);}
+
+  /* pavement colors from the USGS photo (it shows the real surface, and is lit the same way as the photo overlay). The module loads its own
+     half-resolution copy (about 3.6 m per pixel), sharp enough to tell the black new asphalt of taxiway B from the light concrete of A. */
+  const paved=c=>c&&Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])<34;/* gray: pavement, not grass or soil */
+  const med=arr=>{if(!arr.length)return null;const k=i=>arr.map(c=>c[i]).sort((a,b)=>a-b)[arr.length>>1]/255;return [k(0),k(1),k(2)];};
+  const albedo=(c,target,cap)=>{const l=(c[0]+c[1]+c[2])/3,k=Math.min(cap,target/Math.max(l,0.05));return [(c[0]*0.85+l*0.15)*k,(c[1]*0.85+l*0.15)*k,(c[2]*0.85+l*0.15)*k];};
+  const applyColors=sample=>{
+    S.rwMats.forEach(({m,Rw})=>{const S=[];for(let a=Rw.len*0.2;a<Rw.len*0.8;a+=25)[-0.28,0.28].forEach(f=>{const [x,z]=P(Rw,a,f*Rw.hw*2);const c=sample(x,z);if(paved(c))S.push(c);});const c=med(S);if(c){const a=albedo(c,0.40,0.9);m.userData.uni.uKCol.value.setRGB(a[0],a[1],a[2]);}});
+    const all=[];if(txMesh){const col=txMesh.geometry.attributes.color;runs.forEach(run=>{if(run.apron)return;const S=[];run.p.forEach((q,i)=>{if(i%2)return;const a=run.p[Math.max(0,i-1)],b=run.p[Math.min(run.p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;
+        [-3,0,3].forEach(o=>{const c=sample(q[0]-dz/L*o,q[1]+dx/L*o);if(paved(c)){S.push(c);all.push(c);}});});run.col=S.length>=6?med(S):null;});
+      const g=med(all)||[0.4,0.4,0.4];runs.forEach(run=>{if(run.apron||run.v0==null)return;const a=albedo(run.col||g,0.42,0.95);for(let v=run.v0;v<run.v1;v++)col.setXYZ(v,a[0],a[1],a[2]);});col.needsUpdate=true;}
+    if(apronMesh){const col=apronMesh.geometry.attributes.color;apronInfo.forEach(ai=>{const Sx=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;ai.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
+      const st=Math.max(4,Math.sqrt((x1-x0)*(z1-z0))/14);for(let x=x0;x<=x1;x+=st)for(let z=z0;z<=z1;z+=st)if(inPoly(ai.p,x,z)){const c=sample(x,z);if(paved(c))Sx.push(c);}
+      const a=albedo(med(Sx)||[0.5,0.5,0.5],0.48,0.95);for(let v=ai.v0;v<ai.v1;v++)col.setXYZ(v,a[0],a[1],a[2]);});col.needsUpdate=true;}
+    S.colorsReady=true;};
+  (async()=>{try{const meta=(await (await fetch(K.base+"terrain/airports/imagery.json")).json()).ap[S.id];const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=K.base+"terrain/airports/"+S.id+".jpg";});if(S.gone)return;
+    const w=Math.round(im.width/2),h=Math.round(im.height/2),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(im,0,0,w,h);const data=g.getImageData(0,0,w,h).data;
+    const merc=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),ms=merc(meta.s),mn=merc(meta.n);
+    if(!S.gone)applyColors((x,z)=>{const la=W.T.lat0-z/110574,lo=W.T.lon0+x/(111320*Math.cos(la*Math.PI/180));const u=(lo-meta.w)/(meta.e-meta.w),v=(merc(la)-ms)/(mn-ms);if(u<0||u>1||v<0||v>1)return null;
+      const px=Math.min(w-1,Math.floor(u*w)),py=Math.min(h-1,Math.floor((1-v)*h)),k=(py*w+px)*4;return [data[k],data[k+1],data[k+2]];});}catch(e){S.colorsReady=false;}})();
+
+
+  S.holds=holdList;S.runs=runs;K.stats[S.id].drawCalls=dc;K.stats[S.id].tris=group.children.reduce((n,m)=>n+(m.geometry&&m.geometry.index?m.geometry.index.count/3:0),0);K.stats[S.id].markQuads=mk.idx.length/6;K.stats[S.id].holds=holdList.length;
+  K.stats[S.id].buildMs=Math.round(performance.now()-t0);holdList.forEach(h=>{h.id=S.id;});K.holds=[].concat(...Object.values(K.state).map(s=>s.holds||[]));}
+function disposeDetail(S){if(!S.group)return;S.gone=true;SC.remove(S.group);S.group.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material&&c.material!==lightMat)c.material.dispose();});
+  (S.disp||[]).forEach(t=>t.dispose());const u=maskU(S.id);u.uKMask.value=blankTex();u.uKMB.value.set(0,0,0,0);S.group=null;S.holds=null;S.runs=null;S.apronMesh=null;S.dirtMesh=null;S.signMat=null;
+  K.holds=[].concat(...Object.values(K.state).map(s=>s.holds||[]));}
+
+/* ---------- grass: the photo material gets a mown-grass detail and a season tint inside each detailed airfield ---------- */
+const MASKU={};let blank=null;
+function blankTex(){if(!blank){const c=document.createElement("canvas");c.width=c.height=1;blank=new T.CanvasTexture(c);}return blank;}
+function maskU(id){if(!MASKU[id])MASKU[id]={uKMask:{value:blankTex()},uKMB:{value:new T.Vector4(0,0,0,0)}};return MASKU[id];}
+const GRASS=`
 {vec2 mu=(vKGW.xz-uKMB.xy)*uKMB.zw;float gm=0.0;if(mu.x>0.0&&mu.x<1.0&&mu.y>0.0&&mu.y<1.0)gm=texture2D(uKMask,vec2(mu.x,1.0-mu.y)).r;
  if(gm>0.01&&uKq>0.5){vec3 c=diffuseColor.rgb;float lum=dot(c,vec3(0.299,0.587,0.114));vec2 p=vKGW.xz;float dist=length(vKGW-cameraPosition);
   if(uKSeason>0.5){vec3 t=uKSeason>1.5?vec3(0.68,0.60,0.45):vec3(0.44,0.52,0.30);t/=dot(t,vec3(0.299,0.587,0.114));c=mix(c,t*lum*(uKSeason>1.5?1.0:0.84),gm*(uKSeason>1.5?0.7:0.6));}
@@ -416,40 +503,35 @@ void main(){
   c=mix(c,c*vec3(0.78,0.84,0.70),gm*bk*smoothstep(0.55,0.8,bl)*0.6);
   float dp=smoothstep(0.74,0.82,kN(p*0.05+3.1))*hi;c=mix(c,vec3(0.50,0.43,0.33)*(0.9+0.2*bl),dp*0.45*gm);
   diffuseColor.rgb=c;}}`;
-    const prevHook=FA.matHook;FA.matHook=m=>{if(prevHook)prevHook(m);const f=m.onBeforeCompile,key=m.customProgramCacheKey;
-      m.onBeforeCompile=(sh,r)=>{if(f)f(sh,r);Object.assign(sh.uniforms,U,uM);
-        sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vKGW;").replace("#include <begin_vertex>","#include <begin_vertex>\nvKGW=(modelMatrix*vec4(transformed,1.0)).xyz;");
-        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uKq,uKSeason;uniform sampler2D uKMask;uniform vec4 uKMB;varying vec3 vKGW;\n"+NOISE.replace(/#if[\s\S]*?#endif\n/,""))
-          .replace("#include <map_fragment>","#include <map_fragment>\n"+GRASS);};
-      m.customProgramCacheKey=()=>(key?key.call(m):"")+"-kgrass";};}
+let hooked=false;
+function hookPhotos(){const FA=window.FAIRPORT;if(hooked||!FA)return;hooked=true;
+  const prevHook=FA.matHook;FA.matHook=(m,id)=>{if(prevHook)prevHook(m,id);if(!id||!K.fields[id]||K.fields[id].off)return;const f=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.onBeforeCompile=(sh,r)=>{if(f)f(sh,r);Object.assign(sh.uniforms,U,maskU(id));
+      sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vKGW;").replace("#include <begin_vertex>","#include <begin_vertex>\nvKGW=(modelMatrix*vec4(transformed,1.0)).xyz;");
+      sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uKq,uKSeason;uniform sampler2D uKMask;uniform vec4 uKMB;varying vec3 vKGW;\n"+NOISE.replace(/#if[\s\S]*?#endif\n/,""))
+        .replace("#include <map_fragment>","#include <map_fragment>\n"+GRASS);};
+    m.customProgramCacheKey=()=>(key?key.call(m):"")+"-kgrass";};}
 
-  /* pavement colors from the USGS photo (it shows the real surface, and is lit the same way as the photo overlay). The module loads its own
-     half-resolution copy (about 3.6 m per pixel), sharp enough to tell the black new asphalt of taxiway B from the light concrete of A. */
-  const paved=c=>c&&Math.max(c[0],c[1],c[2])-Math.min(c[0],c[1],c[2])<34;/* gray: pavement, not grass or soil */
-  const med=arr=>{if(!arr.length)return null;const k=i=>arr.map(c=>c[i]).sort((a,b)=>a-b)[arr.length>>1]/255;return [k(0),k(1),k(2)];};
-  const albedo=(c,target,cap)=>{const l=(c[0]+c[1]+c[2])/3,k=Math.min(cap,target/Math.max(l,0.05));return [(c[0]*0.85+l*0.15)*k,(c[1]*0.85+l*0.15)*k,(c[2]*0.85+l*0.15)*k];};
-  const applyColors=sample=>{
-    rwMats.forEach(({m,Rw})=>{const S=[];for(let a=Rw.len*0.2;a<Rw.len*0.8;a+=25)[-0.28,0.28].forEach(f=>{const [x,z]=P(Rw,a,f*Rw.hw*2);const c=sample(x,z);if(paved(c))S.push(c);});const c=med(S);if(c){const a=albedo(c,0.40,0.9);m.userData.uni.uKCol.value.setRGB(a[0],a[1],a[2]);}});
-    const all=[];if(txMesh){const col=txMesh.geometry.attributes.color;runs.forEach(run=>{if(run.apron)return;const S=[];run.p.forEach((q,i)=>{if(i%2)return;const a=run.p[Math.max(0,i-1)],b=run.p[Math.min(run.p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;
-        [-3,0,3].forEach(o=>{const c=sample(q[0]-dz/L*o,q[1]+dx/L*o);if(paved(c)){S.push(c);all.push(c);}});});run.col=S.length>=6?med(S):null;});
-      const g=med(all)||[0.4,0.4,0.4];runs.forEach(run=>{if(run.apron||run.v0==null)return;const a=albedo(run.col||g,0.42,0.95);for(let v=run.v0;v<run.v1;v++)col.setXYZ(v,a[0],a[1],a[2]);});col.needsUpdate=true;}
-    if(apronMesh){const col=apronMesh.geometry.attributes.color;apronInfo.forEach(ai=>{const Sx=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;ai.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
-      const st=Math.max(4,Math.sqrt((x1-x0)*(z1-z0))/14);for(let x=x0;x<=x1;x+=st)for(let z=z0;z<=z1;z+=st)if(inPoly(ai.p,x,z)){const c=sample(x,z);if(paved(c))Sx.push(c);}
-      const a=albedo(med(Sx)||[0.5,0.5,0.5],0.48,0.95);for(let v=ai.v0;v<ai.v1;v++)col.setXYZ(v,a[0],a[1],a[2]);});col.needsUpdate=true;}
-    K.colorsReady=true;};
-  (async()=>{try{const meta=(await (await fetch(K.base+"terrain/airports/imagery.json")).json()).ap.KAPA;const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=K.base+"terrain/airports/KAPA.jpg";});
-    const w=Math.round(im.width/2),h=Math.round(im.height/2),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(im,0,0,w,h);const data=g.getImageData(0,0,w,h).data;
-    const merc=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),ms=merc(meta.s),mn=merc(meta.n);
-    applyColors((x,z)=>{const la=W.T.lat0-z/110574,lo=W.T.lon0+x/(111320*Math.cos(la*Math.PI/180));const u=(lo-meta.w)/(meta.e-meta.w),v=(merc(la)-ms)/(mn-ms);if(u<0||u>1||v<0||v>1)return null;
-      const px=Math.min(w-1,Math.floor(u*w)),py=Math.min(h-1,Math.floor((1-v)*h)),k=(py*w+px)*4;return [data[k],data[k+1],data[k+2]];});}catch(e){K.colorsReady=false;}})();
-
-  K.holds=holdList;K.runs=runs;K.g0=g0;K.stats.drawCalls=dc;K.stats.tris=group.children.reduce((n,m)=>n+(m.geometry&&m.geometry.index?m.geometry.index.count/3:0),0);K.stats.markQuads=mk.idx.length/6;K.stats.holds=holdList.length;
-  /* ===== per frame: quality, day and night, season, range ===== */
-  const of=R.frame;R.frame=function(sim,dt){const p=sim.pos,dx=p[0]-ap.x,dz=p[2]-ap.z,far=Math.hypot(dx,dz)>32000;group.visible=!far;
-    if(!far){const q=R.q?R.q.fx:1;U.uKq.value=q;if(apronMesh)apronMesh.visible=q>=1;if(dirtMesh)dirtMesh.visible=q>=1;
-      const tod=R.tod||"day";U.uKDay.value=tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
-      if(lightPts){const u=lightMat.uniforms;u.uInt.value=tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
-      signMat.color.setScalar(tod==="night"?0.9:tod==="dusk"?0.85:0.8);}
-    return of.apply(this,arguments);};
+/* ---------- attach to a newly built world ---------- */
+function attach(R){T=window.THREE;if(!T||!W.rws)return;SC=R.scene;glyphTex=null;lightMat=null;blank=null;Object.keys(MASKU).forEach(k=>delete MASKU[k]);
+  U={uKq:{value:R.q?R.q.fx:1},uKDay:{value:1},uKSeason:{value:0},uKBias:{value:1}};K.U=U;K.state={};K.holds=[];K.stats={};
+  hookPhotos();const FA=window.FAIRPORT;
+  fieldIds().forEach(id=>{const ap=W.ap(id);if(!ap)return;const S={id,ap,cfg:K.fields[id],D:DATA[id]||null,F:FA&&FA.info?FA.info(id):null};prep(S);if(!S.rws.length)return;K.state[id]=S;
+    try{buildCore(S,R);}catch(e){console.error("Airfield core "+id+": "+(e&&e.stack||e));}});
+  K.g0=g0;
+  /* ===== per frame: which fields get detail, quality, day and night, season ===== */
+  const of=R.frame;R.frame=function(sim,dt){const p=sim.pos;try{manage(R,p[0],p[2]);}catch(e){console.error("Airfield detail: "+(e&&e.stack||e));}return of.apply(this,arguments);};
   K.attached=true;}
+K.maxDetail=()=>{const R=W.R;return R&&R.q&&R.q.fx<1?1:2;};/* Low quality keeps only the nearest field detailed */
+function manage(R,px,pz){const list=Object.values(K.state).map(S=>({S,d:Math.hypot(px-S.ap.x,pz-S.ap.z)}));const N=K.maxDetail();
+  list.forEach(o=>{if(o.S.core)o.S.core.visible=o.d<K.CORE;});
+  list.forEach(o=>{if(o.S.group&&o.d>K.UNLOAD)disposeDetail(o.S);});
+  const want=list.filter(o=>o.d<K.LOAD).sort((a,b)=>a.d-b.d).slice(0,N);
+  let built=list.filter(o=>o.S.group).sort((a,b)=>b.d-a.d);
+  for(const o of built){if(built.length<=N)break;if(want.indexOf(o)<0){disposeDetail(o.S);built=built.filter(q=>q!==o);}}
+  if(built.length<N){const o=want.find(o=>!o.S.group);if(o){try{buildDetail(o.S,R);}catch(e){console.error("Airfield detail "+o.S.id+": "+(e&&e.stack||e));o.S.failed=true;}}}
+  const q=R.q?R.q.fx:1;U.uKq.value=q;const tod=R.tod||"day";U.uKDay.value=tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
+  if(lightMat){const u=lightMat.uniforms;u.uInt.value=tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
+  list.forEach(o=>{const S=o.S;if(!S.group)return;if(S.apronMesh)S.apronMesh.visible=q>=1;if(S.dirtMesh)S.dirtMesh.visible=q>=1;if(S.signMat)S.signMat.color.setScalar(tod==="night"?0.9:tod==="dusk"?0.85:0.8);});}
+K.build=id=>{const S=K.state[id];if(S&&!S.group&&W.R)buildDetail(S,W.R);return S;};
 })();

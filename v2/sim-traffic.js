@@ -329,7 +329,7 @@ function step(ac,h){let [a,l]=toF(ac.x,ac.z);const gh=gnd(ac.x,ac.z);ac.a=a;ac.l
     if(l<=900){const d=turnLead(ac,hdgOfDir(dirW(1,0)));if(l+d[0]*C.px+d[1]*C.pz<=0)toLeg(ac,"final");}}
   else if(leg==="final"){hc=lineCmd(ac,...toW(0,0),...dirW(1,0),6);const gt=glideAgl(a+100),tspd=clamp(31.5+(36-31.5)*clamp((C.aTD-a)/1500,0,1),31.5,36);if(P){tv=P.vref*ac.spdF+14*clamp((C.aTD-a)/4500,0,1);jetFinal(ac,a);}else{tv=Math.min(tv,tspd*ac.spdF*0.99+0.5*(1-ac.spdF));tv=Math.max(tv,30);}
     if(sq&&sq.gap!=null&&sq.gap<GAPD.final)tv=Math.max(P?P.vref*0.9:VMIN.final,tv*(1-0.25*clamp((GAPD.final-sq.gap)/GAPD.final,0,1)));
-    vsT=-(ac.gs||ac.spd)*Math.tan(3*D2R)+0.35*(gt-ac.agl);vsT=clamp(vsT,-4,2.2);if(ac.agl<9){vsT=-(0.4+0.22*ac.agl);ac.flare=true;}else ac.flare=false;
+    vsT=-(ac.gs||ac.spd)*Math.tan(3*D2R)+0.35*(gt-ac.agl);vsT=clamp(vsT,P?-6.5:-4,2.2);if(ac.agl<9){vsT=-(0.4+0.22*ac.agl);ac.flare=true;}else ac.flare=false;
     goAroundCheck(ac);}
   /* avoidance: move off the altitude of anything close ahead */
   ac.avoTurn=0;if(leg!=="final"&&avoidance(ac))ac.avoT=clk+8;if(clk<ac.avoT&&leg!=="final"){vsT=ac.avoDir*4.2;ac.avoCnt=(ac.avoCnt||0)+h;}if(ac.avoTurn){hc=ac.ah+0.5;ac.avoTurnT=clk+4;}else if(clk<(ac.avoTurnT||0)){hc=ac.ah+0.15;}

@@ -43,6 +43,10 @@ R.attach=function(ap,f,o,ctx){if(ap.id!=="KAPA")return;const T=ctx.T,W=ctx.W;con
 function teardown(){if(!S)return;const g=S.grp;while(g.children.length){const c=g.children.pop();c.traverse(k=>{if(k.geometry)k.geometry.dispose();if(k.material&&k.material.map&&k.material.userData.own)k.material.map.dispose();});}S.veh=[];S.built=null;}
 const lvl=()=>{const r=S&&S.W&&S.W.R;return r&&r.q?r.q.fx:1;};
 function applyNight(){if(!S)return;S.grp.traverse(k=>{if(k.userData&&k.userData.night)k.visible=S.night;});}
+/* ground decals are pulled toward the camera in eye space so they win over the terrain under them (polygonOffset does nothing with the logarithmic
+   depth buffer; the same trick as sim-kapa-field.js) */
+function lift(m){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\n{float kd=length(mvPosition.xyz);float kb=0.12+kd*0.0016;mvPosition.xyz*=max(0.0,1.0-kb/max(kd,0.01));gl_Position=projectionMatrix*mvPosition;}");};m.customProgramCacheKey=()=>"framp-lift";return m;}
+const gdraw=(W,x,z)=>(window.FKFIELD&&FKFIELD.g0)?FKFIELD.g0(x,z):W.ground(x,z).h;
 /* ---------- textures ---------- */
 let poolTex=null,dotTex=null,beamTex=null;
 function cnv(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);return c;}
@@ -86,7 +90,8 @@ function buildRoutes(){const f=S.f,W=S.W,D=f.D,ap=S.ap,routes=[];
   const runs=(pts,closed,ok,minLen)=>{const out=[];let cur=[];const flush=()=>{if(cur.length>1){let L=0;for(let i=1;i<cur.length;i++)L+=Math.hypot(cur[i][0]-cur[i-1][0],cur[i][1]-cur[i-1][1]);if(L>=minLen)out.push(cur);}cur=[];};
     let allOk=true;pts.forEach(p=>{if(ok(p[0],p[1]))cur.push(p);else{allOk=false;flush();}});if(allOk&&closed&&pts.length>8){out.length=0;out.push({loop:pts});}else flush();return out;};
   /* OSM service roads */
-  ((data&&data.svc)||[]).forEach(w=>{const pts=resample(w,false,8);runs(pts,false,(x,z)=>!inZone(x,z,34)&&!nearBld(x,z,2.5)&&!parkHit(x,z),50).forEach(r=>routes.push({kind:"svc",P:r}));});
+  const nearApron=(x,z)=>f.aprons.some(a=>x>a.bb[0]-70&&x<a.bb[2]+70&&z>a.bb[1]-70&&z<a.bb[3]+70&&(inPoly(a.P,x,z)||edgeD(a.P,x,z)<70));
+  ((data&&data.svc)||[]).forEach(w=>{const pts=resample(w,false,8);if(!pts.some(p=>nearApron(p[0],p[1])))return;runs(pts,false,(x,z)=>!inZone(x,z,34)&&!nearBld(x,z,2.5)&&!parkHit(x,z),50).forEach(r=>routes.push({kind:"svc",P:r}));});
   /* apron inset loops */
   f.aprons.forEach(a=>{const P=a.P;if(!P||P.length<4)return;const A=Math.abs(area(P));if(A<3500||perim(P)<150)return;const ins=inset(P,14);if(ins.length<4)return;const pts=resample(ins,true,7);
     const ok=(x,z)=>inPoly(P,x,z)&&edgeD(P,x,z)>8&&f.taxiD(x,z)>17&&!inZone(x,z,40)&&!nearBld(x,z,7)&&!parkHit(x,z);
@@ -104,7 +109,8 @@ function build(L){teardown();S.level=L;if(L<=0||!data||!S.f.D)return;const T=S.T
   const pm=new T.Mesh(mp.geo(),vehMat(T));pm.frustumCulled=false;S.grp.add(pm);
   /* 3. vehicles */
   const routes=buildRoutes();S.routes=routes;const kinds=L>=2?["fuel","pickup","fuel","tug","pickup","fuel"]:["fuel","pickup","tug"];
-  let ri=0;kinds.forEach(k=>{const r=routes[ri++];if(!r)return;const v=makeVeh(k,r,L>=2);v.id=S.veh.length;S.veh.push(v);});
+  const used=new Set(),pick=pref=>{const r=routes.find(r=>!used.has(r)&&r.kind===pref&&r.total>=120)||routes.find(r=>!used.has(r));if(r)used.add(r);return r;};
+  kinds.forEach(k=>{const r=pick(k==="pickup"?"svc":"apron");if(!r)return;const v=makeVeh(k,r,L>=2);v.id=S.veh.length;S.veh.push(v);});
   /* beacon and headlight glow points (one object), headlight pools (one mesh) */
   const nP=S.veh.length*3+glow.length;const pos=new Float32Array(nP*3),col=new Float32Array(nP*3);
   glow.forEach((g,i)=>{const o=(S.veh.length*3+i)*3;pos[o]=g[0];pos[o+1]=g[1];pos[o+2]=g[2];col[o]=g[3];col[o+1]=g[4];col[o+2]=g[5];});
@@ -114,18 +120,18 @@ function build(L){teardown();S.level=L;if(L<=0||!data||!S.f.D)return;const T=S.T
   /* the pole glow is on at night only; the vehicle beacons day and night, headlights at night */
   if(L>=2&&S.veh.length){const g2=new T.BufferGeometry();g2.setAttribute("position",new T.BufferAttribute(new Float32Array(S.veh.length*12),3));const uv=[];S.veh.forEach(()=>uv.push(0,0,1,0,1,1,0,1));g2.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     const idx=[];S.veh.forEach((_,i)=>idx.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3));g2.setIndex(idx);
-    const bm=new T.MeshBasicMaterial({map:beamTex,color:0xfff0c8,transparent:true,opacity:0.5,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    const bm=lift(new T.MeshBasicMaterial({map:beamTex,color:0xfff0c8,transparent:true,opacity:0.5,depthWrite:false,blending:T.AdditiveBlending}));
     S.beams=new T.Mesh(g2,bm);S.beams.frustumCulled=false;S.beams.userData.night=true;S.grp.add(S.beams);}
   if(S.poolMesh)S.poolMesh.userData.night=true;
   applyNight();
   R.stats={level:L,vehicles:S.veh.length,poles:poles.length,pools:pools.length,routes:routes.length,routeLens:routes.slice(0,8).map(r=>Math.round(r.total)),ms:Math.round(performance.now()-t0),drawCalls:S.grp.children.length};}
 function poolMesh(T,W,pools){const p=[],uv=[],idx=[];let n=0;
-  pools.forEach(q=>{const sg=q.seg,r=q.r;for(let j=0;j<=sg;j++)for(let i=0;i<=sg;i++){const x=q.x+(i/sg*2-1)*r,z=q.z+(j/sg*2-1)*r;p.push(x,W.ground(x,z).h+0.14,z);uv.push(i/sg,j/sg);}
+  pools.forEach(q=>{const sg=q.seg,r=q.r;for(let j=0;j<=sg;j++)for(let i=0;i<=sg;i++){const x=q.x+(i/sg*2-1)*r,z=q.z+(j/sg*2-1)*r;p.push(x,gdraw(W,x,z)+0.1,z);uv.push(i/sg,j/sg);}
     for(let j=0;j<sg;j++)for(let i=0;i<sg;i++){const a=n+j*(sg+1)+i;idx.push(a,a+1,a+sg+1,a+1,a+sg+2,a+sg+1);}n+=(sg+1)*(sg+1);});
   /* per pool strength goes into vertex color (additive, so a darker pool is a dimmer one) */
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   const col=[];pools.forEach(q=>{const sg=q.seg,m=(sg+1)*(sg+1);for(let i=0;i<m;i++)col.push(q.a,q.a*0.86,q.a*0.62);});g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);
-  const mat=new T.MeshBasicMaterial({map:poolTex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  const mat=lift(new T.MeshBasicMaterial({map:poolTex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   const m=new T.Mesh(g,mat);m.frustumCulled=false;return m;}
 /* ---------- the per frame update ---------- */
 function movers(){/* moving airplanes on the ground: AI on taxiways and the runway, and the player */
@@ -148,14 +154,14 @@ function tick(t){if(!S)return;const f=S.f,W=S.W;if(!S.ready){if(!data||!f.D)retu
     /* heading follows the travel direction, smoothly */
     const p=routeAt(r,v.s),ahead=v.dir>0||r.closed?3:-3,q=routeAt(r,r.closed?(v.s+3)%r.total:clamp(v.s+ahead,0,r.total));const tx=q[0]-p[0],tz=q[1]-p[1];
     v.x=p[0];v.z=p[1];if(Math.hypot(tx,tz)>0.05){const want=Math.atan2(tx,-tz);v.hdg=wrap(v.hdg+clamp(wrap(want-v.hdg),-1.5*dt,1.5*dt));}
-    const gy=W.ground(v.x,v.z).h;v.y=gy;const m=v.mesh;m.position.set(v.x,gy+0.02,v.z);m.rotation.y=-v.hdg;
+    const gy=gdraw(W,v.x,v.z);v.y=gy;const m=v.mesh;m.position.set(v.x,gy+0.02,v.z);m.rotation.y=-v.hdg;
     const W2=(lx,lz)=>{const a=-v.hdg,ca=Math.cos(a),sa=Math.sin(a);return [v.x+lx*ca+lz*sa,v.z-lx*sa+lz*ca];};
     const b=W2(v.beacon[0],v.beacon[2]);const flash=Math.sin((S.clk+v.ph)*2*Math.PI*1.4)>-0.15?1:0;const bo=i*9;
     pos[bo]=b[0];pos[bo+1]=gy+v.beacon[1];pos[bo+2]=b[1];col[bo]=1*flash;col[bo+1]=0.62*flash;col[bo+2]=0.08*flash;
     const hl=S.night?1:0;[0,1].forEach(k=>{const h=v.head[k],w=W2(h[0],h[2]),o=bo+3+k*3;pos[o]=w[0];pos[o+1]=gy+h[1];pos[o+2]=w[1];col[o]=0.95*hl;col[o+1]=0.9*hl;col[o+2]=0.7*hl;});
     if(S.beams){const ba=S.beams.geometry.attributes.position.array,len=v.kind==="fuel"?22:v.kind==="pickup"?18:11,wd=v.kind==="fuel"?11:9,off=v.len/2;
       /* a quad ahead of the vehicle, texture v running away from the headlights */
-      [[-wd/2,-off],[wd/2,-off],[wd*0.9,-off-len],[-wd*0.9,-off-len]].forEach((c,k)=>{const w=W2(c[0],c[1]);const o=i*12+k*3;ba[o]=w[0];ba[o+1]=W.ground(w[0],w[1]).h+0.16;ba[o+2]=w[1];});}});
+      [[-wd/2,-off],[wd/2,-off],[wd*0.9,-off-len],[-wd*0.9,-off-len]].forEach((c,k)=>{const w=W2(c[0],c[1]);const o=i*12+k*3;ba[o]=w[0];ba[o+1]=gdraw(W,w[0],w[1])+0.1;ba[o+2]=w[1];});}});
   vis.position.needsUpdate=true;vis.color.needsUpdate=true;if(S.beams){S.beams.geometry.attributes.position.needsUpdate=true;}
   /* the pole heads glow only at night: dim their colors by day */
   const k0=S.veh.length*3;for(let i=0;i<S.glowN;i++){const o=(k0+i)*3,on=S.night?1:0;col[o]=1*on;col[o+1]=0.88*on;col[o+2]=0.62*on;}

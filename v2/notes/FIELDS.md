@@ -79,6 +79,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures and setting (Chart Supplement): runway 32 is the preferred runway; right traffic for 14; sharp dropoffs on the sides and ends of the runway, a 180 ft dropoff 2,000 ft from the pavement end; hang gliders on and near the field; cold temperature airport (altitude correction at or below minus 25 C). No tower.
 - OSM: 4 taxiways and 9 taxilanes, 2 hold nodes, 1 apron, 1 windsock, 21 hangars. Segmented circle listed in the 5010 record (position SIM).
 
+## KHDN Yampa Valley (Hayden)
+- Runway 10/28, 10,000 x 150 ft asphalt grooved, HIRL; runway 10 threshold displaced 510 ft, MALSF and PAPI 10 (3.0 degrees), REIL and PAPI 28 (3.5 degrees; no obstacle clearance beyond 4 NM). Chart Supplement.
+- Markings (5010): precision both ends. Instrument ends: 10 (ILS or LOC, RNAV), 28 (RNAV).
+- Procedures (Chart Supplement): right traffic for 10; departures from 28 turn left or right as soon as safe to avoid the town of Hayden; severe winter conditions possible October to April; sandhill cranes in spring and fall. No tower.
+- OSM: 15 taxiways, 9 hold nodes, 4 aprons, a terminal; no windsock (generic one kept; segmented circle around it, position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

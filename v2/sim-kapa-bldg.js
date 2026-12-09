@@ -38,7 +38,8 @@ Object.assign(B.fields,{
   KBDU:{data:"detail-KBDU.json",parked:12,segCircle:true},
   KFTG:{data:"detail-KFTG.json",tower:B.genericTower(28)/* SIM height */,parked:8},
   KASE:{data:"detail-KASE.json",tower:B.genericTower(26)/* SIM height */,parked:10,segCircle:true,name:"ASPEN-PITKIN COUNTY AIRPORT"},
-  KSBS:{data:"detail-KSBS.json",parked:10,segCircle:true,name:"STEAMBOAT SPRINGS"}
+  KSBS:{data:"detail-KSBS.json",parked:10,segCircle:true,name:"STEAMBOAT SPRINGS"},
+  KHDN:{data:"detail-KHDN.json",parked:6,segCircle:true,name:"YAMPA VALLEY AIRPORT"}
 });
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;

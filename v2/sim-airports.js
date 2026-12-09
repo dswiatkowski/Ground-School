@@ -104,7 +104,7 @@ function taxiLights(F,group){if(!F.taxi||!F.taxi.length)return;const arr=[];
   const grp=new T.Group();grp.userData.night=true;group.add(grp);pts(arr,0x3f7bff,4,grp);}
 function build(ap){const F=A.info(ap.id);const group=new T.Group();scene.add(group);const anim=[];const o={group,anim,towers:[]};
   if(F){buildBuildings(ap,F,group);const flood=[];(F.towers||[]).forEach(t=>{if(t.k==="ctl")o.towers.push(buildTower(t,group));else if(t.k==="pole"){const gh=W.ground(t.x,t.z).h,H=t.h||15;const m=new T.Mesh(new T.CylinderGeometry(0.18,0.28,H,6),new T.MeshLambertMaterial({color:0x8d9196}));m.position.set(t.x,gh+H/2,t.z);group.add(m);const hd=new T.Mesh(new T.BoxGeometry(1.6,0.5,0.8),new T.MeshLambertMaterial({color:0x5d6166}));hd.position.set(t.x,gh+H,t.z);group.add(hd);flood.push(t.x,gh+H-0.3,t.z);}else buildMast(t,group);});
-    if(flood.length){const fg=new T.Group();fg.userData.night=true;group.add(fg);pts(flood,0xffd9a0,14,fg);}taxiLights(F,group);}
+    if(flood.length){const fg=new T.Group();fg.userData.night=true;group.add(fg);pts(flood,0xffd9a0,14,fg);}if(!(window.FKFIELD&&FKFIELD.ownsTaxiLights(ap.id)))taxiLights(F,group);}
   approachLights(ap,group,anim);built[ap.id]=o;applyNight(o);return o;}
 let night=false;
 function applyNight(o){o.group.traverse(c=>{if(c.userData.night)c.visible=night;});o.towers.forEach(t=>t.userData.glass.emissive.setHex(night?0x3a3320:0x000000));

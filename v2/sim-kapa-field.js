@@ -24,7 +24,7 @@ K.fields={
   KAPA:{data:"kapa-field.json",
     end:{"17L":[39,35.048662,104,51.088380,5793.0],"35R":[39,33.402900,104,51.012350,5884.9],"17R":[39,34.739158,104,51.223140,5803.7],
       "35L":[39,33.587100,104,51.169833,5868.7],"10":[39,34.373745,104,50.892795,5824.1],"28":[39,34.090992,104,49.939033,5793.8]},
-    mk:{"17L":"P","35R":"P"},instr:{"17L":1,"35R":1,"28":1},capRange:60,
+    mk:{"17L":"P","35R":"P"},instr:{"17L":1,"35R":1,"28":1},capRange:60,snap:false,
     ils:[{p:[4.7,1133.1],dir:[0,1]}]/* OSM untagged holding_position node on taxiway A, matches "ILS HOLD" on the FAA diagram; faces aircraft taxiing south */}
 };
 /* Other fields (sources and simulator values per field in notes/FIELDS.md). end: FAA 5010 via AirNav, retrieved 2026-12-09, unless noted. */
@@ -69,14 +69,24 @@ function fixRunways(){fieldIds().forEach(id=>{const ap=(W.airports||[]).find(a=>
     if(cfg.dt){if(cfg.dt[r.le]!=null)r.ldt=cfg.dt[r.le];if(cfg.dt[r.he]!=null)r.hdt=cfg.dt[r.he];}if(cfg.wid&&cfg.wid[r.le+"/"+r.he])r.wid=cfg.wid[r.le+"/"+r.he];});});}
 if(W){
   const ol=W.load;W.load=async function(base){K.base=base||"";await Promise.all(fieldIds().map(async id=>{try{DATA[id]=await (await fetch((base||"")+"terrain/airports/"+K.fields[id].data)).json();}catch(e){DATA[id]=null;}}));return ol.apply(this,arguments);};
-  const op=W.prepRunways;W.prepRunways=function(){fixRunways();const r=op.apply(this,arguments);const ids=fieldIds();
-    K.rws=(W.rws||[]).filter(R=>{if(!R.ap||ids.indexOf(R.ap.id)<0)return false;const e=K.fields[R.ap.id].end;return e?!!(e[R.r.le]&&e[R.r.he]):R.paved;});K.rws.forEach(R=>{R.skip3d=true;R.kcap=K.fields[R.ap.id].capRange||300;const m=R.hw+75+80+R.kcap;
+  const op=W.prepRunways;W.prepRunways=function(){fixRunways();const r=op.apply(this,arguments);const ids=fieldIds();VC.clear();
+    K.rws=(W.rws||[]).filter(R=>{if(!R.ap||ids.indexOf(R.ap.id)<0)return false;const e=K.fields[R.ap.id].end;return e?!!(e[R.r.le]&&e[R.r.he]):R.paved;});K.rws.forEach(R=>{R.skip3d=true;R.kcap=K.fields[R.ap.id].capRange||300;R.ksnap=K.fields[R.ap.id].snap!==false;const m=R.hw+75+80+R.kcap;
       R.kbb=[Math.min(R.lx,R.lx+R.ux*R.len)-m,Math.max(R.lx,R.lx+R.ux*R.len)+m,Math.min(R.lz,R.lz+R.uz*R.len)-m,Math.max(R.lz,R.lz+R.uz*R.len)+m];});return r;};
   /* The terrain mesh near a field has 62.5 m triangles. Where the ground beside a runway is higher than the runway, a triangle that spans the
      runway edge would rise through the flat pavement. So within 75 m of a detailed runway the ground is kept no higher than the runway, rising
      back to the natural ground at 12 percent beyond that (SIM shaping). KAPA keeps its original 60 m limit (capRange); the other fields use
      300 m so that hilly ground beside a runway (KLXV, KASE) ramps back up instead of stepping, which kept the drawn triangles above the sim ground. */
-  const og=W.ground;W.ground=function(x,z){const g=og.call(W,x,z);const L=K.rws;if(!L||!L.length)return g;
+  const og=W.ground;
+  const capH=(x,z,g)=>{let h=g.h;for(const R of K.rws){const b=R.kbb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;const px=x-R.lx,pz=z-R.lz,t=px*R.ux+pz*R.uz,s=Math.abs(-px*R.uz+pz*R.ux),pad=80,band=R.hw+75;
+      const over=Math.max(0,-t-pad,t-R.len-pad),lat=Math.max(0,s-band),dd=Math.hypot(over,lat);if(dd>R.kcap)continue;
+      const tc=Math.max(0,Math.min(R.len,t)),e=R.e0+(R.e1-R.e0)*tc/R.len,cap=e+dd*0.12;if(h>cap)h=cap;}return h;};
+  /* near a detailed field (other than KAPA) the sim ground follows the drawn 62.5 m terrain triangles where they are higher, so the airplane
+     sits on the surface that is drawn (on curved ground the triangles can be a meter above the smooth height) */
+  const VC=new Map(),GD=62.5;const vH=(i,j)=>{const k=i+","+j;let v=VC.get(k);if(v===undefined){const x=i*GD,z=j*GD;v=capH(x,z,og.call(W,x,z));if(VC.size>200000)VC.clear();VC.set(k,v);}return v;};
+  W.ground=function(x,z){const g=og.call(W,x,z);const L=K.rws;if(!L||!L.length)return g;
+    let snap=false;for(const R of L){const b=R.kbb;if(x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]){if(R.ksnap){snap=true;break;}}}
+    if(snap){const i=Math.floor(x/GD),j=Math.floor(z/GD),fx=x/GD-i,fz=z/GD-j;const h00=vH(i,j),h10=vH(i+1,j),h01=vH(i,j+1);
+      const tri=fx+fz<=1?h00+fx*(h10-h00)+fz*(h01-h00):(()=>{const h11=vH(i+1,j+1);return h11+(1-fx)*(h01-h11)+(1-fz)*(h10-h11);})();g.h=Math.max(capH(x,z,g),tri);return g;}
     for(const R of L){const b=R.kbb;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;const px=x-R.lx,pz=z-R.lz,t=px*R.ux+pz*R.uz,s=Math.abs(-px*R.uz+pz*R.ux),pad=80,band=R.hw+75;
       const over=Math.max(0,-t-pad,t-R.len-pad),lat=Math.max(0,s-band),dd=Math.hypot(over,lat);if(dd>R.kcap)continue;
       const tc=Math.max(0,Math.min(R.len,t)),e=R.e0+(R.e1-R.e0)*tc/R.len,cap=e+dd*0.12;if(g.h>cap)g.h=cap;}

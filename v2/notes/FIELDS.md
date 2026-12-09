@@ -110,6 +110,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): right traffic for 26; glider operations near the field; touch and goes prohibited when 5 or more aircraft are in the pattern; snow removal equipment on the field October to May; cold temperature airport (minus 13 C). No tower.
 - OSM: 12 taxiways, no hold nodes (all holds autoHold, SIM), 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
 
+## KANK Salida (Harriet Alexander Field)
+- Runway 6/24, 7,351 x 75 ft asphalt, MIRL, 1.9 percent up to the west; PAPI 6 (3.5 degrees) and 24 (3.0 degrees). Chart Supplement.
+- Markings (5010): basic both ends. No straight-in instrument approach (RNAV (GPS)-A is circling).
+- Procedures (Chart Supplement): runway 24 recommended for landing and 6 for departure, weather and traffic permitting; downdrafts approaching 24 in high winds; a 365 ft unlit smokestack 5,082 ft from the 24 threshold, 2,500 ft right of centerline. No tower.
+- OSM: 6 taxiways, no hold nodes (autoHold, SIM), 1 apron, no windsock (generic kept; segmented circle around it, position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

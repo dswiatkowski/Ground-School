@@ -77,3 +77,10 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).
 - KFTG runway end positions (OurAirports) and its 5010 marking types.
+
+## Ground shaping near the new fields (simulator)
+- Within 75 m of a detailed runway the ground is kept no higher than the runway and ramps back up at 12 percent, out to 300 m (KAPA keeps its original 60 m).
+- Near the new fields (not KAPA) the sim ground height follows the drawn 62.5 m terrain triangles where they are higher than the smooth height, so the airplane sits on the drawn surface (found at the KLXV hold, where the camera was under the drawn ground).
+
+## Test screenshots
+`/home/claude/wt/fields-tests/` (outside the repo): `XXXX-final.png` (1 NM final, cockpit), `XXXX-final-close.png` (0.35 NM final, no cockpit), `XXXX-hold.png` (holding short), `XXXX-pattern.png` (downwind at 1,000 ft AGL looking at the field), `XXXX-overview.png` (overhead, compare with the FAA diagram in `faa/`). KAPA before and after: `before/`, `after/`.

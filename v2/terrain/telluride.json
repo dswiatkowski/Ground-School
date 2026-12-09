@@ -1,0 +1,536 @@
+{
+ "meta": {
+  "built": "2026-12-09",
+  "note": "Telluride area data for sim-telluride.js. Checkpoints use the vfr-checkpoints.json format (kinds pass, ski, mtn, pilot-info). Town populations only where sourced (Placerville: 2020 census, Wikipedia). River: San Miguel traced along the valley floor of the zoom 11 elevation data from Telluride to Placerville (course per Wikipedia), not a surveyed line."
+ },
+ "checkpoints": [
+  {
+   "id": "TELLURIDE",
+   "name": "Telluride",
+   "kind": "mtn",
+   "lat": 37.93944,
+   "lon": -107.81806,
+   "coordSource": "Wikipedia (town)",
+   "coordConfidence": "about 300 m",
+   "cue": "A small grid of streets filling the flat floor of a box canyon, walled in on three sides by cliffs and peaks, with the canyon closed at its east end.",
+   "desc": "Town at 8,750 ft on the San Miguel River in a box canyon of the western San Juan Mountains. Bridal Veil Falls is at the head of the canyon. Telluride Regional (KTEX) is on the mesa about 5 miles west.",
+   "say": [
+    "telluride",
+    "the town"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Telluride, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Telluride,_Colorado"
+    }
+   ],
+   "elevFt": 8750
+  },
+  {
+   "id": "BRIDALVEIL",
+   "name": "Bridal Veil Falls",
+   "kind": "mtn",
+   "lat": 37.91917,
+   "lon": -107.77,
+   "coordSource": "Wikipedia",
+   "coordConfidence": "about 100 m",
+   "cue": "A tall white waterfall at the very head of the box canyon east of town, with a small power plant building at its top.",
+   "desc": "365 ft waterfall at the head of the Telluride box canyon. The Smuggler-Union hydroelectric plant (1907) sits on top. The canyon is closed beyond it: there is no way out to the east at low altitude.",
+   "say": [
+    "bridal veil falls",
+    "bridal veil"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Bridal Veil Falls (Telluride)",
+     "url": "https://en.wikipedia.org/wiki/Bridal_Veil_Falls_(Telluride)"
+    }
+   ],
+   "elevFt": 10279
+  },
+  {
+   "id": "TELSKI",
+   "name": "Telluride Ski Resort",
+   "kind": "ski",
+   "lat": 37.93639,
+   "lon": -107.82028,
+   "coordSource": "Wikipedia (resort)",
+   "coordConfidence": "about 1 km",
+   "cue": "Ski runs cut through the forest on the slopes south of town, running up from the town and over to Mountain Village.",
+   "desc": "Base 8,725 ft, top 13,150 ft including hike-to terrain, 3,845 ft lift-served vertical (Wikipedia). A free gondola links the town and Mountain Village.",
+   "say": [
+    "telluride ski area",
+    "the ski area"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Telluride Ski Resort",
+     "url": "https://en.wikipedia.org/wiki/Telluride_Ski_Resort"
+    }
+   ],
+   "topFt": 13150,
+   "baseFt": 8725,
+   "rKm": 2.5
+  },
+  {
+   "id": "MTNVILLAGE",
+   "name": "Mountain Village",
+   "kind": "mtn",
+   "lat": 37.93556,
+   "lon": -107.86528,
+   "coordSource": "Wikipedia (town)",
+   "coordConfidence": "about 300 m",
+   "cue": "A resort village on the bench above and southwest of Telluride, at the base of the ski runs, about 3 miles southeast of the airport.",
+   "desc": "Town at about 9,500 ft, linked to Telluride by a free gondola. It sits higher than the airport: on the arrival from the west you see it on the slope beyond the field.",
+   "say": [
+    "mountain village"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Mountain Village, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Mountain_Village,_Colorado"
+    }
+   ],
+   "elevFt": 9512
+  },
+  {
+   "id": "LIZARDHEAD",
+   "name": "Lizard Head Pass",
+   "kind": "pass",
+   "lat": 37.8117,
+   "lon": -107.9083,
+   "coordSource": "Wikipedia (pass summit)",
+   "coordConfidence": "about 200 m",
+   "cue": "The open saddle on CO 145 south of Telluride, with the rock spire of Lizard Head peak to the west.",
+   "desc": "Mountain pass, 10,222 ft, on State Highway 145 between Telluride and Rico. Cross with height to spare and at an angle so you can turn away toward lower ground.",
+   "say": [
+    "lizard head pass",
+    "lizard head"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Lizard Head Pass",
+     "url": "https://en.wikipedia.org/wiki/Lizard_Head_Pass"
+    }
+   ],
+   "elevFt": 10222
+  },
+  {
+   "id": "OPHIR",
+   "name": "Ophir",
+   "kind": "mtn",
+   "lat": 37.85694,
+   "lon": -107.83111,
+   "coordSource": "Wikipedia (town)",
+   "coordConfidence": "about 300 m",
+   "cue": "A handful of houses in a narrow side valley east of CO 145, south of Telluride, below Ophir Pass.",
+   "desc": "Small town at 9,725 ft in the Howard Fork valley.",
+   "say": [
+    "ophir"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, Ophir, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Ophir,_Colorado"
+    }
+   ],
+   "elevFt": 9725
+  },
+  {
+   "id": "PLACERVILLE",
+   "name": "Placerville",
+   "kind": "mtn",
+   "lat": 38.0166587,
+   "lon": -108.0534031,
+   "coordSource": "USGS GNIS populated place 204743 (via geo.mytopo.com)",
+   "coordConfidence": "about 200 m",
+   "cue": "A small town on the valley floor where CO 145 meets CO 62, at the bend where the San Miguel River turns northwest. The Telluride arrival lesson starts here.",
+   "desc": "Old mining town at about 7,316 ft (GNIS) on the San Miguel River and Leopard Creek, about 9 NM west-northwest of Telluride Regional.",
+   "say": [
+    "placerville"
+   ],
+   "sources": [
+    {
+     "title": "USGS GNIS feature 204743 via geo.mytopo.com",
+     "url": "https://geo.mytopo.com/feature/colorado/san-miguel/populated-place/204743/placerville/"
+    },
+    {
+     "title": "Wikipedia, Placerville, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Placerville,_Colorado"
+    }
+   ],
+   "elevFt": 7316
+  },
+  {
+   "id": "SANMIGUEL",
+   "name": "San Miguel River valley (Sawpit)",
+   "kind": "mtn",
+   "lat": 37.99472,
+   "lon": -108.00111,
+   "coordSource": "Wikipedia (Sawpit, a town in the valley)",
+   "coordConfidence": "about 300 m",
+   "cue": "The deep, narrow valley of the San Miguel River with CO 145 along it, running from Telluride west and north to Placerville, a thousand feet and more below the airport mesa.",
+   "desc": "The river rises above Telluride, flows west through the town, then turns northwest past Placerville (Wikipedia). Sawpit sits on the valley floor at about 7,563 ft.",
+   "say": [
+    "san miguel river",
+    "the valley",
+    "sawpit"
+   ],
+   "sources": [
+    {
+     "title": "Wikipedia, San Miguel River (Colorado)",
+     "url": "https://en.wikipedia.org/wiki/San_Miguel_River_(Colorado)"
+    },
+    {
+     "title": "Wikipedia, Sawpit, Colorado",
+     "url": "https://en.wikipedia.org/wiki/Sawpit,_Colorado"
+    }
+   ]
+  },
+  {
+   "id": "TEXMESA",
+   "name": "Telluride airport mesa",
+   "kind": "pilot-info",
+   "lat": 37.9538056,
+   "lon": -107.90875,
+   "coordSource": "FAA 5010 airport reference point (AirNav)",
+   "coordConfidence": "exact",
+   "cue": "The runway on top of a flat mesa with steep drop-offs at both ends and the river valley far below to the north.",
+   "desc": "FAA remark: airport on a 1,000 ft mesa, strong vertical turbulence in the area of the mesa edge; rising terrain in all quadrants.",
+   "say": [
+    "the mesa"
+   ],
+   "sources": [
+    {
+     "title": "AirNav.com, KTEX Telluride Regional (FAA 5010 data, effective 26 Nov 2026)",
+     "url": "https://www.airnav.com/airport/KTEX"
+    }
+   ]
+  }
+ ],
+ "towns": [
+  {
+   "n": "Telluride",
+   "pop": null,
+   "lat": 37.93944,
+   "lon": -107.81806
+  },
+  {
+   "n": "Mountain Village",
+   "pop": null,
+   "lat": 37.93556,
+   "lon": -107.86528
+  },
+  {
+   "n": "Ophir",
+   "pop": null,
+   "lat": 37.85694,
+   "lon": -107.83111
+  },
+  {
+   "n": "Placerville",
+   "pop": 362,
+   "lat": 38.0166587,
+   "lon": -108.0534031
+  },
+  {
+   "n": "Sawpit",
+   "pop": null,
+   "lat": 37.99472,
+   "lon": -108.00111
+  }
+ ],
+ "rivers": [
+  {
+   "n": "San Miguel",
+   "p": [
+    [
+     -260640.0,
+     180300.0
+    ],
+    [
+     -261120.0,
+     180300.0
+    ],
+    [
+     -261240.0,
+     180180.0
+    ],
+    [
+     -261600.0,
+     180180.0
+    ],
+    [
+     -261840.0,
+     180000.0
+    ],
+    [
+     -262380.0,
+     179940.0
+    ],
+    [
+     -262560.0,
+     179820.0
+    ],
+    [
+     -262920.0,
+     179760.0
+    ],
+    [
+     -263040.0,
+     179640.0
+    ],
+    [
+     -263820.0,
+     179640.0
+    ],
+    [
+     -264180.0,
+     179340.0
+    ],
+    [
+     -266340.0,
+     179340.0
+    ],
+    [
+     -266640.0,
+     179580.0
+    ],
+    [
+     -267420.0,
+     179580.0
+    ],
+    [
+     -267780.0,
+     179700.0
+    ],
+    [
+     -268440.0,
+     179700.0
+    ],
+    [
+     -268620.0,
+     179580.0
+    ],
+    [
+     -268920.0,
+     179580.0
+    ],
+    [
+     -268980.0,
+     179520.0
+    ],
+    [
+     -269280.0,
+     179520.0
+    ],
+    [
+     -269340.0,
+     179460.0
+    ],
+    [
+     -269820.0,
+     179400.0
+    ],
+    [
+     -270720.0,
+     178560.0
+    ],
+    [
+     -271080.0,
+     178380.0
+    ],
+    [
+     -271620.0,
+     178320.0
+    ],
+    [
+     -272160.0,
+     177780.0
+    ],
+    [
+     -272400.0,
+     177720.0
+    ],
+    [
+     -272580.0,
+     177540.0
+    ],
+    [
+     -273960.0,
+     177300.0
+    ],
+    [
+     -274080.0,
+     177180.0
+    ],
+    [
+     -274380.0,
+     177060.0
+    ],
+    [
+     -275460.0,
+     175980.0
+    ],
+    [
+     -275520.0,
+     175620.0
+    ],
+    [
+     -275640.0,
+     175500.0
+    ],
+    [
+     -275700.0,
+     175080.0
+    ],
+    [
+     -275880.0,
+     174840.0
+    ],
+    [
+     -275880.0,
+     174720.0
+    ],
+    [
+     -276240.0,
+     174360.0
+    ],
+    [
+     -276360.0,
+     174300.0
+    ],
+    [
+     -276960.0,
+     174300.0
+    ],
+    [
+     -277020.0,
+     174360.0
+    ],
+    [
+     -277440.0,
+     174360.0
+    ],
+    [
+     -277500.0,
+     174420.0
+    ],
+    [
+     -278880.0,
+     174360.0
+    ],
+    [
+     -279600.0,
+     173640.0
+    ],
+    [
+     -279720.0,
+     173460.0
+    ],
+    [
+     -279720.0,
+     173340.0
+    ],
+    [
+     -280680.0,
+     172440.0
+    ],
+    [
+     -280680.0,
+     172320.0
+    ],
+    [
+     -280980.0,
+     172020.0
+    ],
+    [
+     -281040.0,
+     171780.0
+    ]
+   ]
+  }
+ ],
+ "brief": {
+  "KTEX": {
+   "cs": "Not in the local Chart Supplement extract. FAA 5010 airport master record via AirNav.com (effective 26 Nov 2026), retrieved 2026-12-09:\nTELLURIDE RGNL (TEX)(KTEX)  37-57-13.70N 107-54-31.50W  Elev 9069.7 ft (surveyed). No control tower. CTAF/UNICOM 123.0. AWOS-3 118.325.\nAPCH/DEP SVC PRVDD BY DENVER ARTCC (ZDV) ON FREQS 125.35/354.05 (ABAJO PEAK RCAG). Pattern altitude 10483.7 ft MSL.\nRWY 09/27: 7111 x 100 ft asphalt, grooved. HIRL. Markings nonprecision.\nRWY 09: 4-light PAPI on left, 3.55 deg. REIL. Thld dsplcd 200 ft. Right traffic. End elev 9038.1.\nRWY 27: 4-light PAPI on left, 4.00 deg. REIL. Thld dsplcd 200 ft. Left traffic. End elev 9069.7.\nDeclared distances each way: TORA 7111, TODA 7111, ASDA 7111, LDA 6911.\nLIGHTS: ACTVT HIRL RY 09/27; PAPI RYS 09 & 27; REIL RY 09/27 - CTAF. ALS EMERGENCY USE ONLY 2100-0600.\nRWY27 PAPI LGTS UNUSBL BYD 2.5 NM DUE TO TRRN.\nRY 09/27 GRADE -.08 ON RY ENDS, -1.3 TO APPROX MIDPOINT THEN +.75\nEMAS 292 FT IN LENGTH BY 122 FT IN WIDTH LCTD AT THE DER 09 AND AT THE DER 27.\nCOLD TEMPERATURE AIRPORT. ALTITUDE CORRECTION REQUIRED AT OR BELOW -17C.\nGLIDER; HANG GLIDER & HELICOPTER OPNS ON & INVOF ARPT.\nNOISE ABATEMENT PROCEDURES IN EFFECT.\nRISING TERRAIN ALL QUADRANTS.\nARPT ON 1000 FT MESA; STRONG VERTICAL TURBULENCE IN AREA OF MESA EDGE.\nHours: April to October 0700-2100 local, November to March 0700-1800 local.",
+   "lights": {
+    "09": {
+     "app": [
+      "REIL"
+     ],
+     "edge": "HIRL",
+     "rt": true,
+     "tdzl": false,
+     "cl": false
+    },
+    "27": {
+     "app": [
+      "REIL"
+     ],
+     "edge": "HIRL",
+     "rt": false,
+     "tdzl": false,
+     "cl": false
+    }
+   },
+   "img": [
+    [
+     "diagram",
+     "TEX-diagram.jpg"
+    ]
+   ],
+   "links": [
+    [
+     "ForeFlight: Beyond the numbers, mastering Telluride Regional (KTEX)",
+     "https://ba.foreflight.com/blog/beyond-the-numbers-mastering-telluride-regional-airport-ktex"
+    ],
+    [
+     "Boldmethod: Telluride, cliffs, downdrafts and turbulence",
+     "https://www.boldmethod.com/learn-to-fly/maneuvers/telluride-airport-cliffs-downdrafts-and-turbulence/"
+    ],
+    [
+     "AirNav: KTEX (FAA 5010 data)",
+     "https://www.airnav.com/airport/KTEX"
+    ],
+    [
+     "FAA airport diagram AL-6920 (d-TPP 2612)",
+     "https://aeronav.faa.gov/d-tpp/2612/06920ad.pdf"
+    ]
+   ],
+   "notes": [
+    "No control tower: self-announce on CTAF 123.0. Get the weather on AWOS-3 118.325 well before you reach the valley.",
+    "One-way field in practice: most operators land on runway 9 and depart on runway 27 when conditions allow, which keeps arrivals and departures away from the rising terrain east of the field (ForeFlight). Runway 9 uses right traffic, runway 27 left traffic (5010).",
+    "Runway 9 has a 3.55 degree PAPI, steeper than the usual 3.0. The runway 27 PAPI is unusable beyond 2.5 NM because of terrain (5010).",
+    "The airport is on a 1,000 ft mesa with steep drop-offs at both ends. Expect strong vertical turbulence near the mesa edge (5010 remark), and sink on short final when wind spills over the edge. Keep your speed up until you are over the runway.",
+    "Mesa illusion: with the ground falling away below you on short final, you can feel higher than you are. Fly the PAPI and aim point, not the feeling.",
+    "The runway is not flat: from the runway 9 end it slopes down about 1.3 percent to roughly midfield, then up 0.75 percent to the runway 27 end (5010 grade remark). In the simulator the runway is drawn straight from end to end, so this dip is not modeled.",
+    "Density altitude: at 9,070 ft on a 25 degree C summer afternoon the density altitude is about 12,400 ft (rule of thumb: 120 ft per degree C above standard). Plan takeoffs for the cool morning and lean for best power.",
+    "EMAS arresting beds at both departure ends (5010).",
+    "Simulator: the field layout (apron, taxiways A, A3, A4, terminal and hangar footprints) is traced from the FAA airport diagram, which is schematic. No aerial photo is used. Building heights, hold line positions, taxiway width and parked airplanes are simulator values."
+   ]
+  }
+ },
+ "light": {
+  "KTEX": {
+   "09": {
+    "app": [
+     "REIL"
+    ],
+    "edge": "HIRL",
+    "rt": true,
+    "tdzl": false,
+    "cl": false
+   },
+   "27": {
+    "app": [
+     "REIL"
+    ],
+    "edge": "HIRL",
+    "rt": false,
+    "tdzl": false,
+    "cl": false
+   }
+  }
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "note": "Telluride (KTEX) extension, merged into colorado.json at load by sim-world.js. Elevation: Mapzen/AWS Terrain Tiles (terrarium), fetched 2026-12-09 through the desktop app browser.",
+ "terrain": {
+  "baseH": 1543,
+  "patchY": 1543,
+  "patchAdd": [
+   {
+    "id": "KTEX",
+    "x0": -283020.0,
+    "z0": 164280.0,
+    "col": 0,
+    "row": 4
+   }
+  ],
+  "source": "Telluride extension: base rows south to z=+215.9 km (full 240 m zoom 9 grid west of x=-199.8 km, 960 m zoom 9 grid resampled to 240 m east of it), zoom 11 patch around KTEX quantized to 2 m; fetched 2026-12-09"
+ },
+ "airports": [
+  {
+   "id": "KTEX",
+   "name": "Telluride Regional Airport",
+   "city": "Telluride",
+   "elev": 9069.7,
+   "x": -268574.4,
+   "z": 178720.0,
+   "rw": [
+    {
+     "le": "09",
+     "he": "27",
+     "len": 7111.0,
+     "wid": 100.0,
+     "surf": "ASP",
+     "lx": -269609.9,
+     "lz": 178441.7,
+     "hx": -267537.3,
+     "hz": 178997.1,
+     "lel": 9038.1,
+     "hel": 9069.7,
+     "ldt": 200.0,
+     "hdt": 200.0,
+     "lvg": {
+      "t": "PAPI",
+      "n": 4,
+      "side": "L",
+      "ang": 3.55
+     },
+     "ltp": "R",
+     "hvg": {
+      "t": "PAPI",
+      "n": 4,
+      "side": "L",
+      "ang": 4.0
+     },
+     "htp": "L"
+    }
+   ],
+   "freq": [
+    {
+     "t": "AWOS",
+     "d": "AWOS 3",
+     "mhz": "118.325"
+    },
+    {
+     "t": "CNTR",
+     "d": "DENVER CNTR",
+     "mhz": "125.35"
+    },
+    {
+     "t": "UNIC",
+     "d": "CTAF/UNICOM",
+     "mhz": "123.0"
+    }
+   ],
+   "tpaAgl": 1414,
+   "src": "FAA 5010 via AirNav.com, effective 26 Nov 2026, retrieved 2026-12-09. Pattern altitude 10,483.7 ft MSL (1,414 ft above field)."
+  }
+ ]
+}

@@ -9,11 +9,16 @@ const FT=0.3048;
 /* ---------- data: elevation grid and airports ---------- */
 W.load=async function(base,onProgress){
   const [meta,img,feat]=await Promise.all([fetch(base+"terrain/colorado.json").then(r=>r.json()),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=base+"terrain/elev.png";}),fetch(base+"terrain/features.json").then(r=>r.json()).catch(()=>null)]);W.feat=feat;
+  await W.mergeExt(meta,base);
   const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0);
   const px=g.getImageData(0,0,img.width,img.height).data,N=img.width*img.height,E=new Float32Array(N);
   for(let i=0,j=0;i<N;i++,j+=4)E[i]=(px[j]*256+px[j+1])*meta.terrain.scale;
   W.E=E;W.EW=img.width;W.meta=meta;W.T=meta.terrain;W.airports=meta.airports;W.vors=meta.vors.map(v=>Object.assign(v,{var:parseFloat(v.var)||0,elevM:(parseFloat(v.elev)||0)*FT,mhz:(v.khz/1000).toFixed(2)}));
   W.prepRunways();if(window.FAIRPORT)await FAIRPORT.load(base+"terrain/airports/");if(window.FSKY)await FSKY.load(base+"terrain/skyline.json");return W;};
+/* terrain/colorado-ext.json: extensions kept out of colorado.json (Telluride: longer base grid, KTEX patch, KTEX airport) */
+W.mergeExt=async function(meta,base){const x=await fetch(base+"terrain/colorado-ext.json").then(r=>r.ok?r.json():null).catch(()=>null);if(!x)return;const t=x.terrain||{},T=meta.terrain;
+  if(t.baseH)T.base.h=t.baseH;if(t.patchY)T.patch.y=t.patchY;(t.patchAdd||[]).forEach(p=>{if(!T.patch.list.some(q=>q.id===p.id))T.patch.list.push(p);});if(t.source)T.source+="; "+t.source;
+  (x.airports||[]).forEach(a=>{if(!meta.airports.some(b=>b.id===a.id))meta.airports.push(a);});(x.vors||[]).forEach(v=>{if(!meta.vors.some(b=>b.id===v.id))meta.vors.push(v);});};
 function eAt(u,v){const w=W.EW;return W.E[v*w+u];}
 function baseH(x,z){const b=W.T.base,u=(x-b.x0)/b.step,v=(z-b.z0)/b.step;const u0=Math.max(0,Math.min(b.w-2,Math.floor(u))),v0=Math.max(0,Math.min(b.h-2,Math.floor(v))),fu=Math.min(1,Math.max(0,u-u0)),fv=Math.min(1,Math.max(0,v-v0));
   return eAt(u0,v0)*(1-fu)*(1-fv)+eAt(u0+1,v0)*fu*(1-fv)+eAt(u0,v0+1)*(1-fu)*fv+eAt(u0+1,v0+1)*fu*fv;}

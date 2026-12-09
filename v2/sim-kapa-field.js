@@ -516,7 +516,7 @@ function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,a
       const st=Math.max(4,Math.sqrt((x1-x0)*(z1-z0))/14);for(let x=x0;x<=x1;x+=st)for(let z=z0;z<=z1;z+=st)if(inPoly(ai.p,x,z)){const c=sample(x,z);if(paved(c))Sx.push(c);}
       const a=albedo(med(Sx)||[0.5,0.5,0.5],0.48,0.95);for(let v=ai.v0;v<ai.v1;v++)col.setXYZ(v,a[0],a[1],a[2]);});col.needsUpdate=true;}
     S.colorsReady=true;};
-  (async()=>{try{const meta=(await (await fetch(K.base+"terrain/airports/imagery.json")).json()).ap[S.id];const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=K.base+"terrain/airports/"+S.id+".jpg";});if(S.gone)return;
+  (async()=>{try{const meta=(await (await fetch(K.base+"terrain/airports/imagery.json")).json()).ap[S.id];if(!meta)return;/* no photo for this field (KTEX) */const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=K.base+"terrain/airports/"+S.id+".jpg";});if(S.gone)return;
     const w=Math.round(im.width/2),h=Math.round(im.height/2),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(im,0,0,w,h);const data=g.getImageData(0,0,w,h).data;
     const merc=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),ms=merc(meta.s),mn=merc(meta.n);
     if(!S.gone)applyColors((x,z)=>{const la=W.T.lat0-z/110574,lo=W.T.lon0+x/(111320*Math.cos(la*Math.PI/180));const u=(lo-meta.w)/(meta.e-meta.w),v=(merc(la)-ms)/(mn-ms);if(u<0||u>1||v<0||v>1)return null;

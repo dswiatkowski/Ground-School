@@ -359,7 +359,7 @@ function navDlg(){if(!Ls||!Ls.lesson.route){flash("This lesson has no route. The
 let BRIEF=null;
 async function apDlg(id,host){if(!BRIEF){try{BRIEF=await (await fetch("terrain/airports/briefing.json")).json();}catch(e){flash("Airport briefings didn't load.",2000);return;}}
   const wasPaused=paused;if(!host)paused=true;if(!id){const n=nearestAps(1)[0];id=n&&n.a?n.a.id:"KAPA";}
-  const a=FWORLD.ap(id),B=BRIEF.ap[id]||{cs:"",lights:{},img:[],links:[]};
+  const a=FWORLD.ap(id),B=BRIEF.ap[id]||(FWORLD.extBrief||{})[id]||{cs:"",lights:{},img:[],links:[]};
   const sel=el("select",{class:"fs-sel",onchange:e=>apDlg(e.target.value,host)},FWORLD.airports.map(x=>{const o=el("option",{value:x.id,text:x.id+"  "+x.name});if(x.id===id)o.selected=true;return o;}));
   const name={MALSR:"MALSR approach lights (1,400 ft with sequenced flashers)",MALSF:"MALSF approach lights (1,400 ft with 3 flashers)",ALSF1:"ALSF-1 approach lights (2,400 ft)",ALSF2:"ALSF-2 approach lights",ODALS:"ODALS (omnidirectional flashers)",REIL:"REIL (flashing threshold strobes)",SSALR:"SSALR approach lights"};
   const rwRows=[];FWORLD.rws.filter(R=>R.ap===a).forEach(R=>["le","he"].forEach(end=>{const ident=R.r[end],L=B.lights[ident]||B.lights[ident.padStart(2,"0")]||{},vg=R.r[end==="le"?"lvg":"hvg"],tp=R.r[end==="le"?"ltp":"htp"];
@@ -370,6 +370,7 @@ async function apDlg(id,host){if(!BRIEF){try{BRIEF=await (await fetch("terrain/a
   (host?(c=>{host.textContent="";host.append(c);return c;}):dialog)(el("div",{class:host?"ftab-brief fs-brief":"card fs-brief",style:host?"":"max-width:1040px"},
     el("div",{class:"row",style:"justify-content:space-between;align-items:center"},el("h2",{text:"Airport briefing: "+a.name+" ("+id+")"}),sel),
     el("p",{class:"where",text:"Field elevation "+Math.round(a.elev).toLocaleString()+" ft. Pattern altitude "+(a.tpaAgl?a.tpaAgl.toLocaleString():"1,000")+" ft AGL ("+Math.round(a.elev+(a.tpaAgl||1000)).toLocaleString()+" ft MSL)."}),
+    B.notes&&B.notes.length?el("h3",{text:"Field notes"}):null,B.notes&&B.notes.length?el("ul",{class:"fs-links"},B.notes.map(t=>el("li",{text:t}))):null,
     el("h3",{text:"Runways and lighting"}),el("div",{class:"scroll"},el("table",null,el("tr",null,["Runway","Edge lights","Pattern","Approach and visual aids"].map(h=>el("td",{style:"font-weight:700",text:h}))),rwRows)),
     el("p",{class:"small",text:"In the sim these lights are on at dusk and night: approach light bars, sequenced flashers running toward the runway, REIL strobes, PAPI or VASI, and blue taxiway edge lights."}),
     imgs.length?el("h3",{text:"Diagram and Chart Supplement"}):null,imgs.length?el("div",{class:"fs-thumbs"},imgs):null,

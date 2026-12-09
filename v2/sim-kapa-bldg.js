@@ -47,7 +47,8 @@ Object.assign(B.fields,{
   KANK:{data:"detail-KANK.json",parked:6,segCircle:true},
   KGWS:{data:"detail-KGWS.json",parked:6},
   KAEJ:{data:"detail-KAEJ.json",parked:6,segCircle:true},
-  KLMO:{data:"detail-KLMO.json",parked:12,segCircle:true}
+  KLMO:{data:"detail-KLMO.json",parked:12,segCircle:true},
+  KGNB:{data:"detail-KGNB.json",parked:6,segCircle:true}
 });
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;

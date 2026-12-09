@@ -133,6 +133,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): noise abatement, use 29 when wind permits and avoid operations before 8 am and after 8 pm; parachute jumping on and near the field, avoid overflying midfield; ultralights and helicopters. No tower.
 - OSM: 39 taxiways, no hold nodes (autoHold, SIM), 1 apron, 1 windsock, 113 hangars. Segmented circle listed in the 5010 record (position SIM).
 
+## KGNB Granby-Grand County
+- Runway 9/27, 5,001 x 75 ft asphalt, LIRL, 0.9 percent up to the east; REIL both ends, PAPI 9. Chart Supplement.
+- Markings (5010): nonprecision both ends. No straight-in approach (RNAV (GPS)-C is circling), so no caution zone lights.
+- Procedures (Chart Supplement): takeoffs to the east recommended only for experienced pilots, high ground rises quickly to the east; right traffic for 27; cold temperature airport (minus 24 C). Unattended. No tower.
+- OSM: 18 taxiways, 6 hold nodes, 2 aprons, no windsock (generic kept), no aerodrome polygon. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

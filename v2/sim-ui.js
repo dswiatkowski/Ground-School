@@ -458,7 +458,7 @@ function restart(first){const lesson=current;const o=lesson.setup();sim=sim||new
   o.groundFn=FWORLD.groundFn;if(lesson.type&&!o.type)o.type=lesson.type;sim.reset(o);if(R&&R.setAircraft)R.setAircraft(sim.ac);Ls=newRunner(lesson,o);R.view="cockpit";R.lookYaw=0;R.lookPitch=0;R.zoom=1;FINPUT.look.held=false;
   if(R.setSeason)R.setSeason(R.seasonFor(lesson,o));R.setWeather(o.weather||{visSM:o.visSM||50,cloud:o.cloud||null});
   if(window.FATC){FATC.stop();const a=FATC.start(sim,Ls,Object.assign({},lesson.atc||{}));a.cloud=(o.weather&&o.weather.cloud)||o.cloud||null;a.vis=(o.weather&&o.weather.visSM)||o.visSM||10;FATC.onMessage=()=>drawRadio(true);if(radioEl){radioEl.remove();radioEl=null;}drawRadio(true);}R.prime(sim.pos[0],sim.pos[2],sim.out.agl*FT);
-  Ls.plan=planLog(lesson,sim);Ls.t0=0;Ls.weather=o.weather||{visSM:o.visSM||10,cloud:o.cloud||null};R.setTime(o.tod||"day");
+  Ls.plan=planLog(lesson,sim);Ls.t0=0;Ls.weather=o.weather||{visSM:o.visSM||10,cloud:o.cloud||null};R.setTime(o.tod||"day",o);
   paused=true;const ap=o._rw?FWORLD.ap(o._rw[0]):null;
   const facts=el("p",{class:"small",style:"color:#55627a"},"Field and weather: ",(ap?ap.id+" "+ap.name+", elevation "+fmt(ap.elev)+" ft. ":""),"Temperature "+Math.round(sim.out.oat)+"°C, density altitude at the start "+fmt(Math.round(sim.out.da/100)*100)+" ft. ",
     "Wind "+(sim.wind.kt?String(Math.round((sim.wind.from-sim.magVar+360)%360)).padStart(3,"0")+" at "+sim.wind.kt+(sim.wind.gust?" gusting "+(sim.wind.kt+sim.wind.gust):"")+" knots":"calm")+". Weight "+fmt(sim.weight)+" lb.",

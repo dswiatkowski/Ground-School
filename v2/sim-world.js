@@ -281,7 +281,7 @@ W.build=function(host,opts){
     const bake=sv==="summer"?"summer":"winter";if(bake!==season){season=bake;paintFar();buildQueue=[];for(const [k,m] of [...chunks])dropChunk(k,m);}};
   /* pick a season from the lesson: an explicit season, a date, snow in the weather or a freezing field */
   R.seasonFor=function(lesson,o){if(lesson&&(lesson.season==="summer"||lesson.season==="winter"))return lesson.season;
-    const d=lesson&&lesson.date?new Date(lesson.date):null;if(d&&!isNaN(d)){const mo=d.getMonth()+1;return mo>=11||mo<=3?"winter":mo>=6&&mo<=8?"summer":"auto";}
+    const d=lesson&&lesson.date?new Date(lesson.date):null;if(d&&!isNaN(d)){const mo=d.getMonth()+1;return mo>=11||mo<=3?"winter":mo>=5&&mo<=9?"summer":"auto";}
     const w=o&&o.weather;if(w&&w.precip&&w.precip.kind==="snow")return "winter";if(o&&o.tempC!=null&&o.tempC<=-2&&(o.mslFt==null||o.mslFt<9000))return "winter";return "auto";};
   R.prime=function(x,z,alt){for(let k=0;k<60;k++){if(!updateChunks(x,z,alt))break;}};
   R.frame=function(sim,dt){const p=sim.pos;{const now=performance.now();adapt(Math.min(1,(now-lastReal)/1000));lastReal=now;}

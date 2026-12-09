@@ -138,7 +138,7 @@ W.build=function(host,opts){
       if(rep||far)dropChunk(key,m);}
     return buildQueue.length;}
   /* runways, with markings drawn per runway */
-  W.rws.forEach(R=>{const L=R.len,Wd=R.hw*2;const tex=new T.CanvasTexture(canvas(128,1024,(g,w,h)=>{const pm=h/L,pw=w/Wd;g.fillStyle=R.paved?"#45474a":"#6f7a4d";g.fillRect(0,0,w,h);if(!R.paved)return;
+  W.rws.forEach(R=>{if(R.skip3d)return;/* drawn by sim-kapa-field.js */const L=R.len,Wd=R.hw*2;const tex=new T.CanvasTexture(canvas(128,1024,(g,w,h)=>{const pm=h/L,pw=w/Wd;g.fillStyle=R.paved?"#45474a":"#6f7a4d";g.fillRect(0,0,w,h);if(!R.paved)return;
       g.fillStyle="#eceee8";g.fillRect(0.9*pw,0,0.9*pw,h);g.fillRect(w-1.8*pw,0,0.9*pw,h);
       const M=(z,len,x,wd)=>g.fillRect(x*pw,z*pm,wd*pw,Math.max(2,len*pm));
       for(let end=0;end<2;end++){/* canvas top is the he end, bottom the le end */const dt=(end?R.r.ldt:R.r.hdt)*FT;const f=(d,len)=>end?L-d-len-dt:d+dt;
@@ -258,7 +258,7 @@ W.build=function(host,opts){
   const nightGroup=new T.Group();nightGroup.visible=false;scene.add(nightGroup);
   {const dot=new T.CanvasTexture(canvas(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,.8)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
     const pts=(arr,color,size)=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(arr),3));const m=new T.PointsMaterial({color,size,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false,fog:false});const p=new T.Points(g,m);nightGroup.add(p);return p;};
-    const edge=[],thr=[];W.rws.forEach(R=>{if(!R.paved)return;const n=Math.max(2,Math.round(R.len/60));for(let i=0;i<=n;i++){const t=i/n,x=R.lx+R.ux*R.len*t,z=R.lz+R.uz*R.len*t,y=R.e0+(R.e1-R.e0)*t+0.6;[-1,1].forEach(sd=>edge.push(x-R.uz*(R.hw+1.5)*sd,y,z+R.ux*(R.hw+1.5)*sd));}
+    const edge=[],thr=[];W.rws.forEach(R=>{if(!R.paved||R.skip3d)return;const n=Math.max(2,Math.round(R.len/60));for(let i=0;i<=n;i++){const t=i/n,x=R.lx+R.ux*R.len*t,z=R.lz+R.uz*R.len*t,y=R.e0+(R.e1-R.e0)*t+0.6;[-1,1].forEach(sd=>edge.push(x-R.uz*(R.hw+1.5)*sd,y,z+R.ux*(R.hw+1.5)*sd));}
       for(let k=-3;k<=3;k++){thr.push(R.lx-R.uz*k*R.hw/3,R.e0+0.6,R.lz+R.ux*k*R.hw/3,R.r.hx-R.uz*k*R.hw/3,R.e1+0.6,R.r.hz+R.ux*k*R.hw/3);}});
     pts(edge,0xfff2c0,5);pts(thr,0x6dff7a,5);
     const town=[],r2=rnd(17);(W.feat?W.feat.urban:[]).forEach(p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});

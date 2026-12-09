@@ -154,7 +154,7 @@ Field.prototype.build=function(level){load(this.ap.id);const D=data[this.ap.id];
     this.ctx.buildBuildings(this.ap,this.F,this.root);if(ctlT){const g=this.ctx.buildTower(ctlT,this.root);this.fallbackGlass=g.userData.glass;}
     this.genericSock(true);if(this.beaconMoved)this.moveBeacon(false);this.applyNight();B.stats[this.ap.id]={level,ms:Math.round(performance.now()-t0),meshes:this.count()};return;}
   mats();this.D=D;this.prep();this.buildings(level);this.tower(ctlT);this.windsock();this.genericSock(true);if(this.cfg.segCircle)this.segCircle();this.tanks(level);
-  if(level>=2){this.ramp();this.vehicles();}
+  if(level>=2){this.ramp();this.airliners();this.vehicles();}
   this.lamps(level);this.genericSock(!(D.sock&&D.sock.length));this.applyNight();
   B.stats[this.ap.id]={level,ms:Math.round(performance.now()-t0),meshes:this.count()};};
 Field.prototype.count=function(){let n=0;this.root.traverse(k=>{if(k.isMesh||k.isPoints)n++;});return n;};
@@ -380,6 +380,23 @@ Field.prototype.ramp=function(){const D=this.D,n=this.cfg.parked||0;if(!n)return
   this.parkedN=cnt;this.parkedAt=chosen.map(c=>[Math.round(c.x),Math.round(c.z),c.V.k]);};
 Field.prototype.nearTaxiDir=function(x,z){let bd=1e9,b=null;for(const s of this.taxi){const d=segD(x,z,s[0],s[1]);if(d<bd){bd=d;const dx=s[1][0]-s[0][0],dz=s[1][1]-s[0][1],L=dx*dx+dz*dz;let t=L?((x-s[0][0])*dx+(z-s[0][1])*dz)/L:0;t=Math.max(0,Math.min(1,t));b=[s[0][0]+dx*t-x,s[0][1]+dz*t-z];}}
   if(!b)return [0,-1];const L=Math.hypot(b[0],b[1])||1;return [b[0]/L,b[1]/L];};
+/* airliners at the terminal stands (cfg.airliners, High only): simple generic narrow-body shapes, no airline colors, merged into one mesh.
+   Stands are OSM aeroway=parking_position within 90 m of the terminal; the airplane points its nose at the terminal.
+   All dimensions are simulator values (about a 36 m narrow-body). */
+Field.prototype.airliners=function(){const D=this.D;if(!this.cfg.airliners||!D.stands||!D.stands.length)return;const terms=D.buildings.filter(b=>b.k==="term");if(!terms.length)return;
+  const g=geo(),body=C(0xf1f2f0),belly=C(0xb9bec4),wing=C(0xc9cdd1),eng=C(0x9aa0a6),tail=C(0xdfe3e6);const placed=[];
+  D.stands.forEach(st=>{let bd=1e9,bp=null;terms.forEach(b=>{const P=b.p;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],dx=c[0]-a[0],dz=c[1]-a[1],L=dx*dx+dz*dz;let t=L?((st[0]-a[0])*dx+(st[1]-a[1])*dz)/L:0;t=Math.max(0,Math.min(1,t));
+      const x=a[0]+dx*t,z=a[1]+dz*t,d=Math.hypot(st[0]-x,st[1]-z);if(d<bd){bd=d;bp=[x,z];}}});
+    if(!bp||bd>90||bd<14)return;if(placed.some(q=>Math.hypot(q[0]-st[0],q[1]-st[1])<38))return;placed.push(st);
+    const ux=(bp[0]-st[0])/bd,uz=(bp[1]-st[1])/bd;/* nose toward the terminal, nose gear about 10 m from the wall */const cx=bp[0]-ux*(bd>40?bd:28),cz=bp[1]-uz*(bd>40?bd:28);
+    const gh=W.ground(cx,cz).h,ry=-Math.atan2(uz,ux),at=(o,l)=>[cx+ux*o-uz*l,cz+uz*o+ux*l];
+    let q=at(0,0);box(g,q[0],gh+1.9,q[1],30,3.6,3.8,ry,body);box(g,q[0],gh+1.5,q[1],28,0.5,3.2,ry,belly);
+    q=at(16.5,0);box(g,q[0],gh+2.3,q[1],3.2,2.6,3.0,ry,body);q=at(18.4,0);box(g,q[0],gh+2.7,q[1],1.2,1.6,1.8,ry,C(0x3b4148));/* nose and windshield */
+    q=at(-17,0);box(g,q[0],gh+2.6,q[1],4.5,2.6,2.6,ry,body);
+    q=at(1,0);box(g,q[0],gh+2.0,q[1],5.0,0.45,34,ry,wing);[-5.6,5.6].forEach(l=>{const e=at(2.6,l);box(g,e[0],gh+0.9,e[1],4.2,1.9,1.9,ry,eng);});
+    q=at(-17.5,0);box(g,q[0],gh+3.4,q[1],3.0,0.35,12,ry,wing);q=at(-17.2,0);box(g,q[0],gh+3.6,q[1],4.2,6.4,0.45,ry,tail);
+    [[12,0],[-1,-2.6],[-1,2.6]].forEach(([o,l])=>{const w=at(o,l);box(g,w[0],gh,w[1],1.1,1.6,0.7,ry,C(0x2a2c2e));});});
+  const m=toMesh(g,MAT.flat,true);if(m)this.root.add(m);this.airlinersN=placed.length;};
 /* fuel trucks and a tug beside the fuel points (simple shapes, merged) */
 Field.prototype.vehicles=function(){const D=this.D,det=this.det;(D.fuel||[]).forEach((f,i)=>{const td=this.nearTaxiDir(f[0],f[1]);const ry=Math.atan2(td[0],td[1])+Math.PI/2;const gh=W.ground(f[0],f[1]).h;
     const ox=f[0]+td[1]*6,oz=f[1]-td[0]*6;const c=Math.cos(ry),s=Math.sin(ry),P=(x,z)=>[ox+x*c+z*s,oz-x*s+z*c];

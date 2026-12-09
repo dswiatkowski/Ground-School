@@ -1,0 +1,79 @@
+# Detailed airfields: sources and simulator values
+
+The detailed airfield code is `sim-kapa-field.js` (FKFIELD: runways, markings, taxiways, aprons, holds, signs, grass, lights) and `sim-kapa-bldg.js` (FBLDG: buildings by type, hangars, terminal, tower, windsock, segmented circle, parked airplanes). Each field is one entry in `FKFIELD.fields` and `FBLDG.fields` plus two data files in `terrain/airports/`. Centennial (KAPA) is documented in notes/SIM.md ("Centennial airfield surface" and "Centennial buildings, control tower and ramp"); its look is unchanged.
+
+Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The other eleven of the 20 keep the generic look.
+
+## Common sources (all fields)
+- Runway end coordinates and elevations, marking category per end (precision, nonprecision, basic), edge light intensity, displaced thresholds: FAA 5010 airport master record via AirNav.com (airnav.com/airport/XXXX), retrieved 2026-12-09. Exception: KFTG (see below).
+- Runway lengths, widths, surface, edge lights (MIRL or HIRL), centerline lights (CL), touchdown zone lights (TDZL), displaced thresholds, approach lights, REIL, PAPI, ILS and LOC: FAA Chart Supplement South West, edition Oct 29 to Dec 24 2026 (gs-faa-airport-docs.json). Approach lights, REIL and PAPI are drawn by the existing code (sim-airports.js, sim-world.js).
+- Layout check: FAA airport diagrams, d-TPP cycle 2612 (d-TPP files 05612AD KBJC, 00087AD KCOS, 05677AD KFNL, 06851AD KFTG, 05889AD KASE). KEIK, KLXV and KBDU have no FAA diagram; they were checked against the USGS photo only.
+- Taxiways and taxilanes with their refs, holding positions, aprons, blast pads (aeroway=stopway), aerodrome boundary, windsocks, buildings with type, levels and height, control tower site, storage tanks, fuel points, terminal stands, roads and parking lots for street lights: OpenStreetMap contributors (ODbL), extract gs-airport-osm.json fetched 2026-12-04. Processed by `/home/claude/wt/fields-tests/tools/fields_proc.py` into `field-XXXX.json` and `detail-XXXX.json`. Company names (apron refs, fuel point names) are dropped.
+- Marking dimensions: FAA AC 150/5340-1M with Change 1. Marking category per end follows the 5010 record: precision ends get threshold stripes, designation, aiming point, touchdown zone bars and side stripes; nonprecision ends threshold stripes, designation and aiming point; basic ends the designation only (and the centerline). Single digit runways are painted without the leading zero (3, not 03).
+- Lighting colors and spacing: AC 150/5340-30 (edge lights at 200 ft or less, caution zone on the last 2,000 ft of instrument runways, centerline lights every 50 ft with the red and white coding on the last 3,000 ft).
+- Pavement, taxiway and apron colors: sampled from the USGS orthophoto of each field.
+
+## Simulator values (no source), all fields
+- Hold lines where OSM has no hold node: `autoHold` in the field table, distance from the runway centerline at which a hold is drawn on every taxiway that enters the runway area: 125 ft (KEIK, KBDU), 200 ft (KBJC, KLXV, KFNL, KFTG, KASE), 250 ft (KCOS). These are typical airport design values for the airplane sizes each field serves, not measured. OSM hold nodes are always used first; OSM holds of type "intermediate" (taxiway to taxiway) are not drawn as runway holds.
+- Mandatory hold signs show the runway designations from the runway data; a location sign is added only when the taxiway has an OSM ref. Direction signs come from OSM taxiway refs at junctions (as at KAPA); unnamed taxiways get no signs. The real sign plans may differ.
+- Threshold light count on nonprecision and basic ends (groups of four each side), taxiway edge light spacing (60 m straight, 15 m on curves), touchdown zone light layout (three lights each side every 100 ft to 3,000 ft), sign sizes.
+- Taxiway width where OSM has none: 15 m (taxiway) or 10 m (taxilane).
+- Aerodrome boundary where OSM has none (KBJC, KCOS, KFTG): the hull of the runways and taxiways pushed out 90 m. It only limits the grass detail.
+- Building heights where OSM has none, hangar forms, facades: as at KAPA (notes/SIM.md).
+- Generic tower (`FBLDG.genericTower`): octagonal cab, shaft and base building proportions, colors. Only a sourced height is used where one exists.
+- Segmented circle: 16 raised white panels on a 15 m radius around the OSM windsock nearest the airport reference point (or the generic windsock when OSM has none). The 5010 record says a segmented circle exists; its position and size are not sourced.
+- Parked airplanes: count per field, placement on OSM aprons clear of taxi lanes.
+- Airliners at KCOS: generic narrow-body shapes (about 36 m long), no airline colors, at OSM parking positions within 90 m of the terminal.
+
+## KBJC Rocky Mountain Metropolitan
+- Runways (Chart Supplement): 12L/30R 9,000 x 100 ft asphalt grooved, HIRL; 12R/30L 7,002 x 75 ft asphalt grooved, MIRL; 03/21 3,600 x 75 ft asphalt, MIRL. No displaced thresholds. MALSR 30R; REIL 12L, 12R, 30L; PAPI all ends.
+- Markings (5010): 12L and 30R precision; 12R and 30L nonprecision; 3 and 21 basic.
+- Instrument ends (caution zone edge lights): 12L (RNAV), 30R (ILS), 30L (VOR/DME 30L/R).
+- Runway ends: 5010 via AirNav. They agree with the OSM runway ends within 2 m.
+- OSM: 161 taxiways with refs, 65 hold nodes (about 45 named, the rest unnamed or intermediate), 29 aprons, 3 blast pads, 4 windsocks, the "Control Tower" footprint, 3,981 buildings.
+- Tower: position from OSM. Height 32 m is a simulator value: no published height was found. The CBS Denver report of 8 Feb 2012 says the tower opened in 2012 and is about 50 ft taller than the 1966 tower it replaced.
+- Segmented circle: listed in the 5010 record; drawn around the windsock nearest the airport reference point (position SIM).
+- The FAA diagram shows an "APCH HOLD" near the runway 3 end; it is not drawn (no coordinates).
+
+## KEIK Erie Municipal
+- Runway 16/34, 4,700 x 60 ft concrete, MIRL, REIL 16, PAPI both ends (Chart Supplement). Markings nonprecision both ends (5010). No straight-in instrument approach (RNAV-B and VOR-A are circling), so no caution zone lights.
+- OSM: 9 taxiways, 6 unnamed runway hold nodes, 4 aprons, 1 windsock. No tower (none exists).
+- Segmented circle: listed in the 5010 record (position SIM).
+
+## KCOS Colorado Springs
+- Runways (Chart Supplement): 17L/35R 13,500 x 150 ft concrete grooved, HIRL, CL, TDZL on 17L and 35R; 17R/35L 11,022 x 150 ft asphalt grooved, HIRL; 13/31 8,270 x 150 ft asphalt grooved, MIRL; runway 31 threshold displaced 356 ft. MALSR 17L and 35L; REIL 35R, 17R, 13, 31.
+- Markings (5010): 17L, 35R, 17R, 35L precision; 13 and 31 nonprecision. Instrument ends: 17L, 35R, 17R, 35L (ILS) and 31 (RNAV).
+- Centerline lights on 17L/35R and touchdown zone lights on 17L and 35R are drawn (Chart Supplement).
+- Tower: OSM footprint "Colorado Springs Airport/Peterson Space Force Base Control Tower", height tag 50 m (used). Cab and shaft shape are simulator values.
+- Military side (Peterson SFB) uses the generic building rules only; no military aircraft or labels. Airliners: generic shapes at the terminal stands, High only.
+- OSM: 166 taxiways and 73 taxilanes, 35 hold nodes, 16 aprons, 5 blast pads, 49 parking positions, 32 storage tanks, no windsock (the generic one stays), no aerodrome polygon.
+
+## KLXV Lake County, Leadville
+- Runway 16/34, 6,400 x 75 ft asphalt, MIRL, PAPI both ends (Chart Supplement). Markings nonprecision both ends (5010). Instrument end: 16 (RNAV). No tower.
+- OSM: 6 taxiways, no hold nodes (all holds are autoHold, SIM distance), 2 aprons, no windsock (the generic one stays; the segmented circle is drawn around it, position SIM).
+
+## KFNL Northern Colorado Regional
+- Runways (Chart Supplement): 15/33 8,500 x 100 ft asphalt grooved, HIRL, MALSR 33, REIL 15, PAPI both ends; 06/24 2,189 x 40 ft asphalt, edge reflectors only (no lights drawn).
+- Markings (5010): 15 and 33 precision, 6 and 24 basic. Instrument ends 15 (RNAV) and 33 (ILS).
+- No tower model: the field has a tower frequency (NOCO TOWER) but OSM has no tower and the Colorado Remote Tower Project (codot.gov) does not give a building to place.
+- OSM: 65 taxiways, 7 unnamed hold nodes, 3 aprons, 1 windsock, 2 terminals.
+
+## KBDU Boulder Municipal
+- Runway 08/26, 4,100 x 75 ft asphalt, MIRL, threshold 08 displaced 200 ft, PAPI 26; the Chart Supplement lists TDZL on both ends, which are drawn. Markings basic both ends (5010). The glider strip 08G/26G keeps the generic look.
+- OSM: 31 taxiways and 15 taxilanes, 6 unnamed runway holds, 4 aprons, 3 windsocks, a terminal. No tower.
+
+## KFTG Colorado Air and Space Port (Chart Supplement ident CFO)
+- Runways (Chart Supplement): 08/26 8,002 x 100 ft asphalt, HIRL, MALSR 26, REIL 08; 17/35 8,000 x 100 ft asphalt, MIRL, MALSR 35, REIL 17. ILS on 17, 26 and 35.
+- Runway ends: the AirNav page could not be opened from this session, so the OurAirports ends already in the sim are kept. Markings: precision on the three ILS ends, nonprecision on 8. This follows the Chart Supplement approach list; the 5010 marking type was not retrieved.
+- Tower: OSM node "Colorado Air and Space Port Control Tower"; height 28 m is a simulator value.
+- OSM: 82 taxiways, 16 holds, 8 aprons, no windsock.
+
+## KASE Aspen-Pitkin County
+- Runway 15/33, 8,006 x 100 ft asphalt grooved, MIRL, runway 33 threshold displaced 1,000 ft, MALSF and REIL 15, REIL 33, PAPI 15 (Chart Supplement). Markings nonprecision both ends (5010). Instrument end 15 (LOC/DME).
+- Tower: OSM footprint tagged aircraft_control; height 26 m is a simulator value.
+- OSM: 31 taxiways, 21 hold nodes, 5 windsocks (the Chart Supplement says the wind cones are 60 ft west of taxiway A).
+
+## What was not verified
+- Real sign plans, taxiway widths and hold line distances where OSM has no data.
+- Tower heights other than KAPA (NATCA) and KCOS (OSM tag).
+- KFTG runway end positions (OurAirports) and its 5010 marking types.

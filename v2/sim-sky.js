@@ -130,7 +130,7 @@ S.init=function(Rr){R=Rr;T=window.THREE;G=window.FGFX;K=R._sky;S.uniforms();
   sky.material.fragmentShader=SKYFS;sky.material.needsUpdate=true;
   const oSet=R.setTime;R.setTime=function(tod,o){if(o!==undefined||!st.ms0)resolve(tod,o);const d=derive();oSet.call(R,d);apply(true);};
   const oCol=R.skyColors;R.skyColors=function(){oCol.apply(R,arguments);if(st.sun)apply(true);};
-  const oWx=R.setWeather;R.setWeather=function(o){const r=oWx.apply(R,arguments);o=o||{};{const cl=(o.layers&&o.layers.length)?o.layers:(o.cloud?[o.cloud]:[]),ov=cl.filter(l=>l&&l.cover>=0.7&&!l.cb).sort((a,b)=>a.baseFt-b.baseFt)[0];st.dim=ov&&ov.cover>0.85?0.72:ov?0.78:o.ts?0.85:1;}st.ovc=st.dim<0.8;R.ovc=st.ovc;st.haze=!!o.haze;
+  const oWx=R.setWeather;R.setWeather=function(o){const r=oWx.apply(R,arguments);o=o||{};{const cl=(o.layers&&o.layers.length)?o.layers:(o.cloud?[o.cloud]:[]),ov=cl.filter(l=>l&&l.cover>=0.7&&!l.cb).sort((a,b)=>a.baseFt-b.baseFt)[0];st.dim=ov&&ov.cover>0.85?0.72:ov?0.78:o.ts?0.85:1;}st.ovc=st.dim<0.8;R.ovc=st.ovc;{const cl=(o.layers&&o.layers.length)?o.layers:(o.cloud?[o.cloud]:[]),mc=cl.reduce((m,l)=>Math.max(m,l&&l.cover||0),0),pr=o.precip?0:1,vk=sm(3,6,o.visSM==null?40:o.visSM);st.skyVis=(mc>=0.7?0:1-Math.min(1,mc*1.4))*pr*vk;}st.haze=!!o.haze;
     const pr=o.precip;st.rain=pr&&pr.kind==="rain"?(0.6+0.4*Math.min(1,pr.heavy||0)):0;st.wet=o.wet!=null?+o.wet:st.rain;st.snowing=!!(pr&&pr.kind==="snow");if(st.sun)apply(true);return r;};
   const oSea=R.setSeason;R.setSeason=function(sv){const r=oSea.apply(R,arguments);if(U)U.uSnowOn.value=R.season==="winter"?1:0;return r;};
   S.setFx(R.q.fx);
@@ -188,8 +188,8 @@ function apply(force){if(!R||!K||!st.sun)return;const sun=st.sun,moon=st.moon,el
   /* twilight glow */
   const gAmt=Math.exp(-Math.pow((el-0.5)/4.6,2))*(ovc?0.25:1)*(el<-1?sm(-10,-3,el)*0.9+0.1:1);const gc=el>-1?[1,0.52,0.22]:el>-4?[mix(0.95,1,(el+4)/3),mix(0.38,0.52,(el+4)/3),mix(0.45,0.22,(el+4)/3)]:[mix(0.35,0.95,sm(-10,-4,el)),mix(0.38,0.38,0),mix(0.7,0.45,sm(-10,-4,el))];
   K.skyU.uGlow.value.setRGB(gc[0],gc[1],gc[2]);K.skyU.uGlowAmt.value=gAmt*0.75;st.twi=gAmt;
-  K.skyU.uStars.value=ovc?0.25*sm(-6,-14,el):sm(-5,-13,el)*(1-0.55*moon.illum*(moon.el>0?1:0));
-  dirOf(moon.el,moon.az,tmpM);K.skyU.uMoon.value.set(tmpM[0],tmpM[1],tmpM[2]);K.skyU.uMoonA.value=moon.el>-3?1:0;K.skyU.uNightK.value=sm(0,-8,el);
+  const sv=st.above?1:(st.skyVis==null?1:st.skyVis);K.skyU.uStars.value=sv*sm(-5,-13,el)*(1-0.55*moon.illum*(moon.el>0?1:0));
+  dirOf(moon.el,moon.az,tmpM);K.skyU.uMoon.value.set(tmpM[0],tmpM[1],tmpM[2]);K.skyU.uMoonA.value=moon.el>-3?sv:0;K.skyU.uNightK.value=sm(0,-8,el);
   starMatrix(moon.lst);
   /* terrain and airport dimming, lights */
   const tdim=0.35+0.65*sm(-14,-1,el),fdim=0.35+0.65*sm(-12,0,el);K.terrMat.color.setScalar(tdim);K.farMat.color.setScalar(tdim);if(K.waterFx)K.waterFx.uniforms.uDim.value=0.3+0.7*sm(-12,2,el);

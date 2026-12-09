@@ -121,6 +121,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): noise abatement, land on 33 and depart 15 when wind and weather permit; no touch and goes; mountains about 2,000 ft high surround the airport; gusty winds; buildings, trees and tie downs about 150 ft from the centerline on both sides. No tower, no segmented circle.
 - OSM: 6 taxiways, 4 hold nodes, 3 aprons, no windsock (generic kept).
 
+## KAEJ Central Colorado Regional (Buena Vista)
+- Runway 15/33, 8,303 x 75 ft asphalt, MIRL; PAPI both ends. Chart Supplement.
+- Markings (5010): nonprecision both ends. Instrument end 33 (RNAV).
+- Procedures (Chart Supplement): right traffic for 15; deer on and near the field; a 3 ft drainage ditch 170 ft east of the centerline full length; cold temperature airport (minus 21 C). No tower.
+- OSM: 10 taxiways, no hold nodes (autoHold, SIM), 3 aprons, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

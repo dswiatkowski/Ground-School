@@ -164,12 +164,14 @@ function ground(p,first){const s=st.sim,rw=st.rw;st.contact.ground=true;
     ctl("ground",cs()+", "+nameOf(st.ap)+" Ground, runway "+rw.id+viaTxt+holdTxt+"."+(!p.atis&&st.f.atis?" Altimeter "+altim()+".":""),{rb:items,then:()=>{st.taxiOK=true;st.holdPt=h||null;}});return;}
   ctl("ground",cs()+", "+nameOf(st.ap)+" Ground, say request.");}
 /* ---------- Tower ---------- */
-function trafficOnFinal(){return st.traffic.find(t=>t.active&&t.leg==="final"&&t.dist<1.6);}
+function trafficOnFinal(){return st.traffic.find(t=>t.active&&!t.hidden&&t.leg==="final"&&t.dist<(t.model?4.2:1.6));}
 function tower(p,first){const s=st.sim,ap=st.ap,rw=st.rw,name=nameOf(ap);st.contact.tower=true;const tr=st.traffic.filter(t=>t.active);
   if(s.wow&&!st.landed&&(p.ready||/ (depart|takeoff|take off|closed traffic)/.test(" "+p.n))){
     st.closed=/closed traffic|pattern|touch and go|stay in the pattern/.test(p.n)||!!st.opts.closed;const dep=st.closed?", make "+rw.side+" closed traffic":", "+(st.opts.depDir||"on course")+" departure approved";
     if(st.full&&st.holdPt&&!nearHold()&&!onRunwayNow()){ctl("tower",cs()+", "+name+" Tower, taxi to and hold short of runway "+rw.id+", report ready.");return;}
     const onF=trafficOnFinal(),roll=Math.random(),mode=st.opts.towerMode||(onF?"hold":roll<0.35?"luaw":"go");
+    const wk=window.FJETS&&FJETS.wakeHold?FJETS.wakeHold():0;/* wake turbulence behind a departing jet: hold, then clear (simulator interval 120 s, AIM 7-4-6 and 7-4-9) */
+    if(wk>0){ctl("tower",cs()+", "+name+" Tower, hold short runway "+rw.id+", wake turbulence from the departing "+(FJETS.depWho?FJETS.depWho.type:"jet")+", I'll call you.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"hs",label:"hold short",req:true}]});st.holdUntil=s.t+wk;st.afterHold=()=>clearTO(dep);return;}
     if(mode==="hold"){ctl("tower",cs()+", "+name+" Tower, hold short runway "+rw.id+", traffic on final.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"hs",label:"hold short",req:true}]});
       st.holdUntil=s.t+22;st.afterHold=()=>clearTO(dep);return;}
     if(mode==="luaw"){ctl("tower",cs()+", "+name+" Tower, runway "+rw.id+", line up and wait.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"luaw",label:"line up and wait",req:true}],then:()=>{st.cleared.luaw=true;}});
@@ -185,7 +187,7 @@ function tower(p,first){const s=st.sim,ap=st.ap,rw=st.rw,name=nameOf(ap);st.cont
     const ahead=(window.FTRAF&&FTRAF.active()&&FTRAF.ahead())||tr.filter(t=>t.leg==="base"||t.leg==="final");const busy=st.opts.busy;const roll=Math.random();
     if(busy&&!st.spacingDone&&roll<0.5){st.spacingDone=true;st.spacing="ext";ctl("tower",cs()+", extend downwind, I'll call your base.",{rb:[{k:"word",v:"extend",label:"extend downwind",req:false}]});st.callBaseAt=s.t+25+Math.random()*15;return;}
     if(busy&&!st.spacingDone){st.spacingDone=true;st.spacing="360";ctl("tower",cs()+", make "+rw.side+" three sixty for spacing, report complete.",{rb:[{k:"word",v:"360",label:"three sixty",req:false}]});return;}
-    if(ahead.length){ctl("tower",cs()+", number "+(ahead.length+1)+", follow the "+(ahead[0].type||"Cessna")+" on "+(ahead[0].say||ahead[0].leg)+", runway "+rw.id+", cleared to land.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"land",label:"cleared to land",req:true},{k:"word",v:"follow",label:"follow the Cessna",req:false}],then:()=>{st.cleared.land=true;}});return;}
+    if(ahead.length){ctl("tower",cs()+", number "+(ahead.length+1)+", follow the "+(ahead[0].type||"Cessna")+" on "+(ahead[0].say||ahead[0].leg)+", "+(ahead[0].jet?"caution wake turbulence, ":"")+"runway "+rw.id+", cleared to land.",{rb:[{k:"rw",v:rw.id,label:"runway "+rw.id,req:true},{k:"land",label:"cleared to land",req:true},{k:"word",v:"follow",label:"follow the Cessna",req:false}],then:()=>{st.cleared.land=true;}});return;}
     clearLand();return;}
   if(!s.wow&&p.goAround){st.cleared.land=false;ctl("tower",cs()+", roger, fly runway heading, re-enter "+rw.side+" downwind, report midfield.");st.exp.report={label:"Midfield "+rw.side+" downwind",say:"midfield "+rw.side+" downwind runway "+rw.id,leg:"midfield"};return;}
   if(s.wow&&st.exitCalled&&!p.clearOf){return;}

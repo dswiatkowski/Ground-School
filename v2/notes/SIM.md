@@ -258,3 +258,32 @@ Shared-file edits: sim-ui.js (FCOACH.update in globalWatch, FCOACH.onStart at th
 
 Tests (in /home/claude/wt/coach-tests, not in the repo): `tc.py` (ghost geometry for the KAPA 35L pattern and the KBJC crosswind final; a scripted fast and high approach; a good approach flown by the instructor's autopilot as the student; takeover on a low stall and hand back; the demo flying the whole pattern to a full stop; debrief moments, Watch and caption; scenario decision pointers), `demo2.py` (demo landings at KAPA, KBJC, KLXV), `gk.py` (ghost kinds in the existing lessons), `shots.py` (screenshots), ft1 regression.
 Limits: the ghost has no animated control surfaces; its path uses steady wind (no gusts) and a simple ground roll; the autopilot is good, not perfect, and lands within about 100 ft of the aim point in calm air and about 100 ft short at Rocky Mountain Metro in the gusty crosswind; the rules don't know about tower instructions such as extend downwind beyond suppressing the "extending" call.
+
+## Centennial buildings, control tower and ramp (FBLDG, sim-kapa-bldg.js, branch sim-kbldg)
+Files: new `sim-kapa-bldg.js` (global FBLDG), new data `terrain/airports/detail-KAPA.json` (630 KB), small hooks in `sim-airports.js` (4 lines: skip the default boxes and tower for a listed field, call `FBLDG.build`, pass night and unload through `o.onNight` and `o.dispose`), one script tag in `index.html`. The data file is built by `/home/claude/wt/kbldg-tests/kapa_detail_proc.py` from the raw OSM extract (ODbL): the same 2,287 building footprints as features.json, plus the OSM building type, levels and height, the tower site, aprons (only letter-named ramp refs kept, company names dropped), the windsock node, fuel points (names dropped), 39 storage tanks, and street and parking-aisle light points sampled along OSM roads (2,698 and 6,819).
+
+Other fields keep today's look. To add a field: a data file from the same script and an entry in `FBLDG.fields` (data file, tower table, parked airplane count, preferred ramps).
+
+Quality (R.q.fx): High = facades, hangar forms with doors, entrance canopies, parapets, rooftop units, tanks, fuel trucks, 20 parked airplanes, night lights; Medium = facades, roof forms, doors, tanks, tower, windsock and street lights, no parked airplanes or small details; Low = the original extruded boxes and generic tower. A quality change rebuilds after it has held for 2.5 s.
+
+What is drawn
+- Facades from shared canvas textures (one material each, merged geometry): office window grid, glass curtain wall (FBO buildings within 45 m of an apron, and the terminal), apartments, houses (pitched roofs when the footprint is close to a rectangle), retail storefronts, warehouses with dock doors, parking garages, generic ribbon windows. Windows light up at night (random lit pattern).
+- Hangars: footprints that fill their bounding rectangle get a rectangular form with a gabled (about 1:12) or, for a third of the large ones, a shallow arched metal roof; ribbed metal siding; a sliding door of panels on the wall whose outside is apron or taxiway (otherwise the side facing the runway), lighter or darker than the walls, with a header beam, a personnel door and a flood light. Footprints at most 22 m wide and at least 3 times as long are T-hangar rows with 13 m door bays on both long sides.
+- Terminal ("Centennial Airport", OSM aeroway=terminal): glass curtain wall, parapet, a large entrance canopy on the landside and the airport name on the fascia.
+- Roof colors still come from the photo.
+- Control tower at the OSM position: octagonal cab with sloped glass and corner mullions, catwalk, equipment level, chamfered shaft with a stair window strip, a two-story base building, rooftop antennas and dish, the rotating airport beacon moved onto the tower roof, a steady red obstruction light, a lit cab at night. The ATC light gun now aims from the cab (42.6 m).
+- Windsock at the OSM node (west of 17R/35L), orange and white, animated with the sim wind, lamp at night; the generic windsock that sim-world.js puts beside the longest runway is hidden at KAPA (found by its position, so sim-world.js is untouched). No segmented circle: none in the OSM data, and the field is towered.
+- Parked airplanes on the aprons (High only): flattened copies of the 172 (three original stripe colors), 182, 310 and Twin Otter models, instanced per livery, blank registrations, kept 32 m from taxiway centerlines and clear of buildings and fuel points, noses toward the nearest taxi lane. Hidden beyond about 2.6 km from the ramp.
+
+Tower sources
+- Opened 1985: Centennial Airport history page (centennialairport.specialdistrict.org/our-history), Wikipedia.
+- Height 150 ft (45.7 m used): NATCA facility spotlight, 27 Sep 2013 (natca.org). 123atc.com lists about 175 ft; the NATCA figure is used.
+- Beacon on the tower: FAA airport diagram AL-5715 labels "TWR/BCN".
+- Replacement planned (2023 $4 million BIL grant for siting and design) and recent major repairs including a new elevator: centennialairport.com.
+- Not sourced, simulator choices: number of cab facets (8), glass slope, colors, shaft shape, base building size and position, antenna layout. Photos of the tower could not be opened from this session.
+
+Heights where OSM has none (simulator values): T-hangars 4.6 m eave; hangars by width 6, 7.5, 10 or 12 m eave (under 20, 20 to 30, 30 to 45, over 45 m wide); terminal 8.5 m; FBO 7 or 9 m; offices 8 or 12 m; houses 3 or 5.4 m eave; apartments 3.1 m per level; retail 6.5 m; warehouses 9 m. OSM levels give 3.8 m (office), 3.1 m (apartments), 2.9 m (houses) per level. Storage tanks: fuel 3 to 7 m, water up to 14 m, sewage 4 m, small tanks twice the radius plus 1 m. A tagged height is ignored when it is over 6 m per tagged level (a height in feet without units).
+
+Cost: added draw calls measured at the same camera (including the shadow pass): High about 36 to 40, Medium about 24 to 28, Low 7 (as before). Parked airplanes are about 20,000 triangles each; they are culled by distance. Build time about 0.4 to 0.8 s on the CPU test machine when the field loads.
+
+Tests: `/home/claude/wt/kbldg-tests/shots.py` (camera override around the airport; screenshots in that folder: tower-ramp, tower-close, tower-final35R, final-1km, hangars-taxi, fbo-terminal, parked-close, pattern-1000, pattern-med, pattern-low, tower-night, sock), ft1 regression in chunks (ft1_*.txt).

@@ -2,7 +2,7 @@
 
 The detailed airfield code is `sim-kapa-field.js` (FKFIELD: runways, markings, taxiways, aprons, holds, signs, grass, lights) and `sim-kapa-bldg.js` (FBLDG: buildings by type, hangars, terminal, tower, windsock, segmented circle, parked airplanes). Each field is one entry in `FKFIELD.fields` and `FBLDG.fields` plus two data files in `terrain/airports/`. Centennial (KAPA) is documented in notes/SIM.md ("Centennial airfield surface" and "Centennial buildings, control tower and ramp"); its look is unchanged.
 
-Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The other eleven of the 20 keep the generic look.
+Fields with detail: all 20: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE, KSBS, KHDN, KEGE, KGUC, KMTJ, KRIL, KANK, KGWS, KAEJ, KLMO, KGNB. Mountain fields show their real setting from the terrain and photo; the ground shaping below keeps the airplane on the drawn surface where the ground beside the runway slopes. Procedures and one-way operations from the Chart Supplement are noted per field.
 
 ## Common sources (all fields)
 - Runway end coordinates and elevations, marking category per end (precision, nonprecision, basic), edge light intensity, displaced thresholds: FAA 5010 airport master record via AirNav.com (airnav.com/airport/XXXX), retrieved 2026-12-09. Exception: KFTG (see below).
@@ -150,3 +150,6 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 
 ## Test screenshots
 `/home/claude/wt/fields-tests/` (outside the repo): `XXXX-final.png` (1 NM final, cockpit), `XXXX-final-close.png` (0.35 NM final, no cockpit), `XXXX-hold.png` (holding short), `XXXX-pattern.png` (downwind at 1,000 ft AGL looking at the field), `XXXX-overview.png` (overhead, compare with the FAA diagram in `faa/`). KAPA before and after: `before/`, `after/`.
+
+- A sign face sits a few cm in front of its frame; the gap grows with distance from the world origin (float precision at the western fields, 100 to 180 km out).
+- Flat yellow-green patches on hillsides near some mountain fields (seen at KSBS, KEGE, KHDN, KMTJ) are already in flight-sim without this branch: the painted terrain at the edge of the photo, not part of the field detail.

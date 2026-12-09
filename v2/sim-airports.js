@@ -103,16 +103,17 @@ function taxiLights(F,group){if(!F.taxi||!F.taxi.length)return;const arr=[];
     for(let k=0;k<n;k++){const x=a[0]+dx*k/n,z=a[1]+dz*k/n,y=W.ground(x,z).h+0.5;[-1,1].forEach(sd=>arr.push(x-uz*hw*sd,y,z+ux*hw*sd));}}});
   const grp=new T.Group();grp.userData.night=true;group.add(grp);pts(arr,0x3f7bff,4,grp);}
 function build(ap){const F=A.info(ap.id);const group=new T.Group();scene.add(group);const anim=[];const o={group,anim,towers:[]};
-  if(F){buildBuildings(ap,F,group);const flood=[];(F.towers||[]).forEach(t=>{if(t.k==="ctl")o.towers.push(buildTower(t,group));else if(t.k==="pole"){const gh=W.ground(t.x,t.z).h,H=t.h||15;const m=new T.Mesh(new T.CylinderGeometry(0.18,0.28,H,6),new T.MeshLambertMaterial({color:0x8d9196}));m.position.set(t.x,gh+H/2,t.z);group.add(m);const hd=new T.Mesh(new T.BoxGeometry(1.6,0.5,0.8),new T.MeshLambertMaterial({color:0x5d6166}));hd.position.set(t.x,gh+H,t.z);group.add(hd);flood.push(t.x,gh+H-0.3,t.z);}else buildMast(t,group);});
+  const DB=window.FBLDG&&FBLDG.handles(ap.id);/* detailed buildings and tower (sim-kapa-bldg.js) */
+  if(F){if(!DB)buildBuildings(ap,F,group);const flood=[];(F.towers||[]).forEach(t=>{if(t.k==="ctl"){if(!DB)o.towers.push(buildTower(t,group));}else if(t.k==="pole"){const gh=W.ground(t.x,t.z).h,H=t.h||15;const m=new T.Mesh(new T.CylinderGeometry(0.18,0.28,H,6),new T.MeshLambertMaterial({color:0x8d9196}));m.position.set(t.x,gh+H/2,t.z);group.add(m);const hd=new T.Mesh(new T.BoxGeometry(1.6,0.5,0.8),new T.MeshLambertMaterial({color:0x5d6166}));hd.position.set(t.x,gh+H,t.z);group.add(hd);flood.push(t.x,gh+H-0.3,t.z);}else buildMast(t,group);});
     if(flood.length){const fg=new T.Group();fg.userData.night=true;group.add(fg);pts(flood,0xffd9a0,14,fg);}taxiLights(F,group);}
-  approachLights(ap,group,anim);built[ap.id]=o;applyNight(o);return o;}
+  approachLights(ap,group,anim);if(F&&DB)FBLDG.build(ap,F,o,{T,W,A,buildBuildings,buildTower});built[ap.id]=o;applyNight(o);return o;}
 let night=false;
 function applyNight(o){o.group.traverse(c=>{if(c.userData.night)c.visible=night;});o.towers.forEach(t=>t.userData.glass.emissive.setHex(night?0x3a3320:0x000000));
-  o.group.traverse(c=>{if(c.userData.basic&&c.material)c.material.color.setScalar(night?0.3:1);});}
+  o.group.traverse(c=>{if(c.userData.basic&&c.material)c.material.color.setScalar(night?0.3:1);});if(o.onNight)o.onNight(night);}
 A.setNight=function(on){night=on;Object.values(built).forEach(applyNight);};
 A.init=function(t,w,sc){T=t;W=w;scene=sc;Object.keys(built).forEach(k=>{delete built[k];});Object.keys(mats).forEach(k=>delete mats[k]);};
 A.update=function(x,z){if(!W||!W.airports)return;const t=performance.now()/1000;
   for(const ap of W.airports){const d=Math.hypot(ap.x-x,ap.z-z);if(d<22000&&!built[ap.id]){if(meta&&meta.ap[ap.id]&&!imgs[ap.id]){matFor(ap.id);continue;}build(ap);}
-    else if(d>32000&&built[ap.id]){const o=built[ap.id];scene.remove(o.group);o.group.traverse(c=>{if(c.geometry)c.geometry.dispose();});delete built[ap.id];}}
+    else if(d>32000&&built[ap.id]){const o=built[ap.id];if(o.dispose)o.dispose();scene.remove(o.group);o.group.traverse(c=>{if(c.geometry)c.geometry.dispose();});delete built[ap.id];}}
   Object.values(built).forEach(o=>o.anim.forEach(f=>f(t)));};
 })();

@@ -85,6 +85,13 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): right traffic for 10; departures from 28 turn left or right as soon as safe to avoid the town of Hayden; severe winter conditions possible October to April; sandhill cranes in spring and fall. No tower.
 - OSM: 15 taxiways, 9 hold nodes, 4 aprons, a terminal; no windsock (generic one kept; segmented circle around it, position SIM).
 
+## KEGE Eagle County Regional (Vail)
+- Runway 7/25, 9,000 x 150 ft asphalt grooved, HIRL; runway 25 threshold displaced 1,000 ft, MALSR and PAPI 25, REIL 7. Chart Supplement.
+- Markings (5010): 7 nonprecision, 25 precision. Instrument end: 25 (ILS/DME, LDA, RNAV). Runway 7 has no straight-in approach.
+- Procedures and setting (Chart Supplement): in practice a one-way field: arrivals to 25 over the valley, and departures from 25 turn left as soon as altitude and safety permit to avoid high terrain; high unmarked terrain in all quadrants; night operations discouraged for pilots unfamiliar with the airport; right traffic for 7; cold temperature airport (minus 19 C). Tower 1400 to 0200Z.
+- Tower: OSM aeroway=tower position; height 25 m is a simulator value.
+- OSM: 13 taxiways, 9 holds, 2 aprons, 5 parking positions, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

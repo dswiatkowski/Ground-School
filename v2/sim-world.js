@@ -13,7 +13,7 @@ W.load=async function(base,onProgress){
   const px=g.getImageData(0,0,img.width,img.height).data,N=img.width*img.height,E=new Float32Array(N);
   for(let i=0,j=0;i<N;i++,j+=4)E[i]=(px[j]*256+px[j+1])*meta.terrain.scale;
   W.E=E;W.EW=img.width;W.meta=meta;W.T=meta.terrain;W.airports=meta.airports;W.vors=meta.vors.map(v=>Object.assign(v,{var:parseFloat(v.var)||0,elevM:(parseFloat(v.elev)||0)*FT,mhz:(v.khz/1000).toFixed(2)}));
-  W.prepRunways();if(window.FAIRPORT)await FAIRPORT.load(base+"terrain/airports/");return W;};
+  W.prepRunways();if(window.FAIRPORT)await FAIRPORT.load(base+"terrain/airports/");if(window.FSKY)await FSKY.load(base+"terrain/skyline.json");return W;};
 function eAt(u,v){const w=W.EW;return W.E[v*w+u];}
 function baseH(x,z){const b=W.T.base,u=(x-b.x0)/b.step,v=(z-b.z0)/b.step;const u0=Math.max(0,Math.min(b.w-2,Math.floor(u))),v0=Math.max(0,Math.min(b.h-2,Math.floor(v))),fu=Math.min(1,Math.max(0,u-u0)),fv=Math.min(1,Math.max(0,v-v0));
   return eAt(u0,v0)*(1-fu)*(1-fv)+eAt(u0+1,v0)*fu*(1-fv)+eAt(u0,v0+1)*(1-fu)*fv+eAt(u0+1,v0+1)*fu*fv;}
@@ -233,7 +233,7 @@ W.build=function(host,opts){
   function setPR(v){R.q.pr=v;renderer.setPixelRatio(v);const sz=renderer.getSize(new T.Vector2());renderer.setSize(sz.x,sz.y,false);}
   function retree(){for(const [k,m] of chunks){if(m.userData.trees){scene.remove(m.userData.trees);m.userData.trees.dispose();m.userData.trees=null;}if(k.endsWith(",64")&&R.q.trees){const [i,j]=k.split(",").map(Number);m.userData.trees=makeTrees(i,j);}}}
   /* effects level fx: 0 = Low (looks as it always did), 1 = Medium (haze, terrain detail, water, warm city glow), 2 = High (adds the real airplane and building shadow) */
-  function setFx(n){n=G?Math.max(0,Math.min(2,n)):0;R.q.fx=n;if(!GU)return;GU.uFx.value=n>=1?1:0;sun.castShadow=n>=2;
+  function setFx(n){n=G?Math.max(0,Math.min(2,n)):0;R.q.fx=n;if(window.FSKY)FSKY.setFx(n);if(!GU)return;GU.uFx.value=n>=1?1:0;sun.castShadow=n>=2;
     lakeMeshes.forEach(m=>{const w=n>=1&&waterFx?waterFx:waterLam;if(m.material!==w)m.material=w;});if(R.glow)R.glow.visible=n>=1;if(R.townPts)R.townPts.material.color.setHex(n>=1?0xffc880:0xffd9a0);
     if(n<2){sun.position.copy(sunDir);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();}}
   R.setFx=setFx;
@@ -272,7 +272,7 @@ W.build=function(host,opts){
   R.setTime=function(tod){R.tod=tod||"day";const night=tod==="night",dusk=tod==="dusk";nightGroup.visible=night||dusk;if(window.FAIRPORT){FAIRPORT.setDim(night?0.35:dusk?0.75:1);FAIRPORT.setNight(night||dusk);}
     sun.intensity=night?0.05:dusk?0.45:0.95;hemi.intensity=night?0.12:dusk?0.45:0.75;sun.color.setHex(dusk?0xffb27a:0xfff1d8);
     scene.background.setHex(night?0x0a1020:dusk?0x6f7fa8:0x8fb8e2);fog.color.setHex(night?0x0a1020:dusk?0x9a8fa0:0xb4cde6);
-    terrMat.color.setScalar(night?0.35:1);farMat.color.setScalar(night?0.35:1);if(waterFx)waterFx.uniforms.uDim.value=night?0.3:dusk?0.7:1;R.baseBg=scene.background.getHex();R.skyColors();};
+    terrMat.color.setScalar(night?0.35:1);farMat.color.setScalar(night?0.35:1);if(waterFx)waterFx.uniforms.uDim.value=night?0.3:dusk?0.7:1;R.baseBg=scene.background.getHex();R.skyColors();if(window.FSKY)FSKY.setTime(R.tod);};
   R.skyColors=function(){const night=R.tod==="night",dusk=R.tod==="dusk",ovc=R.ovc;skyU.hor.value.copy(fog.color);skyU.top.value.setHex(night?0x02050d:dusk?0x34497e:ovc?0x8d98a6:0x2f6cc0);skyU.sunAmt.value=night||ovc?0:dusk?0.7:1;skyU.sunCol.value.setHex(dusk?0xffa060:0xfff1d8);
     if(dusk){skyU.sunDir.value.set(0.9,0.06,0.42).normalize();}else skyU.sunDir.value.copy(sunDir).normalize();treeMat.color.setHex(night?0x0e140d:0x2a3d26);leafMat.color.setHex(night?0x111a0d:0x3f5a2c);};
   /* season: "summer", "winter" or "auto". Winter lays snow over the terrain and photo patches in the shader (snow line, plains, frozen lakes);
@@ -311,9 +311,11 @@ W.build=function(host,opts){
     if(R.beacons&&nightGroup.visible){const ph=(performance.now()/1000)%2;R.beacons.forEach(b=>{b.material.color.setHex(ph<0.9?0xffffff:ph<1.1?0x000000:0x2bff6a);b.material.opacity=ph>0.9&&ph<1.1?0:1;});}
     R.lightGunTick(cam.position);    vgsiUpdate(cam.position);sky.position.copy(cam.position);sky.visible=!(R.imcBase!=null&&R.inCloud);
     labels.forEach(l=>{const d=l.position.distanceTo(cam.position);l.visible=R.labels&&d<(l.userData.town?22000:45000)&&d>1500;});
+    if(window.FSKY)FSKY.frame(cam.position);
     renderer.render(scene,cam);
     if(cockpitView){own.cockpit.position.copy(plane.position);own.cockpit.quaternion.copy(plane.quaternion);cHemi.intensity=hemi.intensity;cHemi.color.copy(hemi.color);cHemi.groundColor.copy(hemi.groundColor);cSun.intensity=sun.intensity;own.cabinLight(Math.min(1,hemi.intensity/0.75));cSun.color.copy(sun.color);cSun.position.copy(sunDir);
       const n=cam.near;cam.near=0.02;cam.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();renderer.render(cockScene,cam);renderer.autoClear=true;cam.near=n;cam.updateProjectionMatrix();}};
+  if(window.FSKY){FSKY.init(T,W,scene,R);FSKY.setFx(R.q.fx);FSKY.setTime(R.tod||"day");}
   return R;
 };
 })();

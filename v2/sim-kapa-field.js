@@ -54,7 +54,18 @@ Object.assign(K.fields,{
     mk:{"17":"P","26":"P","35":"P","08":"N"}/* precision on the three ILS ends (Chart Supplement), 5010 marking type not retrieved */,instr:{"17":1,"26":1,"35":1},autoHold:200},
   KASE:{data:"field-KASE.json",
     end:{"15":[39,13.930547,106,52.388892,7680.3],"33":[39,12.694827,106,51.799207,7837.9]},
-    mk:{"15":"N","33":"N"},instr:{"15":1},dt:{"33":1000},autoHold:200}
+    mk:{"15":"N","33":"N"},instr:{"15":1},dt:{"33":1000},autoHold:200},
+  KSBS:{data:"field-KSBS.json",end:{"14":[40,31.301848,106,52.196993,6874.7],"32":[40,30.649435,106,51.759230,6882.1]},mk:{"14":"B","32":"N"},instr:{"32":1},dt:{"32":600},autoHold:125},
+  KHDN:{data:"field-KHDN.json",end:{"10":[40,29.202095,107,14.046920,6580.4],"28":[40,28.539568,107,12.073045,6606.2]},mk:{"10":"P","28":"P"},instr:{"10":1,"28":1},dt:{"10":510},autoHold:250},
+  KEGE:{data:"field-KEGE.json",end:{"07":[39,38.461668,106,55.905333,6460.9],"25":[39,38.669667,106,54.007373,6547.4]},mk:{"07":"N","25":"P"},instr:{"25":1},dt:{"25":1000},autoHold:250},
+  KGUC:{data:"field-KGUC.json",end:{"7":[38,31.946395,106,56.705175,7658.0],"25":[38,32.384462,106,54.814778,7679.5]},mk:{"7":"P","25":"N"},instr:{"7":1,"25":1},autoHold:250},
+  KMTJ:{data:"field-KMTJ.json",end:{"17":[38,31.789898,107,53.564392,5693.7],"35":[38,30.142865,107,53.557750,5734.1],"13":[38,30.553458,107,54.291427,5698.5],"31":[38,29.614005,107,53.267497,5758.5]},mk:{"17":"P","35":"P","13":"N","31":"N"},instr:{"17":1,"35":1,"13":1},autoHold:250},
+  KRIL:{data:"field-KRIL.json",end:{"08":[39,31.580792,107,44.423213,5470.2],"26":[39,31.611938,107,42.935230,5536.8]},mk:{"08":"N","26":"P"},instr:{"08":1,"26":1},autoHold:200},
+  KANK:{data:"field-KANK.json",end:{"06":[38,32.096618,106,3.644348,7523.0],"24":[38,32.497645,106,2.190287,7384.7]},mk:{"06":"B","24":"B"},instr:{},autoHold:125},
+  KGWS:{data:"field-KGWS.json",end:{"15":[39,30.602295,107,18.702283,5921.0],"33":[39,30.113142,107,18.391772,5909.0]},mk:{"15":"B","33":"B"},instr:{},noEdge:{"15/33":1},autoHold:125},
+  KAEJ:{data:"field-KAEJ.json",end:{"15":[38,49.497460,106,7.524145,7950.4],"33":[38,48.205988,106,6.950310,7904.0]},mk:{"15":"N","33":"N"},instr:{"33":1},autoHold:125},
+  KLMO:{data:"field-KLMO.json",end:{"11":[40,10.076522,105,10.251705,5055.3],"29":[40,9.650267,105,9.384468,5031.1]},mk:{"11":"B","29":"N"},instr:{"29":1},autoHold:125},
+  KGNB:{data:"field-KGNB.json",end:{"09":[40,5.489635,105,55.523063,8160.1],"27":[40,5.316728,105,54.475103,8207.1]},mk:{"09":"N","27":"N"},instr:{},autoHold:125}
 });
 const fieldIds=()=>Object.keys(K.fields).filter(id=>!K.fields[id].off);
 const CATN={B:0,N:1,P:2};
@@ -420,7 +431,7 @@ function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,a
     for(const s of [-1,1])for(const t of [-1,1])for(const f of [-1,1])fr.pos.push(cx+nx*hw*s+ux*hd*f,cy+hh*t,cz+nz*hw*s+uz*hd*f);
     [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]].forEach(q=>fr.idx.push(n+q[0],n+q[1],n+q[2],n+q[0],n+q[2],n+q[3]));}
   function face(cx,cy,cz,fx,fz,w,h,rg){/* textured quad facing (fx,fz); the viewer's right is (fz,-fx) */const rx=fz,rz=-fx;
-    const n=sg.pos.length/3;[[-1,-1,rg.u0,rg.v0],[1,-1,rg.u1,rg.v0],[1,1,rg.u1,rg.v1],[-1,1,rg.u0,rg.v1]].forEach(([s,t,u,v])=>{sg.pos.push(cx+rx*w/2*s+fx*0.13,cy+h/2*t,cz+rz*w/2*s+fz*0.13);sg.uv.push(u,v);});
+    const n=sg.pos.length/3,fo=0.13+Math.hypot(cx,cz)*2.5e-7;/* far from the world origin float precision needs a larger gap to the frame */[[-1,-1,rg.u0,rg.v0],[1,-1,rg.u1,rg.v0],[1,1,rg.u1,rg.v1],[-1,1,rg.u0,rg.v1]].forEach(([s,t,u,v])=>{sg.pos.push(cx+rx*w/2*s+fx*fo,cy+h/2*t,cz+rz*w/2*s+fz*fo);sg.uv.push(u,v);});
     sg.idx.push(n,n+1,n+2,n,n+2,n+3);}
   /* a sign array: panels laid left to right as seen by a pilot facing (fx,fz), placed with its center at (x,z) */
   function signArray(x,z,fx,fz,panels){const regs=panels.map(p=>signRegion(p.kind,p.parts)).filter(Boolean);if(!regs.length)return;

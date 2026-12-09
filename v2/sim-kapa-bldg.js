@@ -37,7 +37,18 @@ Object.assign(B.fields,{
   KFNL:{data:"detail-KFNL.json",parked:10,segCircle:true},
   KBDU:{data:"detail-KBDU.json",parked:12,segCircle:true},
   KFTG:{data:"detail-KFTG.json",tower:B.genericTower(28)/* SIM height */,parked:8},
-  KASE:{data:"detail-KASE.json",tower:B.genericTower(26)/* SIM height */,parked:10,segCircle:true,name:"ASPEN-PITKIN COUNTY AIRPORT"}
+  KASE:{data:"detail-KASE.json",tower:B.genericTower(26)/* SIM height */,parked:10,segCircle:true,name:"ASPEN-PITKIN COUNTY AIRPORT"},
+  KSBS:{data:"detail-KSBS.json",parked:10,segCircle:true,name:"STEAMBOAT SPRINGS"},
+  KHDN:{data:"detail-KHDN.json",parked:6,segCircle:true,name:"YAMPA VALLEY AIRPORT"},
+  KEGE:{data:"detail-KEGE.json",tower:B.genericTower(25)/* SIM height */,parked:10,segCircle:true,name:"EAGLE COUNTY REGIONAL AIRPORT"},
+  KGUC:{data:"detail-KGUC.json",parked:6,segCircle:true,name:"GUNNISON-CRESTED BUTTE REGIONAL AIRPORT"},
+  KMTJ:{data:"detail-KMTJ.json",parked:8,segCircle:true,name:"MONTROSE REGIONAL AIRPORT"},
+  KRIL:{data:"detail-KRIL.json",parked:8,segCircle:true},
+  KANK:{data:"detail-KANK.json",parked:6,segCircle:true},
+  KGWS:{data:"detail-KGWS.json",parked:6},
+  KAEJ:{data:"detail-KAEJ.json",parked:6,segCircle:true},
+  KLMO:{data:"detail-KLMO.json",parked:12,segCircle:true},
+  KGNB:{data:"detail-KGNB.json",parked:6,segCircle:true}
 });
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;

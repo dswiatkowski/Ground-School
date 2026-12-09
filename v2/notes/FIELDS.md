@@ -2,7 +2,7 @@
 
 The detailed airfield code is `sim-kapa-field.js` (FKFIELD: runways, markings, taxiways, aprons, holds, signs, grass, lights) and `sim-kapa-bldg.js` (FBLDG: buildings by type, hangars, terminal, tower, windsock, segmented circle, parked airplanes). Each field is one entry in `FKFIELD.fields` and `FBLDG.fields` plus two data files in `terrain/airports/`. Centennial (KAPA) is documented in notes/SIM.md ("Centennial airfield surface" and "Centennial buildings, control tower and ramp"); its look is unchanged.
 
-Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The other eleven of the 20 keep the generic look.
+Fields with detail: all 20: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE, KSBS, KHDN, KEGE, KGUC, KMTJ, KRIL, KANK, KGWS, KAEJ, KLMO, KGNB. Mountain fields show their real setting from the terrain and photo; the ground shaping below keeps the airplane on the drawn surface where the ground beside the runway slopes. Procedures and one-way operations from the Chart Supplement are noted per field.
 
 ## Common sources (all fields)
 - Runway end coordinates and elevations, marking category per end (precision, nonprecision, basic), edge light intensity, displaced thresholds: FAA 5010 airport master record via AirNav.com (airnav.com/airport/XXXX), retrieved 2026-12-09. Exception: KFTG (see below).
@@ -73,6 +73,72 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Tower: OSM footprint tagged aircraft_control; height 26 m is a simulator value.
 - OSM: 31 taxiways, 21 hold nodes, 5 windsocks (the Chart Supplement says the wind cones are 60 ft west of taxiway A).
 
+## KSBS Steamboat Springs (Bob Adams Field)
+- Runway 14/32, 4,452 x 100 ft asphalt grooved, HIRL; runway 32 threshold displaced 600 ft, REIL 32, PAPI 32 at 4.0 degrees, baffled (visible only within 5.5 degrees left of the centerline because of high terrain). Chart Supplement.
+- Markings (5010): 14 basic, 32 nonprecision. Instrument end 32 (RNAV (GPS) Z RWY 32).
+- Procedures and setting (Chart Supplement): runway 32 is the preferred runway; right traffic for 14; sharp dropoffs on the sides and ends of the runway, a 180 ft dropoff 2,000 ft from the pavement end; hang gliders on and near the field; cold temperature airport (altitude correction at or below minus 25 C). No tower.
+- OSM: 4 taxiways and 9 taxilanes, 2 hold nodes, 1 apron, 1 windsock, 21 hangars. Segmented circle listed in the 5010 record (position SIM).
+
+## KHDN Yampa Valley (Hayden)
+- Runway 10/28, 10,000 x 150 ft asphalt grooved, HIRL; runway 10 threshold displaced 510 ft, MALSF and PAPI 10 (3.0 degrees), REIL and PAPI 28 (3.5 degrees; no obstacle clearance beyond 4 NM). Chart Supplement.
+- Markings (5010): precision both ends. Instrument ends: 10 (ILS or LOC, RNAV), 28 (RNAV).
+- Procedures (Chart Supplement): right traffic for 10; departures from 28 turn left or right as soon as safe to avoid the town of Hayden; severe winter conditions possible October to April; sandhill cranes in spring and fall. No tower.
+- OSM: 15 taxiways, 9 hold nodes, 4 aprons, a terminal; no windsock (generic one kept; segmented circle around it, position SIM).
+
+## KEGE Eagle County Regional (Vail)
+- Runway 7/25, 9,000 x 150 ft asphalt grooved, HIRL; runway 25 threshold displaced 1,000 ft, MALSR and PAPI 25, REIL 7. Chart Supplement.
+- Markings (5010): 7 nonprecision, 25 precision. Instrument end: 25 (ILS/DME, LDA, RNAV). Runway 7 has no straight-in approach.
+- Procedures and setting (Chart Supplement): in practice a one-way field: arrivals to 25 over the valley, and departures from 25 turn left as soon as altitude and safety permit to avoid high terrain; high unmarked terrain in all quadrants; night operations discouraged for pilots unfamiliar with the airport; right traffic for 7; cold temperature airport (minus 19 C). Tower 1400 to 0200Z.
+- Tower: OSM aeroway=tower position; height 25 m is a simulator value.
+- OSM: 13 taxiways, 9 holds, 2 aprons, 5 parking positions, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
+## KGUC Gunnison-Crested Butte Regional
+- Runway 7/25, 9,400 x 150 ft asphalt grooved, HIRL; MALSF and PAPI 7 (3.2 degrees), REIL and PAPI 25 (3.6 degrees, unusable beyond 2.5 NM). Runway 17/35 is turf and gravel, 2,981 x 150 ft, closed Dec 1 to May 1; it keeps the generic look. Chart Supplement.
+- Markings (5010): 7 precision, 25 nonprecision. Instrument ends: 7 (ILS or LOC, RNAV RNP), 25 (RNAV RNP).
+- Procedures and setting (Chart Supplement): right traffic for 7; high terrain in all quadrants; runway lights operate 1300 to 0530Z; cold temperature airport (minus 25 C). No tower.
+- OSM: 44 taxiways, 12 hold nodes, 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
+
+## KMTJ Montrose Regional
+- Runways (Chart Supplement): 17/35 10,000 x 150 ft asphalt grooved, HIRL, MALSR and PAPI 17, REIL and PAPI 35; 13/31 7,510 x 100 ft asphalt grooved, HIRL, VASI both ends (drawn by the existing code), REIL 31.
+- Markings (5010): 17 and 35 precision, 13 and 31 nonprecision. Instrument ends: 17 (ILS or LOC, RNAV), 35 (RNAV), 13 (RNAV, VOR).
+- Procedures (Chart Supplement): 13/31 recommended for approach speeds under 121 kt, 17/35 above; 13 and 17 preferred landing runways, 31 and 35 preferred takeoff runways; airliners use taxiway C to the terminal ramp and D outbound. No tower.
+- OSM: 103 taxiways, 22 hold nodes, 4 aprons, 3 blast pads, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
+## KRIL Rifle Garfield County
+- Runway 8/26, 7,000 x 100 ft asphalt grooved, HIRL, 1.0 percent up to the east; REIL and PAPI 8 (3.0 degrees), ODALS and PAPI 26 (3.5 degrees). Chart Supplement.
+- Markings (5010): 8 nonprecision, 26 precision. Instrument ends: 8 (RNAV), 26 (ILS, RNAV).
+- Procedures (Chart Supplement): right traffic for 26; glider operations near the field; touch and goes prohibited when 5 or more aircraft are in the pattern; snow removal equipment on the field October to May; cold temperature airport (minus 13 C). No tower.
+- OSM: 12 taxiways, no hold nodes (all holds autoHold, SIM), 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
+
+## KANK Salida (Harriet Alexander Field)
+- Runway 6/24, 7,351 x 75 ft asphalt, MIRL, 1.9 percent up to the west; PAPI 6 (3.5 degrees) and 24 (3.0 degrees). Chart Supplement.
+- Markings (5010): basic both ends. No straight-in instrument approach (RNAV (GPS)-A is circling).
+- Procedures (Chart Supplement): runway 24 recommended for landing and 6 for departure, weather and traffic permitting; downdrafts approaching 24 in high winds; a 365 ft unlit smokestack 5,082 ft from the 24 threshold, 2,500 ft right of centerline. No tower.
+- OSM: 6 taxiways, no hold nodes (autoHold, SIM), 1 apron, no windsock (generic kept; segmented circle around it, position SIM).
+
+## KGWS Glenwood Springs (Sumers Airpark)
+- Runway 15/33, 3,309 x 50 ft asphalt, no runway lights (none listed in the Chart Supplement or 5010; none drawn). Markings basic both ends (5010). No instrument approach.
+- Procedures (Chart Supplement): noise abatement, land on 33 and depart 15 when wind and weather permit; no touch and goes; mountains about 2,000 ft high surround the airport; gusty winds; buildings, trees and tie downs about 150 ft from the centerline on both sides. No tower, no segmented circle.
+- OSM: 6 taxiways, 4 hold nodes, 3 aprons, no windsock (generic kept).
+
+## KAEJ Central Colorado Regional (Buena Vista)
+- Runway 15/33, 8,303 x 75 ft asphalt, MIRL; PAPI both ends. Chart Supplement.
+- Markings (5010): nonprecision both ends. Instrument end 33 (RNAV).
+- Procedures (Chart Supplement): right traffic for 15; deer on and near the field; a 3 ft drainage ditch 170 ft east of the centerline full length; cold temperature airport (minus 21 C). No tower.
+- OSM: 10 taxiways, no hold nodes (autoHold, SIM), 3 aprons, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
+## KLMO Longmont (Vance Brand)
+- Runway 11/29, 4,799 x 75 ft concrete, MIRL, VASI both ends (existing code). Chart Supplement.
+- Markings (5010): 11 basic, 29 nonprecision. Instrument end 29 (RNAV).
+- Procedures (Chart Supplement): noise abatement, use 29 when wind permits and avoid operations before 8 am and after 8 pm; parachute jumping on and near the field, avoid overflying midfield; ultralights and helicopters. No tower.
+- OSM: 39 taxiways, no hold nodes (autoHold, SIM), 1 apron, 1 windsock, 113 hangars. Segmented circle listed in the 5010 record (position SIM).
+
+## KGNB Granby-Grand County
+- Runway 9/27, 5,001 x 75 ft asphalt, LIRL, 0.9 percent up to the east; REIL both ends, PAPI 9. Chart Supplement.
+- Markings (5010): nonprecision both ends. No straight-in approach (RNAV (GPS)-C is circling), so no caution zone lights.
+- Procedures (Chart Supplement): takeoffs to the east recommended only for experienced pilots, high ground rises quickly to the east; right traffic for 27; cold temperature airport (minus 24 C). Unattended. No tower.
+- OSM: 18 taxiways, 6 hold nodes, 2 aprons, no windsock (generic kept), no aerodrome polygon. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).
@@ -84,3 +150,6 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 
 ## Test screenshots
 `/home/claude/wt/fields-tests/` (outside the repo): `XXXX-final.png` (1 NM final, cockpit), `XXXX-final-close.png` (0.35 NM final, no cockpit), `XXXX-hold.png` (holding short), `XXXX-pattern.png` (downwind at 1,000 ft AGL looking at the field), `XXXX-overview.png` (overhead, compare with the FAA diagram in `faa/`). KAPA before and after: `before/`, `after/`.
+
+- A sign face sits a few cm in front of its frame; the gap grows with distance from the world origin (float precision at the western fields, 100 to 180 km out).
+- Flat yellow-green patches on hillsides near some mountain fields (seen at KSBS, KEGE, KHDN, KMTJ) are already in flight-sim without this branch: the painted terrain at the edge of the photo, not part of the field detail.

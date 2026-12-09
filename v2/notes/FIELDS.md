@@ -92,6 +92,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Tower: OSM aeroway=tower position; height 25 m is a simulator value.
 - OSM: 13 taxiways, 9 holds, 2 aprons, 5 parking positions, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
 
+## KGUC Gunnison-Crested Butte Regional
+- Runway 7/25, 9,400 x 150 ft asphalt grooved, HIRL; MALSF and PAPI 7 (3.2 degrees), REIL and PAPI 25 (3.6 degrees, unusable beyond 2.5 NM). Runway 17/35 is turf and gravel, 2,981 x 150 ft, closed Dec 1 to May 1; it keeps the generic look. Chart Supplement.
+- Markings (5010): 7 precision, 25 nonprecision. Instrument ends: 7 (ILS or LOC, RNAV RNP), 25 (RNAV RNP).
+- Procedures and setting (Chart Supplement): right traffic for 7; high terrain in all quadrants; runway lights operate 1300 to 0530Z; cold temperature airport (minus 25 C). No tower.
+- OSM: 44 taxiways, 12 hold nodes, 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

@@ -127,6 +127,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): right traffic for 15; deer on and near the field; a 3 ft drainage ditch 170 ft east of the centerline full length; cold temperature airport (minus 21 C). No tower.
 - OSM: 10 taxiways, no hold nodes (autoHold, SIM), 3 aprons, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
 
+## KLMO Longmont (Vance Brand)
+- Runway 11/29, 4,799 x 75 ft concrete, MIRL, VASI both ends (existing code). Chart Supplement.
+- Markings (5010): 11 basic, 29 nonprecision. Instrument end 29 (RNAV).
+- Procedures (Chart Supplement): noise abatement, use 29 when wind permits and avoid operations before 8 am and after 8 pm; parachute jumping on and near the field, avoid overflying midfield; ultralights and helicopters. No tower.
+- OSM: 39 taxiways, no hold nodes (autoHold, SIM), 1 apron, 1 windsock, 113 hangars. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

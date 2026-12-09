@@ -400,13 +400,13 @@ S.reflPts=function(pts,amt){const a=pts&&pts.geometry&&pts.geometry.attributes.p
 let sprayPts=null;const SPN=140;let spI=0;
 function spray(sim,dt){if(!R||!K)return;const on=st.wet>0.3&&sim.wow&&R.q.fx>=1&&Math.hypot(sim.vel[0],sim.vel[2])>8;
   if(!sprayPts){if(!on)return;const g=new T.BufferGeometry(),a=new Float32Array(SPN*3);for(let i=0;i<SPN;i++)a[i*3+1]=-1e5;g.setAttribute("position",new T.BufferAttribute(a,3));
-    sprayPts=new T.Points(g,new T.PointsMaterial({color:0xe4ecf4,size:2.4,sizeAttenuation:true,transparent:true,opacity:0.32,depthWrite:false,fog:true}));sprayPts.frustumCulled=false;sprayPts.userData.v=new Float32Array(SPN*3);sprayPts.userData.age=new Float32Array(SPN);K.scene.add(sprayPts);}
+    sprayPts=new T.Points(g,new T.PointsMaterial({color:0xe4ecf4,size:4.0,sizeAttenuation:true,transparent:true,opacity:0.45,depthWrite:false,fog:true}));sprayPts.frustumCulled=false;sprayPts.userData.v=new Float32Array(SPN*3);sprayPts.userData.age=new Float32Array(SPN);K.scene.add(sprayPts);}
   const a=sprayPts.geometry.attributes.position.array,v=sprayPts.userData.v,age=sprayPts.userData.age;
   if(on){const q=sim.q,pl=K.plane;const sp=Math.hypot(sim.vel[0],sim.vel[2]),n=Math.min(6,Math.ceil(sp*dt*0.9));
     for(let k=0;k<n;k++){for(const side of [-1.2,1.2]){const i=spI++%SPN;const loc=new T.Vector3(-0.2,-1.15,side*1.0);if(pl)loc.applyQuaternion(pl.quaternion).add(pl.position);
       a[i*3]=loc.x;a[i*3+1]=loc.y;a[i*3+2]=loc.z;v[i*3]=-sim.vel[0]*0.15+(Math.random()-0.5)*2.5;v[i*3+1]=1.2+Math.random()*2.2*Math.min(1,sp/30);v[i*3+2]=-sim.vel[2]*0.15+(Math.random()-0.5)*2.5;age[i]=0;}}}
   for(let i=0;i<SPN;i++){if(a[i*3+1]<-9e4)continue;age[i]+=dt;if(age[i]>0.9){a[i*3+1]=-1e5;continue;}v[i*3+1]-=6*dt;a[i*3]+=v[i*3]*dt;a[i*3+1]+=v[i*3+1]*dt;a[i*3+2]+=v[i*3+2]*dt;}
-  sprayPts.geometry.attributes.position.needsUpdate=true;sprayPts.material.opacity=0.34*Math.min(1,st.wet);}
+  sprayPts.geometry.attributes.position.needsUpdate=true;sprayPts.material.opacity=0.5*Math.min(1,st.wet);}
 
 /* visibility of the quality-dependent extras, called every half second from frame through apply and here */
 S.extrasVisible=function(){const q=R?R.q.fx:0,win=R&&R.season==="winter";(S._banks||[]).forEach(b=>{b.visible=win&&q>=1;});(S._streaks||[]).forEach(m=>{m.visible=st.wet>0.05&&st.lightK>0.05&&q>=1;});};

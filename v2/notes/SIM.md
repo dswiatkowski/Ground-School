@@ -355,7 +355,7 @@ Clouds (FSUN.buildClouds, called from buildClouds in sim-world.js)
 - In-cloud logic, flight category behavior and `R.imcBands` are unchanged. FWX still sets the layers.
 
 Wet and snowy pavement
-- Wet (rain or `weather.wet`): pavement darkens, paint keeps most of its brightness, Fresnel reflection of the sky and a sun glint by day, terrain darkens slightly. At night the runway, approach and taxi lights get reflection streaks on the ground stretched toward the viewer (one flat quad per light, additive, about 22,000 quads in all). Spray points behind the main wheels on the rolls (140 points).
+- Wet (rain or `weather.wet`): pavement darkens, paint keeps most of its brightness, Fresnel reflection of the sky and a sun glint by day, terrain darkens slightly. At night the runway, approach and taxi lights get reflection streaks on the ground stretched toward the viewer (one flat quad per light, additive, about 3,500 quads in all). Spray points behind the main wheels on the rolls (140 points).
 - Snow (season winter): plowed runways, dark wheel-worn centers, a ragged white windrow along the edges, snow on the shoulders, patchy drifts, markings partly hidden; taxiways have plowed edges and a snow bank strip (the taxi ribbons are now 1.8 m wider than the pavement, hidden by alpha); aprons get snow patches. Other airports use the generic runway mesh with the same logic plus a bank strip along each edge. Terrain and photo snow albedo raised so snow looks like snow (sim-gfx.js).
 - Quality: Low (R.q.fx 0) keeps the cheap look: no cloud shadows, streaks, banks or spray, fewer cloud puffs; everything else is a few ALU in existing shaders.
 

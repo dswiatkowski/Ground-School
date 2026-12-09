@@ -44,7 +44,8 @@ Object.assign(B.fields,{
   KGUC:{data:"detail-KGUC.json",parked:6,segCircle:true,name:"GUNNISON-CRESTED BUTTE REGIONAL AIRPORT"},
   KMTJ:{data:"detail-KMTJ.json",parked:8,segCircle:true,name:"MONTROSE REGIONAL AIRPORT"},
   KRIL:{data:"detail-KRIL.json",parked:8,segCircle:true},
-  KANK:{data:"detail-KANK.json",parked:6,segCircle:true}
+  KANK:{data:"detail-KANK.json",parked:6,segCircle:true},
+  KGWS:{data:"detail-KGWS.json",parked:6}
 });
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;

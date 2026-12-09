@@ -116,6 +116,11 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): runway 24 recommended for landing and 6 for departure, weather and traffic permitting; downdrafts approaching 24 in high winds; a 365 ft unlit smokestack 5,082 ft from the 24 threshold, 2,500 ft right of centerline. No tower.
 - OSM: 6 taxiways, no hold nodes (autoHold, SIM), 1 apron, no windsock (generic kept; segmented circle around it, position SIM).
 
+## KGWS Glenwood Springs (Sumers Airpark)
+- Runway 15/33, 3,309 x 50 ft asphalt, no runway lights (none listed in the Chart Supplement or 5010; none drawn). Markings basic both ends (5010). No instrument approach.
+- Procedures (Chart Supplement): noise abatement, land on 33 and depart 15 when wind and weather permit; no touch and goes; mountains about 2,000 ft high surround the airport; gusty winds; buildings, trees and tie downs about 150 ft from the centerline on both sides. No tower, no segmented circle.
+- OSM: 6 taxiways, 4 hold nodes, 3 aprons, no windsock (generic kept).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

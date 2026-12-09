@@ -1,4 +1,5 @@
-/* Detailed airport buildings, control tower and ramp for selected fields (FBLDG). Centennial (KAPA) is the first field.
+/* Detailed airport buildings, control tower and ramp for selected fields (FBLDG). Centennial (KAPA) was the first field; the others are
+   listed in FBLDG.fields with their sources in notes/FIELDS.md.
    Building footprints, types, levels, aprons, windsock, fuel points and storage tanks: OpenStreetMap contributors (ODbL),
    processed into terrain/airports/detail-KAPA.json. Roof colors are sampled from the USGS photo, as before.
    Tower: Centennial ATCT, opened 1985, about 150 ft tall (NATCA facility spotlight, 2013); rotating beacon on the tower
@@ -6,7 +7,9 @@
    plausible simulator choices (see notes/SIM.md).
    Quality: High (fx 2) full facades, details, parked airplanes and lights; Medium (fx 1) textured facades and roof forms only;
    Low (fx 0) the original extruded boxes from sim-airports.js.
-   To add a field: put a data file next to features.json and an entry in FBLDG.fields with its tower table. */
+   To add a field: put a data file next to features.json and an entry in FBLDG.fields with its tower table.
+   Only the nearest one or two listed fields within B.LOAD of the airplane get the detailed build; farther fields keep the simple boxes
+   (sim-airports.js) until the airplane comes close. Data files are fetched when a field is first needed. */
 (function(){
 "use strict";
 const B={};window.FBLDG=B;
@@ -18,18 +21,40 @@ B.fields={
       facets:8,shaftR:3.5,subR:5.4,cabRb:5.7,cabRt:6.5,cabH:4.4,roofH:0.9,subH:3.0,face:-Math.PI/2,/* a facet faces west, toward the runways */
       conc:0xd6cdbd,trim:0x7b6a58,roof:0x33383d,
       base:{w:24,d:14,h:7.4,off:[12,6]},beacon:true},
-    parked:20,ramps:["GA Ramp","Alpha Ramp","Delta Ramp","Customs Ramp"]}
+    parked:20,ramps:["GA Ramp","Alpha Ramp","Delta Ramp","Customs Ramp"],name:"CENTENNIAL AIRPORT"}
 };
+/* a plausible generic tower for a towered field without sourced dimensions (SIM values; only the height may be sourced) */
+B.genericTower=h=>({h,facets:8,shaftR:2.6,subR:4.2,cabRb:4.4,cabRt:5.0,cabH:3.8,roofH:0.8,subH:2.6,face:0,conc:0xcfc8bb,trim:0x6f6658,roof:0x34393e,
+  base:{w:16,d:11,h:4.2,off:[10,4]},beacon:false,generic:true});
+B.LOAD=18000;B.UNLOAD=24000;
+/* other fields (notes/FIELDS.md). Tower heights: KCOS from the OSM height tag (50 m); the others have no sourced height and use a plausible
+   generic tower (SIM). parked: number of parked airplanes on High; segCircle: the 5010 record lists a segmented circle. */
+Object.assign(B.fields,{
+  KBJC:{data:"detail-KBJC.json",tower:B.genericTower(32)/* SIM height; opened 2012, about 50 ft taller than the 1966 tower (CBS Denver, 8 Feb 2012) */,parked:14,segCircle:true,name:"ROCKY MOUNTAIN METROPOLITAN AIRPORT"},
+  KEIK:{data:"detail-KEIK.json",parked:8,segCircle:true},
+  KCOS:{data:"detail-KCOS.json",tower:Object.assign(B.genericTower(50),{cabRb:5.4,cabRt:6.2,cabH:4.4,shaftR:3.4,subR:5.0})/* 50 m: OSM height tag; shape SIM */,parked:10,name:"COLORADO SPRINGS AIRPORT",airliners:true},
+  KLXV:{data:"detail-KLXV.json",parked:4,segCircle:true},
+  KFNL:{data:"detail-KFNL.json",parked:10,segCircle:true},
+  KBDU:{data:"detail-KBDU.json",parked:12,segCircle:true},
+  KFTG:{data:"detail-KFTG.json",tower:B.genericTower(28)/* SIM height */,parked:8},
+  KASE:{data:"detail-KASE.json",tower:B.genericTower(26)/* SIM height */,parked:10,segCircle:true,name:"ASPEN-PITKIN COUNTY AIRPORT"}
+});
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;
   fetch(BASE+f.data).then(r=>r.ok?r.json():false).then(d=>{data[id]=d||false;}).catch(()=>{data[id]=false;});}
-Object.keys(B.fields).forEach(load);
-B.handles=id=>!!B.fields[id];
+load("KAPA");/* the home field is fetched at start; the others when the airplane first comes near */
+B.handles=id=>!!B.fields[id]&&!B.fields[id].off;
 B.stats={};
 
 let T=null,W=null,A=null;
 const rnd=(x,z,k)=>{const s=Math.sin(x*12.9898+z*78.233+(k||0)*37.719)*43758.5453;return s-Math.floor(s);};
 const lvl=()=>{const R=W&&W.R;return R&&R.q?R.q.fx:1;};
+/* which listed fields may have the detailed build now: the nearest one or two within B.LOAD (kept until B.UNLOAD) */
+const near={};let nearT=-1;
+function nearCheck(t){if(t-nearT<1)return;nearT=t;const R=W&&W.R,s=window.GS&&GS.sim&&GS.sim._sim?GS.sim._sim():null;const p=s&&s.pos?[s.pos[0],s.pos[2]]:R&&R.cam?[R.cam.position.x,R.cam.position.z]:null;if(!p||!B.cur)return;
+  const N=lvl()<1?1:2;const L=Object.values(B.cur).map(f=>({f,d:Math.hypot(f.ap.x-p[0],f.ap.z-p[1])})).sort((a,b)=>a.d-b.d);
+  L.forEach((o,i)=>{const id=o.f.ap.id;near[id]=i<N&&(o.d<B.LOAD||(near[id]&&o.d<B.UNLOAD));});}
+B.isNear=id=>!!near[id];
 
 /* ---------- shared facade textures (canvas, generated once) ---------- */
 const TX={};
@@ -123,14 +148,14 @@ function obb(P){let best=null;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)
 /* ---------- the field builder ---------- */
 function Field(ap,F,o,ctx,cfg){this.ap=ap;this.F=F;this.o=o;this.ctx=ctx;this.cfg=cfg;this.root=new T.Group();o.group.add(this.root);this.level=-1;this.want=-1;this.wantT=0;this.night=false;this.dyn=[];this.sock=null;}
 Field.prototype.clear=function(){const r=this.root;while(r.children.length){const c=r.children.pop();c.traverse(k=>{if(k.geometry)k.geometry.dispose();if(k.isInstancedMesh&&k.dispose)k.dispose();});}this.dyn=[];this.towerGlass=null;this.lights=[];this.fallbackGlass=null;};
-Field.prototype.build=function(level){const D=data[this.ap.id];this.clear();this.level=level;const t0=performance.now();
+Field.prototype.build=function(level){load(this.ap.id);const D=data[this.ap.id];this.clear();this.level=level;this.hasData=!!D;const t0=performance.now();
   const ctlT=(this.F.towers||[]).find(t=>t.k==="ctl");
   if(level<=0||!D){/* Low, or the data file is missing: today's boxes and generic tower */
     this.ctx.buildBuildings(this.ap,this.F,this.root);if(ctlT){const g=this.ctx.buildTower(ctlT,this.root);this.fallbackGlass=g.userData.glass;}
     this.genericSock(true);if(this.beaconMoved)this.moveBeacon(false);this.applyNight();B.stats[this.ap.id]={level,ms:Math.round(performance.now()-t0),meshes:this.count()};return;}
-  mats();this.D=D;this.prep();this.buildings(level);this.tower(ctlT);this.windsock();this.tanks(level);
+  mats();this.D=D;this.prep();this.buildings(level);this.tower(ctlT);this.windsock();this.genericSock(true);if(this.cfg.segCircle)this.segCircle();this.tanks(level);
   if(level>=2){this.ramp();this.vehicles();}
-  this.lamps(level);this.genericSock(false);this.applyNight();
+  this.lamps(level);this.genericSock(!(D.sock&&D.sock.length));this.applyNight();
   B.stats[this.ap.id]={level,ms:Math.round(performance.now()-t0),meshes:this.count()};};
 Field.prototype.count=function(){let n=0;this.root.traverse(k=>{if(k.isMesh||k.isPoints)n++;});return n;};
 Field.prototype.prep=function(){const D=this.D;this.aprons=D.aprons.map(a=>{const P=a.p;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;P.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});return {P,r:a.r,bb:[x0,z0,x1,z1]};});
@@ -238,15 +263,15 @@ Field.prototype.canopy=function(P,gmin,cx,cz,det,big){/* the edge facing away fr
   const ccx=best.mx+best.n[0]*d/2,ccz=best.mz+best.n[1]*d/2;box(det,ccx,gmin+h,ccz,w,0.45,d,ry,C(0xe8e6e0));
   const tx=[best.c[0]-best.a[0],best.c[1]-best.a[1]],L=best.L;[-1,1].forEach(s=>box(det,best.mx+best.n[0]*(d-0.4)+tx[0]/L*s*(w/2-0.4),gmin,best.mz+best.n[1]*(d-0.4)+tx[1]/L*s*(w/2-0.4),0.35,h,0.35,ry,C(0x50555b)));
   this.canopyAt=this.canopyAt||[];this.canopyAt.push(ccx,gmin+h-0.3,ccz);this.landside=best;};
-Field.prototype.termSign=function(P,gmin,eave,cx,cz){const s=this.landside;if(!s)return;/* the airport's name on the fascia above the entrance (the airport's own name, no company names) */
-  const c=cnv(512,64,(g,w,h)=>{g.fillStyle="#2a3a4c";g.fillRect(0,0,w,h);g.fillStyle="#f2efe6";g.font="bold 40px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText("CENTENNIAL AIRPORT",w/2,h/2+2);});
+Field.prototype.termSign=function(P,gmin,eave,cx,cz){const s=this.landside;if(!s||!this.cfg.name)return;/* the airport's name on the fascia above the entrance (the airport's own name, no company names) */
+  const c=cnv(512,64,(g,w,h)=>{g.fillStyle="#2a3a4c";g.fillRect(0,0,w,h);g.fillStyle="#f2efe6";g.font="bold 40px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(this.cfg.name||"",w/2,h/2+2);});
   const t=new T.CanvasTexture(c);const m=new T.Mesh(new T.PlaneGeometry(Math.min(18,s.L*0.6),2.2),new T.MeshLambertMaterial({map:t,emissive:0x000000,emissiveMap:t}));
   m.position.set(s.mx+s.n[0]*0.3,eave-1.6,s.mz+s.n[1]*0.3);m.rotation.y=Math.atan2(s.n[0],s.n[1]);this.root.add(m);this.sign=m;};
 Field.prototype.hvac=function(P,ob,eave,det,cx,cz){const n=1+Math.floor(rnd(cx,cz,7)*3);for(let i=0;i<n;i++){const al=(rnd(cx,cz,10+i)-0.5)*ob.a*1.2,ac=(rnd(cx,cz,20+i)-0.5)*ob.b*1.2;
     const x=ob.c[0]+ob.u[0]*al-ob.u[1]*ac,z=ob.c[1]+ob.u[1]*al+ob.u[0]*ac;if(!inside(P,x,z))continue;box(det,x,eave,z,3.2,1.5,2.2,-Math.atan2(ob.u[1],ob.u[0]),C(0xa3a6a8));}};
 
 /* ---------- control tower from the field table ---------- */
-Field.prototype.tower=function(ctlT){const D=this.D,tw=this.cfg.tower;if(!tw||!D.tower)return;const c=D.tower.c;const gh=W.ground(c[0],c[1]).h;const H=tw.h;
+Field.prototype.tower=function(ctlT){const D=this.D,tw=this.cfg.tower;if(!tw)return;const c=D.tower?D.tower.c:ctlT?[ctlT.x,ctlT.z]:this.cfg.towerAt;if(!c)return;const gh=W.ground(c[0],c[1]).h;const H=tw.h;
   if(ctlT){ctlT.h=H-tw.roofH-tw.cabH/2;}/* the light gun (sim-atc) aims from the cab */
   const g=new T.Group();g.position.set(c[0],gh,c[1]);this.root.add(g);const N=tw.facets;
   const conc=new T.MeshLambertMaterial({color:tw.conc}),trim=new T.MeshLambertMaterial({color:tw.trim}),dark=new T.MeshLambertMaterial({color:tw.roof}),metal=new T.MeshLambertMaterial({color:0x9ea3a8});
@@ -307,7 +332,15 @@ Field.prototype.windsock=function(){const D=this.D;if(!D.sock||!D.sock.length)re
   const tc=cnv(64,64,(g,w,h)=>{for(let i=0;i<5;i++){g.fillStyle=i%2?"#f4f1ea":"#ff6a13";g.fillRect(0,h*i/5,w,h/5+1);}});const tex=new T.CanvasTexture(tc);
   const sm=new T.Mesh(new T.CylinderGeometry(0.45,0.2,3.7,10,1,true),new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissive:0x000000}));sm.rotation.x=Math.PI/2;sm.position.z=-1.85;s.add(sm);ring.position.z=0;s.add(ring);
   /* a lit windsock: a lamp above it, on at night */
-  this.pts([p[0],gh+7.4,p[1]],0xfff2d0,6);this.socks=(this.socks||[]).concat([s]);});};
+  this.pts([p[0],gh+7.4,p[1]],0xfff2d0,6);this.socks=(this.socks||[]).concat([s]);});
+  };
+/* segmented circle around the windsock nearest the airport reference point (the 5010 record lists one; its position and the ring size,
+   16 raised white panels on a 15 m radius, are simulator values) */
+Field.prototype.segCircle=function(){const D=this.D;let best=null,bd=1e9;(D.sock||[]).forEach(p=>{const d=Math.hypot(p[0]-this.ap.x,p[1]-this.ap.z);if(d<bd){bd=d;best=p;}});
+  if(!best&&this.sockObjs&&this.sockObjs[0]){const q=this.sockObjs[0].position;best=[q.x,q.z];}/* no OSM windsock: the generic one */
+  const c=this.cfg.segCircle.length===2?this.cfg.segCircle:best;if(!c)return;const g=geo(),col=C(0xf4f2ec),N=16,r=15;
+  for(let i=0;i<N;i++){const a=(i+0.5)/N*Math.PI*2,x=c[0]+Math.cos(a)*r,z=c[1]+Math.sin(a)*r;box(g,x,W.ground(x,z).h-0.1,z,1.3,0.45,(2*Math.PI*r/N)*0.6,-a,col);}
+  const m=toMesh(g,MAT.flat,false);if(m){m.receiveShadow=true;this.root.add(m);}this.segAt=c;};
 Field.prototype.tanks=function(level){const D=this.D,det=this.det;(D.tanks||[]).forEach(t=>{const gh=W.ground(t.x,t.z).h;const r=Math.max(0.8,t.r);
     const h=t.h||(t.c==="water"?Math.min(14,r*0.9):t.c==="fuel"?Math.max(3,Math.min(7,r*1.6)):t.c==="sewage"||r>12?4:r<4?2*r+1:Math.min(12,r*1.1));/* simulator values */const col=t.c==="fuel"?C(0xeeeeea):C(0xdedcd6);
     cyl(det,t.x,gh-0.3,t.z,r,h+0.3,level>=2?16:10,col,C(0xc8c8c4));if(t.c==="fuel"&&level>=2){/* containment wall */cyl(det,t.x,gh-0.2,t.z,r+1.1,0.9,16,C(0xb9b4aa),false);}});};
@@ -365,7 +398,7 @@ Field.prototype.applyNight=function(){const on=this.night;this.root.traverse(k=>
   if(this.towerGlass)this.towerGlass.emissive.setHex(on?0x3a4a3a:0x000000);if(this.towerInner)this.towerInner.emissive.setHex(on?0x9a8256:0x000000);
   if(this.fallbackGlass)this.fallbackGlass.emissive.setHex(on?0x3a3320:0x000000);if(this.sign)this.sign.material.emissive.setHex(on?0xaaaaaa:0x000000);
   if(this.redLight)this.redLight.material.size=on?8:4;};
-Field.prototype.tick=function(t){const L=lvl();
+Field.prototype.tick=function(t){nearCheck(t);const L=near[this.ap.id]?lvl():0;if(L>0&&!this.hasData&&data[this.ap.id]&&this.level===L)this.build(L);
   if(this.parked&&this.parked.length&&W.R&&W.R.cam){const cp=W.R.cam.position,pc=this.parkC;const vis=Math.hypot(cp.x-pc[0],cp.z-pc[1])<pc[2]+2600;this.parked.forEach(m=>m.visible=vis);}if(L!==this.level){if(L!==this.want){this.want=L;this.wantT=t;}else if(t-this.wantT>2.5)this.build(L);}else this.want=L;
   if(this.socks&&this.socks.length&&window.GS&&GS.sim&&GS.sim._sim){const s=GS.sim._sim();if(s&&s.windAt){const wv=s.windAt(5),ws=Math.hypot(wv[0],wv[2]);
     this.socks.forEach(k=>{k.rotation.y=Math.atan2(-wv[0],-wv[2])+Math.PI;k.rotation.x=-(Math.PI/2)*(1-Math.min(1,ws/7.7))*0.9+Math.sin(t*2.3)*0.03*Math.min(1,ws/3);});}}};
@@ -373,5 +406,5 @@ Field.prototype.dispose=function(){this.clear();this.genericSock(true);if(this.b
 
 /* called by sim-airports.js build() for a listed field */
 B.build=function(ap,F,o,ctx){T=ctx.T;W=ctx.W;A=ctx.A;load(ap.id);const f=new Field(ap,F,o,ctx,B.fields[ap.id]);B.cur=B.cur||{};B.cur[ap.id]=f;
-  f.build(lvl());o.anim.push(t=>f.tick(t));o.onNight=on=>{f.night=on;f.applyNight();};o.dispose=()=>{f.dispose();if(B.cur[ap.id]===f)delete B.cur[ap.id];};return f;};
+  nearT=-1;nearCheck(performance.now()/1000);f.build(near[ap.id]?lvl():0);o.anim.push(t=>f.tick(t));o.onNight=on=>{f.night=on;f.applyNight();};o.dispose=()=>{f.dispose();if(B.cur[ap.id]===f)delete B.cur[ap.id];};return f;};
 })();

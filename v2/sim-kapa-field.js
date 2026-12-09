@@ -27,6 +27,35 @@ K.fields={
     mk:{"17L":"P","35R":"P"},instr:{"17L":1,"35R":1,"28":1},
     ils:[{p:[4.7,1133.1],dir:[0,1]}]/* OSM untagged holding_position node on taxiway A, matches "ILS HOLD" on the FAA diagram; faces aircraft taxiing south */}
 };
+/* Other fields (sources and simulator values per field in notes/FIELDS.md). end: FAA 5010 via AirNav, retrieved 2026-12-09, unless noted. */
+Object.assign(K.fields,{
+  KBJC:{data:"field-KBJC.json",
+    end:{"12L":[39,54.917572,105,7.704788,5660.5],"30R":[39,54.082433,105,6.115085,5565.9],"12R":[39,54.851695,105,7.892430,5673.3],
+      "30L":[39,54.202043,105,6.655562,5595.4],"03":[39,54.352708,105,7.084615,5616.0],"21":[39,54.842223,105,6.650683,5600.0]},
+    mk:{"12L":"P","30R":"P","12R":"N","30L":"N","03":"B","21":"B"},instr:{"12L":1,"30R":1,"30L":1},autoHold:200},
+  KEIK:{data:"field-KEIK.json",
+    end:{"16":[40,0.991808,105,2.995075,5075.5],"34":[40,0.236715,105,2.774113,5119.4]},
+    mk:{"16":"N","34":"N"},instr:{},autoHold:125},
+  KCOS:{data:"field-KCOS.json",
+    end:{"17L":[38,48.965213,104,41.144022,6187.0],"35R":[38,46.741855,104,41.147860,6102.7],"17R":[38,49.444520,104,42.953680,6176.4],
+      "35L":[38,47.629468,104,42.956047,6045.0],"13":[38,49.389345,104,42.921280,6173.1],"31":[38,48.424907,104,41.692190,6137.1]},
+    mk:{"17L":"P","35R":"P","17R":"P","35L":"P","13":"N","31":"N"},instr:{"17L":1,"35R":1,"17R":1,"35L":1,"31":1},dt:{"31":356},
+    cl:{"17L":1,"35R":1},tdz:{"17L":1,"35R":1},autoHold:250},
+  KLXV:{data:"field-KLXV.json",
+    end:{"16":[39,13.687340,106,19.098880,9930.7],"34":[39,12.648465,106,18.872035,9924.6]},
+    mk:{"16":"N","34":"N"},instr:{"16":1},autoHold:200},
+  KFNL:{data:"field-KFNL.json",
+    end:{"15":[40,27.736600,105,1.044227,4977.2],"33":[40,26.417790,105,0.430858,5020.3],"06":[40,27.172468,105,0.676873,4993.4],"24":[40,27.291937,105,0.231773,4991.3]},
+    mk:{"15":"P","33":"P","06":"B","24":"B"},instr:{"15":1,"33":1},noEdge:{"06/24":1},autoHold:200},
+  KBDU:{data:"field-KBDU.json",
+    end:{"08":[40,2.345333,105,14.008000,5288.0],"26":[40,2.345667,105,13.129167,5278.8]},
+    mk:{"08":"B","26":"B"},instr:{},dt:{"08":200},tdz:{"08":1,"26":1},autoHold:125},
+  KFTG:{data:"field-KFTG.json",end:null/* AirNav page not reachable from this session: OurAirports ends kept */,
+    mk:{"17":"P","26":"P","35":"P","08":"N"}/* precision on the three ILS ends (Chart Supplement), 5010 marking type not retrieved */,instr:{"17":1,"26":1,"35":1},autoHold:200},
+  KASE:{data:"field-KASE.json",
+    end:{"15":[39,13.930547,106,52.388892,7680.3],"33":[39,12.694827,106,51.799207,7837.9]},
+    mk:{"15":"N","33":"N"},instr:{"15":1},dt:{"33":1000},autoHold:200}
+});
 const fieldIds=()=>Object.keys(K.fields).filter(id=>!K.fields[id].off);
 const CATN={B:0,N:1,P:2};
 let CFG=null,PREC={},CAT=()=>1;/* set per field while building */
@@ -34,14 +63,14 @@ const sgnName=id=>id.replace(/^0+(?=\d)/,"");/* "03" is painted and signed as "3
 const DATA={};K.ownsTaxiLights=id=>!!K.fields[id]&&!K.fields[id].off;K.stats={};K.state={};K.holds=[];
 
 /* ---------- data: correct the runway ends before the world flattens the ground under them ---------- */
-function fixRunways(){fieldIds().forEach(id=>{const ap=(W.airports||[]).find(a=>a.id===id);const cfg=K.fields[id];if(!ap||!W.T||!cfg.end)return;
+function fixRunways(){fieldIds().forEach(id=>{const ap=(W.airports||[]).find(a=>a.id===id);const cfg=K.fields[id];if(!ap||!W.T)return;
   const ll=e=>W.llToXZ(e[0]+e[1]/60,-(e[2]+e[3]/60));
-  ap.rw.forEach(r=>{const a=cfg.end[r.le],b=cfg.end[r.he];if(!a||!b)return;const p=ll(a),q=ll(b);r.lx=p[0];r.lz=p[1];r.hx=q[0];r.hz=q[1];r.lel=a[4];r.hel=b[4];
+  ap.rw.forEach(r=>{if(cfg.dt){if(cfg.dt[r.le]!=null)r.ldt=cfg.dt[r.le];if(cfg.dt[r.he]!=null)r.hdt=cfg.dt[r.he];}const a=cfg.end&&cfg.end[r.le],b=cfg.end&&cfg.end[r.he];if(!a||!b)return;const p=ll(a),q=ll(b);r.lx=p[0];r.lz=p[1];r.hx=q[0];r.hz=q[1];r.lel=a[4];r.hel=b[4];
     if(cfg.dt){if(cfg.dt[r.le]!=null)r.ldt=cfg.dt[r.le];if(cfg.dt[r.he]!=null)r.hdt=cfg.dt[r.he];}if(cfg.wid&&cfg.wid[r.le+"/"+r.he])r.wid=cfg.wid[r.le+"/"+r.he];});});}
 if(W){
   const ol=W.load;W.load=async function(base){K.base=base||"";await Promise.all(fieldIds().map(async id=>{try{DATA[id]=await (await fetch((base||"")+"terrain/airports/"+K.fields[id].data)).json();}catch(e){DATA[id]=null;}}));return ol.apply(this,arguments);};
   const op=W.prepRunways;W.prepRunways=function(){fixRunways();const r=op.apply(this,arguments);const ids=fieldIds();
-    K.rws=(W.rws||[]).filter(R=>R.ap&&ids.indexOf(R.ap.id)>=0&&K.fields[R.ap.id].end[R.r.le]&&K.fields[R.ap.id].end[R.r.he]);K.rws.forEach(R=>{R.skip3d=true;const m=R.hw+75+80+60;
+    K.rws=(W.rws||[]).filter(R=>{if(!R.ap||ids.indexOf(R.ap.id)<0)return false;const e=K.fields[R.ap.id].end;return e?!!(e[R.r.le]&&e[R.r.he]):R.paved;});K.rws.forEach(R=>{R.skip3d=true;const m=R.hw+75+80+60;
       R.kbb=[Math.min(R.lx,R.lx+R.ux*R.len)-m,Math.max(R.lx,R.lx+R.ux*R.len)+m,Math.min(R.lz,R.lz+R.uz*R.len)-m,Math.max(R.lz,R.lz+R.uz*R.len)+m];});return r;};
   /* The terrain mesh near a field has 62.5 m triangles. Where the ground beside a runway is higher than the runway, a triangle that spans the
      runway edge would rise through the flat pavement. So within 75 m of a detailed runway the ground is kept no higher than the runway, rising
@@ -223,6 +252,7 @@ void main(){
   /* ===== 6. lights: one point cloud with direction-dependent color ===== */
   const L=lightBuf(),light=L.light;
   rws.forEach(Rw=>{const Lft=Rw.len/FT,ldt=(Rw.r.ldt||0),hdt=(Rw.r.hdt||0),le=Rw.r.le,hi=Rw.r.he;
+    if(cfg.noEdge&&cfg.noEdge[le+"/"+hi])return;/* no runway lights (Chart Supplement: edge reflectors) */
     /* edge lights (MIRL or HIRL per the Chart Supplement) at equal spacing of no more than 200 ft, 2 ft outside the edge */
     const n=Math.ceil(Lft/200);const cz=(a,instr)=>instr&&a>Lft-Math.min(2000,Lft/2);
     for(let i=0;i<=n;i++){const a=i*Lft/n;
@@ -246,7 +276,7 @@ void main(){
   K.stats[S.id]={coreDrawCalls:dc,runwayLights:L.p.length/3};}
 
 /* holds from OSM: named "A15@17L/35R" or unnamed (runway and taxiway found here) */
-function holdsFor(S){const D=S.D,F=S.F;return (D&&D.hold)||(F&&F.hold)||[];}
+function holdsFor(S){const D=S.D,F=S.F;return ((D&&D.hold)||(F&&F.hold)||[]).filter(h=>h.k!=="intermediate");}
 
 /* ===== detail: taxiways, aprons, holds, signs, taxiway lights, grass (nearest fields only) ===== */
 function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,ap=S.ap,D=S.D,F=S.F,rws=S.rws,P=S.P,local=S.local,onRunway=S.onRunway,elevAt=S.elevAt;

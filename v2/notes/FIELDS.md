@@ -104,6 +104,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures (Chart Supplement): 13/31 recommended for approach speeds under 121 kt, 17/35 above; 13 and 17 preferred landing runways, 31 and 35 preferred takeoff runways; airliners use taxiway C to the terminal ramp and D outbound. No tower.
 - OSM: 103 taxiways, 22 hold nodes, 4 aprons, 3 blast pads, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
 
+## KRIL Rifle Garfield County
+- Runway 8/26, 7,000 x 100 ft asphalt grooved, HIRL, 1.0 percent up to the east; REIL and PAPI 8 (3.0 degrees), ODALS and PAPI 26 (3.5 degrees). Chart Supplement.
+- Markings (5010): 8 nonprecision, 26 precision. Instrument ends: 8 (RNAV), 26 (ILS, RNAV).
+- Procedures (Chart Supplement): right traffic for 26; glider operations near the field; touch and goes prohibited when 5 or more aircraft are in the pattern; snow removal equipment on the field October to May; cold temperature airport (minus 13 C). No tower.
+- OSM: 12 taxiways, no hold nodes (all holds autoHold, SIM), 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

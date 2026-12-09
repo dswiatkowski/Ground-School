@@ -54,7 +54,8 @@ Object.assign(K.fields,{
     mk:{"17":"P","26":"P","35":"P","08":"N"}/* precision on the three ILS ends (Chart Supplement), 5010 marking type not retrieved */,instr:{"17":1,"26":1,"35":1},autoHold:200},
   KASE:{data:"field-KASE.json",
     end:{"15":[39,13.930547,106,52.388892,7680.3],"33":[39,12.694827,106,51.799207,7837.9]},
-    mk:{"15":"N","33":"N"},instr:{"15":1},dt:{"33":1000},autoHold:200}
+    mk:{"15":"N","33":"N"},instr:{"15":1},dt:{"33":1000},autoHold:200},
+  KSBS:{data:"field-KSBS.json",end:{"14":[40,31.301848,106,52.196993,6874.7],"32":[40,30.649435,106,51.759230,6882.1]},mk:{"14":"B","32":"N"},instr:{"32":1},dt:{"32":600},autoHold:125}
 });
 const fieldIds=()=>Object.keys(K.fields).filter(id=>!K.fields[id].off);
 const CATN={B:0,N:1,P:2};

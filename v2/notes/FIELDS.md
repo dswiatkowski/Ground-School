@@ -73,6 +73,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Tower: OSM footprint tagged aircraft_control; height 26 m is a simulator value.
 - OSM: 31 taxiways, 21 hold nodes, 5 windsocks (the Chart Supplement says the wind cones are 60 ft west of taxiway A).
 
+## KSBS Steamboat Springs (Bob Adams Field)
+- Runway 14/32, 4,452 x 100 ft asphalt grooved, HIRL; runway 32 threshold displaced 600 ft, REIL 32, PAPI 32 at 4.0 degrees, baffled (visible only within 5.5 degrees left of the centerline because of high terrain). Chart Supplement.
+- Markings (5010): 14 basic, 32 nonprecision. Instrument end 32 (RNAV (GPS) Z RWY 32).
+- Procedures and setting (Chart Supplement): runway 32 is the preferred runway; right traffic for 14; sharp dropoffs on the sides and ends of the runway, a 180 ft dropoff 2,000 ft from the pavement end; hang gliders on and near the field; cold temperature airport (altitude correction at or below minus 25 C). No tower.
+- OSM: 4 taxiways and 9 taxilanes, 2 hold nodes, 1 apron, 1 windsock, 21 hangars. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

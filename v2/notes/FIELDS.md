@@ -98,6 +98,12 @@ Fields with detail: KAPA, KBJC, KEIK, KCOS, KLXV, KFNL, KBDU, KFTG, KASE. The ot
 - Procedures and setting (Chart Supplement): right traffic for 7; high terrain in all quadrants; runway lights operate 1300 to 0530Z; cold temperature airport (minus 25 C). No tower.
 - OSM: 44 taxiways, 12 hold nodes, 2 aprons, no windsock (generic kept; segmented circle around it, position SIM).
 
+## KMTJ Montrose Regional
+- Runways (Chart Supplement): 17/35 10,000 x 150 ft asphalt grooved, HIRL, MALSR and PAPI 17, REIL and PAPI 35; 13/31 7,510 x 100 ft asphalt grooved, HIRL, VASI both ends (drawn by the existing code), REIL 31.
+- Markings (5010): 17 and 35 precision, 13 and 31 nonprecision. Instrument ends: 17 (ILS or LOC, RNAV), 35 (RNAV), 13 (RNAV, VOR).
+- Procedures (Chart Supplement): 13/31 recommended for approach speeds under 121 kt, 17/35 above; 13 and 17 preferred landing runways, 31 and 35 preferred takeoff runways; airliners use taxiway C to the terminal ramp and D outbound. No tower.
+- OSM: 103 taxiways, 22 hold nodes, 4 aprons, 3 blast pads, 1 windsock. Segmented circle listed in the 5010 record (position SIM).
+
 ## What was not verified
 - Real sign plans, taxiway widths and hold line distances where OSM has no data.
 - Tower heights other than KAPA (NATCA) and KCOS (OSM tag).

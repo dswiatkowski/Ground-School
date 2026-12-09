@@ -41,7 +41,8 @@ Object.assign(B.fields,{
   KSBS:{data:"detail-KSBS.json",parked:10,segCircle:true,name:"STEAMBOAT SPRINGS"},
   KHDN:{data:"detail-KHDN.json",parked:6,segCircle:true,name:"YAMPA VALLEY AIRPORT"},
   KEGE:{data:"detail-KEGE.json",tower:B.genericTower(25)/* SIM height */,parked:10,segCircle:true,name:"EAGLE COUNTY REGIONAL AIRPORT"},
-  KGUC:{data:"detail-KGUC.json",parked:6,segCircle:true,name:"GUNNISON-CRESTED BUTTE REGIONAL AIRPORT"}
+  KGUC:{data:"detail-KGUC.json",parked:6,segCircle:true,name:"GUNNISON-CRESTED BUTTE REGIONAL AIRPORT"},
+  KMTJ:{data:"detail-KMTJ.json",parked:8,segCircle:true,name:"MONTROSE REGIONAL AIRPORT"}
 });
 const data={};
 function load(id){const f=B.fields[id];if(!f||data[id]!==undefined)return;data[id]=null;

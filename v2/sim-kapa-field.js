@@ -71,7 +71,7 @@ const fieldIds=()=>Object.keys(K.fields).filter(id=>!K.fields[id].off);
 const CATN={B:0,N:1,P:2};
 let CFG=null,PREC={},CAT=()=>1;/* set per field while building */
 const sgnName=id=>id.replace(/^0+(?=\d)/,"");/* "03" is painted and signed as "3" */
-const DATA={};K.ownsTaxiLights=id=>!!K.fields[id]&&!K.fields[id].off;K.stats={};K.state={};K.holds=[];
+const DATA={};K.data=DATA;K.ownsTaxiLights=id=>!!K.fields[id]&&!K.fields[id].off;K.stats={};K.state={};K.holds=[];
 
 /* ---------- data: correct the runway ends before the world flattens the ground under them ---------- */
 function fixRunways(){fieldIds().forEach(id=>{const ap=(W.airports||[]).find(a=>a.id===id);const cfg=K.fields[id];if(!ap||!W.T)return;

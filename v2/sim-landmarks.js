@@ -31,6 +31,20 @@ L.nearest=function(s,kinds){let b=null,bd=1e18;L.cps.forEach(c=>{if(kinds&&!kind
 function wrapWorld(){const W=window.FWORLD;if(!W||W._landWrap)return;W._landWrap=1;
   const ol=W.load;W.load=async function(base){const r=await ol.apply(this,arguments);try{await L.load(base);}catch(e){console.warn("Landmarks: "+e);}return r;};
   const ob=W.build;W.build=function(){const R=ob.apply(this,arguments);try{attach(R);}catch(e){console.error("Landmarks: "+(e&&e.stack||e));}return R;};}
+/* ---------- road exclusion zones ----------
+   Roads never draw across runways, taxiways or airfield areas: every road is clipped against a buffered rectangle around each runway
+   (50 m beyond the edges, 80 m beyond the ends) and against the OSM aerodrome boundary (FKFIELD data). The coarse Natural Earth highway
+   lines (a mile or more off the real road) are also dropped inside the aerial photo patches, because the photo already shows the real roads. */
+let ZONES=null;
+function buildZones(){const W=window.FWORLD,K=window.FKFIELD;const Z=[];const bb=p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});return [x0,z0,x1,z1];};
+  (W.rws||[]).forEach(R=>{const hw=R.hw+50,e=80,x0=R.lx-R.ux*e,z0=R.lz-R.uz*e,len=R.len+2*e,nx=-R.uz,nz=R.ux;
+    const c=[[x0+nx*hw,z0+nz*hw],[x0-nx*hw,z0-nz*hw],[x0+R.ux*len-nx*hw,z0+R.uz*len-nz*hw],[x0+R.ux*len+nx*hw,z0+R.uz*len+nz*hw]];Z.push({p:c,b:bb(c)});});
+  const D=K&&K.data||{};Object.keys(D).forEach(id=>{const a=D[id]&&D[id].aero;if(a&&a.length>2)Z.push({p:a,b:bb(a)});});
+  ZONES=Z;}
+function inZone(x,z){for(const o of ZONES){const b=o.b;if(x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3]&&inPoly(o.p,x,z))return true;}return false;}
+L.clipRoad=function(p,ne){if(!p||p.length<2)return [];if(!ZONES)buildZones();const A=window.FAIRPORT;const P=resample(p,25);const keep=P.map(q=>!(inZone(q[0],q[1])||(ne&&A&&A.boxAt&&A.boxAt(q[0],q[1]))));
+  if(keep.every(Boolean))return [p];const out=[];let cur=[];P.forEach((q,i)=>{if(keep[i])cur.push(q);else{if(cur.length>1)out.push(cur);cur=[];}});if(cur.length>1)out.push(cur);return out;};
+L.resetZones=()=>{ZONES=null;};
 /* ---------- helpers ---------- */
 function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 function rnd(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
@@ -109,20 +123,20 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
   /* the Natural Earth road meshes drawn by sim-world.js: found by their materials */
   const ne=[];scene.children.forEach(o=>{if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.polygonOffsetUnits===-6){const h=o.material.color.getHex();if(h===0x5b5a56||h===0x6e6c66)ne.push(o);}});
   /* road list: OSM roads plus Natural Earth roads outside the OSM coverage */
-  const roads=[];(D.roads||[]).forEach(r=>{if(r.p&&r.p.length>1)roads.push(r);});
+  const roads=[];(D.roads||[]).forEach(r=>{if(r.p&&r.p.length>1)L.clipRoad(r.p,false).forEach(pp=>roads.push(pp===r.p?r:Object.assign({},r,{p:pp})));});
   const plain=[];
-  ((W.feat&&W.feat.roads)||[]).forEach(r=>{const P=resample(r.p,400);let cur=[],cls=null;
+  ((W.feat&&W.feat.roads)||[]).forEach(r0=>L.clipRoad(r0.p,true).forEach(pp=>{const r=Object.assign({},r0,{p:pp});const P=resample(r.p,400);let cur=[],cls=null;
     const flush=()=>{if(cur.length>1){if(cls==="F")roads.push({t:r.t==="I"?"motorway":"primary",ref:(r.t==="I"?"I ":"US ")+r.n,lanes:r.t==="I"?4:2,oneway:0,div:r.t==="I"?1:0,p:cur,ne:1});else if(cls==="O")plain.push({p:cur,t:r.t});}cur=[];};
     for(const q of P){const c=cover.some(b=>inBox(b,q[0],q[1]))?"C":inAny(F,q[0],q[1])?"F":"O";
       if(c!==cls){const last=cur.length?cur[cur.length-1]:null;flush();cls=c;if(c!=="C"&&last)cur.push(last);}
       if(c!=="C")cur.push(q);}
-    flush();});
+    flush();}));
   /* road ribbons with lane markings */
   const pos=[],aRd=[],aLn=[],idx=[];let vN=0;const pieces=[];const lampPts=[];
   const urban=(W.feat&&W.feat.urban)||[];const ubox=urban.map(p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});return [x0,z0,x1,z1];});
   const isUrban=(x,z)=>urban.some((p,i)=>inBox(ubox[i],x,z)&&inPoly(p,x,z));
   const lr=rnd(4242);
-  roads.forEach(r=>{const d=roadDims(r);const P=resample(r.p,r.ne?60:35);if(P.length<2)return;let v=0;const base=vN;
+  roads.forEach(r=>{const d=roadDims(r);const P=resample(r.p,r.ne?40:30);if(P.length<2)return;let v=0;const base=vN;
     for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],Lx=Math.hypot(dx,dz)||1,nx=-dz/Lx,nz=dx/Lx;
       if(i>0)v+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
       /* left edge (u=0) is to the left of the direction of travel */

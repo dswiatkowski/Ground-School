@@ -8,7 +8,7 @@
 const A={};window.FAIRPORT=A;
 let T=null,W=null,scene=null,meta=null,feat=null,base="terrain/airports/";
 const mats={},imgs={},pending=[];let alphaTex=null;let dim=1;
-A.load=async function(b){if(b)base=b;try{meta=await (await fetch(base+"imagery.json")).json();}catch(e){meta=null;}
+A.load=async function(b){if(b)base=b;if(!W)W=window.FWORLD;/* boxAt works before init (road clipping at build) */try{meta=await (await fetch(base+"imagery.json")).json();}catch(e){meta=null;}
   try{feat=await (await fetch(base+"features.json")).json();}catch(e){feat=null;}return !!meta;};
 A.info=id=>feat&&feat.ap&&feat.ap[id];A.featuresFor=A.info;
 A.lighting=id=>feat&&feat.light&&feat.light[id];

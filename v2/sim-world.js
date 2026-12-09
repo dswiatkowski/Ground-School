@@ -103,7 +103,10 @@ W.build=function(host,opts){
   detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const terrMat=new T.MeshLambertMaterial({vertexColors:true,map:detail});
   const farMat=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:4,polygonOffsetUnits:40});
-  if(G){G.patchTerrain(terrMat,GU);G.patchTerrain(farMat,GU);if(window.FAIRPORT)FAIRPORT.matHook=m=>G.patchPhoto(m,GU);}
+  const farC=new T.Vector2(0,0);
+  if(G){G.patchTerrain(terrMat,GU);G.patchTerrain(farMat,GU);
+    /* the coarse far mesh can poke above the fine chunks on hillsides (log depth ignores polygonOffset): sink it 150 m more under the area the chunks cover */
+    {const fo=farMat.onBeforeCompile;farMat.onBeforeCompile=sh=>{fo.call(farMat,sh);sh.uniforms.uFarC={value:farC};sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nuniform vec2 uFarC;").replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed.y-=150.0*(1.0-smoothstep(7000.0,18000.0,length(transformed.xz-uFarC)));");};farMat.customProgramCacheKey=()=>"fgfxTfar";}if(window.FAIRPORT)FAIRPORT.matHook=m=>G.patchPhoto(m,GU);}
   /* far terrain: one coarse mesh of the whole region */
   let paintFar=()=>{};
   {const b=W.T.base,step=4,nx=Math.floor((b.w-1)/step),nz=Math.floor((b.h-1)/step);const geo=new T.PlaneGeometry(1,1,nx,nz);const pos=geo.attributes.position,col=new Float32Array(pos.count*3),c=[0,0,0];
@@ -188,7 +191,7 @@ W.build=function(host,opts){
       const pos=new Float32Array(P.length*6),idx=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*wid/2,nz=dx/L*wid/2;
         const h1=W.ground(P[i][0]+nx,P[i][1]+nz).h+1.2,h2=W.ground(P[i][0]-nx,P[i][1]-nz).h+1.2;pos.set([P[i][0]+nx,h1,P[i][1]+nz,P[i][0]-nx,h2,P[i][1]-nz],i*6);if(i<P.length-1){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2);}}
       const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setIndex(idx);scene.add(new T.Mesh(g,mat));};
-    W.feat.roads.forEach(r=>ribbon(r.p,r.t==="I"?22:14,r.t==="I"?iMat:roadMat));W.feat.rivers.forEach(r=>ribbon(r.p,30,riverMat));
+    W.feat.roads.forEach(r=>{(window.FLAND&&FLAND.clipRoad?FLAND.clipRoad(r.p,true):[r.p]).forEach(p=>ribbon(p,r.t==="I"?22:14,r.t==="I"?iMat:roadMat));});W.feat.rivers.forEach(r=>ribbon(r.p,30,riverMat));
     const water=waterLam=new T.MeshLambertMaterial({color:0x3f6f99});waterFx=G?G.waterMaterial(skyU,GU):null;W.feat.lakes.forEach(l=>{if(l.p.length<4)return;const sh=new T.Shape(l.p.map(q=>new T.Vector2(q[0],-q[1])));const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
       let lo=1e9;l.p.forEach(q=>{lo=Math.min(lo,W.ground(q[0],q[1]).h);});const m=new T.Mesh(g,water);m.position.y=lo+0.5;scene.add(m);lakeMeshes.push(m);});
     W.feat.towns.forEach(t=>{const big=t.pop>50000;const tt=new T.CanvasTexture(canvas(256,48,(g,w,h)=>{g.font=(big?"bold 26px":"bold 22px")+" Arial";g.textAlign="center";g.textBaseline="middle";g.lineWidth=5;g.strokeStyle="rgba(255,255,255,.85)";g.strokeText(t.n,w/2,h/2);g.fillStyle="#16233a";g.fillText(t.n,w/2,h/2);}));
@@ -288,7 +291,7 @@ W.build=function(host,opts){
   R.seasonFor=function(lesson,o){if(lesson&&(lesson.season==="summer"||lesson.season==="winter"))return lesson.season;
     const d=lesson&&lesson.date?new Date(lesson.date):null;if(d&&!isNaN(d)){const mo=d.getMonth()+1;return mo>=11||mo<=3?"winter":mo>=5&&mo<=9?"summer":"auto";}
     const w=o&&o.weather;if(w&&w.precip&&w.precip.kind==="snow")return "winter";if(o&&o.tempC!=null&&o.tempC<=-2&&(o.mslFt==null||o.mslFt<9000))return "winter";if(o&&o.tempC!=null&&o.tempC>=10)return "summer";return "auto";};
-  R.prime=function(x,z,alt){for(let k=0;k<60;k++){if(!updateChunks(x,z,alt))break;}};
+  R.prime=function(x,z,alt){farC.set(x,z);for(let k=0;k<60;k++){if(!updateChunks(x,z,alt))break;}};
   R.frame=function(sim,dt){const p=sim.pos;{const now=performance.now();adapt(Math.min(1,(now-lastReal)/1000));lastReal=now;}
     GU&&(GU.uTime.value=performance.now()/1000%3600);
     {const gh=W.ground(p[0],p[2]).h,hh=p[1]-gh;const real=R.q.fx>=2&&sun.intensity>0.3;shadow.visible=hh<120&&R.view!=="cockpit"&&!real;
@@ -303,7 +306,7 @@ W.build=function(host,opts){
       const a=hdg+Math.PI+R.chaseYaw+R.lookYaw,d=R.chaseDist;cam.position.set(plane.position.x+Math.sin(a)*d,plane.position.y+3.5+R.lookPitch*-20,plane.position.z-Math.cos(a)*d);
       const gh=W.ground(cam.position.x,cam.position.z).h+1.5;if(cam.position.y<gh)cam.position.y=gh;cam.up.set(0,1,0);look.copy(plane.position);cam.lookAt(look);cam.fov=55*(R.zoom||1);}
     cam.updateProjectionMatrix();
-    R.pending=updateChunks(p[0],p[2],p[1]-sim.fieldElev);if(window.FAIRPORT)FAIRPORT.update(p[0],p[2]);
+    farC.set(p[0],p[2]);R.pending=updateChunks(p[0],p[2],p[1]-sim.fieldElev);if(window.FAIRPORT)FAIRPORT.update(p[0],p[2]);
     if(Math.hypot(p[0]-cloudC[0],p[2]-cloudC[1])>18000&&cloudCfg)buildClouds(p[0],p[2]);
     /* inside a cloud layer the world disappears */
     decks.forEach(d=>{d.b.position.x=d.t.position.x=cam.position.x;d.b.position.z=d.t.position.z=cam.position.z;});

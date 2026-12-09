@@ -164,7 +164,7 @@ W.build=function(host,opts){
   const vgPts=[];vgsi.forEach(u=>u.lights.forEach(l=>vgPts.push(l)));
   let vgObj=null;if(vgPts.length){const dot2=new T.CanvasTexture(canvas(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.45,"rgba(255,255,255,.85)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(vgPts.flatMap(l=>[l.x,l.y,l.z])),3));g.setAttribute("color",new T.BufferAttribute(new Float32Array(vgPts.length*3),3));
-    vgObj=new T.Points(g,new T.PointsMaterial({size:7,sizeAttenuation:false,map:dot2,vertexColors:true,transparent:true,depthWrite:false,fog:false}));vgObj.frustumCulled=false;scene.add(vgObj);
+    vgObj=new T.Points(g,new T.PointsMaterial({size:7,sizeAttenuation:false,map:dot2,vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}));vgObj.frustumCulled=false;scene.add(vgObj);
     const hb=new T.BoxGeometry(1.2,0.7,0.8),hm=new T.MeshLambertMaterial({color:0x3a3d40});vgPts.forEach(l=>{const m=new T.Mesh(hb,hm);m.position.set(l.x,l.y-0.35,l.z);scene.add(m);});}
   const vgsiUpdate=function(cp){if(!vgObj)return;const col=vgObj.geometry.attributes.color;let k=0;vgsi.forEach(u=>{const l0=u.lights[0],dx=cp.x-l0.x,dz=cp.z-l0.z,ahead=-(dx*u.ux+dz*u.uz),lat=Math.abs(-dx*u.uz+dz*u.ux);
       const show=ahead>50&&ahead<9500&&lat<ahead*0.18+200;u.lights.forEach(l=>{let r=0,g=0,b=0;if(show){const d=Math.max(1,-((cp.x-l.x)*u.ux+(cp.z-l.z)*u.uz));const ang=Math.atan2(cp.y-l.y,d)*180/Math.PI;if(ang>l.th){r=1;g=1;b=0.95;}else{r=1;g=0.12;b=0.1;}}col.setXYZ(k++,r,g,b);});});
@@ -253,7 +253,7 @@ W.build=function(host,opts){
     const hz=o.haze;scene.background.setHex(dim<1?0xa9b6c4:hz?0xb9b4a6:0x8fb8e2);fog.color.setHex(dim<1?0xbcc6d0:hz?0xc4bba6:0xb4cde6);
     /* the instrument conditions bands: inside any broken or overcast layer */R.imcBands=ovc.map(l=>[l.baseFt*FT,(l.tops||l.baseFt+3000)*FT]);R.imcBase=R.imcBands.length?R.imcBands[0][0]:null;R.imcTop=R.imcBands.length?R.imcBands[0][1]:null;
     precip=o.precip||null;precipPts.visible=!!precip;if(precip){pMat.size=precip.kind==="snow"?0.9:0.35;pMat.opacity=precip.kind==="snow"?0.85:0.45*(0.5+precip.heavy);pMat.color.setHex(precip.kind==="snow"?0xffffff:0xc8d2dc);}
-    R.hazeBeta=3.2/Math.min(m,110000);R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
+    R.hazeBeta=G&&G.hazeBeta?G.hazeBeta(o.visSM||40):3.2/Math.min(m,110000);R.baseFog=[fog.near,fog.far];R.baseBg=scene.background.getHex();if(R.tod&&R.tod!=="day")R.setTime(R.tod);R.skyColors();};
   /* night: runway edge lights, airport beacons, town lights */
   const nightGroup=new T.Group();nightGroup.visible=false;scene.add(nightGroup);
   {const dot=new T.CanvasTexture(canvas(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,.8)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h);}));

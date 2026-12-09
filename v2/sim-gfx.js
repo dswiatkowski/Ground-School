@@ -21,6 +21,10 @@ G.patchFog=function(){if(fogDone)return;fogDone=true;const T=window.THREE,C=T.Sh
   C.fog_fragment=C.fog_fragment.replace("float fogFactor = smoothstep( fogNear, fogFar, fogDepth );",
     "float fogFactor;\n\t\tif ( fogNear < 0.0 ) {\n\t\t\tfloat hH = 2400.0, h0 = max( fogFar, 0.0 ), h1 = max( h0 + fogDY, 0.0 ), dh = h1 - h0;\n\t\t\tfloat avg = abs( dh ) < 2.0 ? exp( - h0 / hH ) : ( exp( - h0 / hH ) - exp( - h1 / hH ) ) * hH / dh;\n\t\t\tfogFactor = 1.0 - exp( fogNear * fogDepth * avg );\n\t\t} else fogFactor = smoothstep( fogNear, fogFar, fogDepth );");};
 
+/* Haze extinction per meter from the reported visibility in statute miles. 10 SM or better (a METAR '10SM' means at least 10) is the clear-day case:
+   Colorado air is often good for 60 km or more, so a 24 km skyline keeps about 80 percent of its contrast and mountains at 70 km soften to about 45 percent haze.
+   Below 10 SM it blends to the old rule (3.2 / visibility) by 6 SM, so reduced-visibility weather is as hazy as before. */
+G.hazeBeta=function(visSM){const old=3.2/Math.min(visSM*1609,110000),clear=1.3e-5;if(visSM>=10)return clear;if(visSM<=6)return old;const k=(visSM-6)/4;return old*(1-k)+clear*k;};
 const COMMON=`uniform float uFx,uSnow,uSnowLine;uniform vec3 uSunD;varying vec3 vGW;varying float vGNy;
 float gH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gH(i),gH(i+vec2(1,0)),f.x),mix(gH(i+vec2(0,1)),gH(i+vec2(1,1)),f.x),f.y);}`;

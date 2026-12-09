@@ -45,8 +45,8 @@ const TERRAIN_FRAG=`{
   float cov=0.4+0.6*smoothstep(uSnowLine-1200.0,uSnowLine+300.0,y);
   float flatK=smoothstep(0.7,0.93,vGNy);
   float k=clamp(uSnow*cov*flatK*(0.9+0.25*(n2-0.5)+0.2*(n1-0.5)),0.0,1.0)*mix(0.45,1.0,smoothstep(0.03,0.09,sat));
-  c=min(c,vec3(0.52,0.54,0.57));
-  c=mix(c,vec3(0.52,0.54,0.58)*(0.97+0.06*n1)*mix(0.72,1.0,smoothstep(0.6,0.95,vGNy)),k);}
+  c=min(c,vec3(0.62,0.64,0.67));
+  c=mix(c,vec3(0.70,0.72,0.77)*(0.97+0.06*n1)*mix(0.74,1.0,smoothstep(0.6,0.95,vGNy)),k);}
  diffuseColor.rgb=c;}`;
 const PHOTO_FRAG=`{
  vec3 c=diffuseColor.rgb;
@@ -58,13 +58,13 @@ const PHOTO_FRAG=`{
   float flatK=smoothstep(0.55,0.9,vGNy);
   float cov=0.4+0.6*smoothstep(uSnowLine-1200.0,uSnowLine+300.0,vGW.y);
   float k=clamp(uSnow*cov*0.95*flatK*(0.9+0.2*n2),0.0,0.9)*(1.0-paved)*(1.0-0.55*tree);
-  c=mix(c,vec3(0.55,0.57,0.61),k);}
+  c=mix(c,vec3(0.74,0.76,0.80),k);}
  diffuseColor.rgb=c;}`;
 function patch(mat,u,frag){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uFx:u.uFx,uSnow:u.uSnow,uSnowLine:u.uSnowLine,uSunD:u.uSunD});
   sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vGW;varying float vGNy;")
     .replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\nvGNy=normalize(objectNormal).y;")
     .replace("#include <begin_vertex>","#include <begin_vertex>\nvGW=(modelMatrix*vec4(transformed,1.0)).xyz;");
-  sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n"+COMMON).replace("#include <emissivemap_fragment>",frag+"\n#include <emissivemap_fragment>");};
+  sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n"+COMMON).replace("#include <emissivemap_fragment>",frag+"\n#include <emissivemap_fragment>");if(window.FSUN)FSUN.shadePatch(sh,"vGW",null);};
   mat.customProgramCacheKey=()=>"fgfx"+(frag===TERRAIN_FRAG?"T":"P");return mat;}
 G.patchTerrain=(mat,u)=>patch(mat,u||G.uniforms(),TERRAIN_FRAG);
 G.patchPhoto=(mat,u)=>patch(mat,u||G.uniforms(),PHOTO_FRAG);

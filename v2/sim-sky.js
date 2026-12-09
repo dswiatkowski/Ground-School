@@ -103,7 +103,7 @@ vec3 fsWet(vec3 wp,float gloss){if(uWet<0.01)return vec3(0.0);vec3 V=cameraPosit
    posVar is the name of the world-position varying in that shader */
 S.shadePatch=function(sh,posVar,wetGloss){const u=S.uniforms();Object.assign(sh.uniforms,{uWet:u.uWet,uDayK:u.uDayK,uLightK:u.uLightK,uSkyHor:u.uSkyHor,uSkyTop:u.uSkyTop,uSunL:u.uSunL,uSunT:u.uSunT,uSunC:u.uSunC,uCS:u.uCS,uCSAmt:u.uCSAmt,uSnowOn:u.uSnowOn,uTimeF:u.uTimeF});
   if(sh.fragmentShader.indexOf("fsCS(")<0)sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n"+S.GLSL);
-  sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","diffuseColor.rgb*=1.0-0.42*fsCS("+posVar+".xz);\n#include <emissivemap_fragment>");
+  sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","diffuseColor.rgb*=(1.0-0.42*fsCS("+posVar+".xz))"+(wetGloss==null?"*(1.0-0.13*uWet)":"")+";\n#include <emissivemap_fragment>");
   if(wetGloss!=null)sh.fragmentShader=sh.fragmentShader.replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","gl_FragColor = vec4( outgoingLight+fsWet("+posVar+","+wetGloss.toFixed(2)+"), diffuseColor.a );");};
 
 /* ================= sky dome shader ================= */
@@ -156,11 +156,13 @@ function resolve(tod,o){let lessonDate=(o&&o.date)||null;if(!lessonDate)try{cons
 function compute(){st.sun=S.sunPos(st.ms,st.lat,st.lon);st.moon=S.moonPos(st.ms,st.lat,st.lon);}
 S.setClock=function(iso){const p=S.parseLocal(iso);if(!p)return false;st.ms0=st.ms=S.denverToMs(p.y,p.mo,p.d,p.h==null?12:p.h,p.mi);st.simT0=null;compute();if(R){R.setTime(derive_for_set(),undefined);}return true;};
 function derive_for_set(){return derive();}
+/* the free flight date and time picker: a datetime-local input, default now in Denver time */
+S.clockInput=function(el){const i=el("input",{type:"datetime-local",id:"ff-clock"});i.value=S.localString(Date.now());i.step=60;return i;};
 S.state=()=>({ms:st.ms,local:S.localString(st.ms),lat:st.lat,lon:st.lon,sun:st.sun,moon:st.moon,derived:derive(),lightK:st.lightK,dayK:st.dayK,wet:st.wet,tod:st.tod});
 
 /* ================= apply: lights, sky colors, night switch ================= */
 const tmp3=[0,0,0],tmpM=[0,0,0];
-function apply(force){if(!R||!K||!st.sun)return;const sun=st.sun,moon=st.moon,el=sun.el,dim=st.dim,ovc=st.ovc;
+function apply(force){if(!R||!K||!st.sun)return;const sun=st.sun,moon=st.moon,el=sun.el,dim=st.above?1:st.dim,ovc=st.ovc&&!st.above;
   const lvl=sm(-10,6,el),sunW=sm(-2.5,6,el),sunK=sm(2,30,el);
   const lightK=sm(5,-7,el);st.lightK=lightK;st.dayK=lvl;R.lightK=lightK;R.dayK=lvl;
   /* direct light: sun by day, moon at night */
@@ -216,6 +218,7 @@ S.frame=function(sim,dt){if(!R||!K)return;S._simRef=sim;const p=sim.pos;
   const ms=st.ms0+((sim.t||0)-st.simT0)*1000,now=performance.now();
   if(now-(st.fT||0)>500){st.fT=now;const ll=S.latLon(p[0],p[2]);st.lat=ll[0];st.lon=ll[1];st.ms=ms;const prevEl=st.sun?st.sun.el:99;compute();
     if(Math.abs(st.sun.el-prevEl)>0.02||!st.fApplied){apply(false);st.fApplied=true;}
+    {/* above the top of the lowest overcast or broken deck the sky is clear and the sun is full strength */const bands=R.imcBands,cy=K.cam?K.cam.position.y:p[1],ab=!!(bands&&bands.length&&cy>bands[0][1]+30);if(ab!==!!st.above){st.above=ab;apply(true);}}
     cloudShadows(p);S.extrasVisible();}
   const t=now/1000%3600;U.uTimeF.value=t;frameClouds(sim,p);spray(sim,dt);};
 S.tick=function(secs){/* test hook: jump the clock forward */st.ms0+=secs*1000;st.ms+=secs*1000;compute();apply(true);};
@@ -246,8 +249,8 @@ void main(){vec3 toCam=cameraPosition-position;float dist=length(toCam);vec3 Tc=
 void main(){
 #include <logdepthbuf_fragment>
  float r2=dot(vUV,vUV);if(r2>1.0)discard;float vi=floor(vAt.x+0.5);vec2 tuv=vec2(mod(vi,2.0),floor(vi*0.5))*0.5+(vUV*0.5+0.5)*0.5;vec4 tx=texture2D(uTex,tuv);float a=tx.a;if(a<0.01)discard;
- vec3 N=normalize(vR*vUV.x+vU*vUV.y+vT*sqrt(max(1.0-r2,0.0))+vN*0.9);float dif=dot(N,uSunL);float lit=smoothstep(-0.45,0.75,dif);
- float bot=mix(0.66,1.0,smoothstep(0.0,0.32,vTH));
+ float above=smoothstep(0.05,0.55,vT.y);vec3 N=normalize(vR*vUV.x+vU*vUV.y+vT*sqrt(max(1.0-r2,0.0))+vN*0.9+vec3(0.0,above*1.1,0.0));float dif=dot(N,uSunL);float lit=smoothstep(-0.45,0.75,dif);
+ float bot=mix(mix(0.66,1.0,smoothstep(0.0,0.32,vTH)),1.0,above);
  vec3 col=uAmb*(0.7+0.3*lit)*bot+uSunC*lit*0.98*mix(0.55,1.0,smoothstep(0.0,0.5,vTH));
  col*=0.9+0.2*tx.r*vAt.y;col=min(col,vec3(1.18));
  float side=smoothstep(-0.3,0.9,dot(normalize(vec3(uSunL.x,0.0,uSunL.z)+vec3(1e-4)),normalize(vec3(vT.x,0.0,vT.z)+vec3(1e-4))));
@@ -266,9 +269,10 @@ void main(){
  vec3 V=vW-cameraPosition;float dist=length(V);V/=dist;vec2 p=(vW.xz+uTime*vec2(2.0,0.8))/5200.0;float f=fbm(p,dist);
  float thr=uCover>=0.98?-1.0:0.56-0.55*(uCover-0.5);float al=uCover>=0.98?1.0:smoothstep(thr,thr+0.10,f);if(al<0.01)discard;
  vec3 col;
- if(uTopSide>0.5){float e=0.012;float fx=fbm(p+vec2(e,0.0),dist)-f,fz=fbm(p+vec2(0.0,e),dist)-f;vec3 n=normalize(vec3(-fx/e*0.11,1.0,-fz/e*0.11));float dif=dot(n,uSunL);
-  float lit=smoothstep(-0.2,0.9,dif);col=uAmb*0.55+uSunC*(0.35+0.75*lit)*(0.82+0.3*f);col=mix(col,vec3(dot(col,vec3(0.333))),0.12);
-  col*=0.88+0.22*smoothstep(0.35,0.75,f);col+=uGlow*uTwi*0.35;}
+ if(uTopSide>0.5){float e=0.006;float fx=fbm(p+vec2(e,0.0),dist)-f,fz=fbm(p+vec2(0.0,e),dist)-f;float d2=fbm(p*5.0+vec2(3.1,7.7),dist*3.0)-0.5;
+  vec3 n=normalize(vec3(-fx/e*0.35-d2*0.35,1.0,-fz/e*0.35+d2*0.3));float dif=dot(n,uSunL);
+  float lit=smoothstep(-0.25,0.85,dif);col=uAmb*0.30+uSunC*(0.18+0.55*lit)*(0.84+0.28*f);col=mix(col,vec3(dot(col,vec3(0.333))),0.10);
+  col*=0.80+0.30*smoothstep(0.30,0.80,f+d2*0.4);col+=uGlow*uTwi*0.35;col=min(col,vec3(1.0));}
  else{float thick=smoothstep(0.35,0.85,f);vec3 dark=uAmb*(0.74-0.26*thick)+uSunC*0.10*(1.0-thick*0.7);col=dark*(0.92+0.16*vn(p*9.0));
   float rim=1.0-smoothstep(0.0,0.6,al);col+=uAmb*0.35*rim;
   vec2 hd=normalize(V.xz+vec2(1e-4)),sd=normalize(uSunL.xz+vec2(1e-4));col+=uGlow*uTwi*(0.25+0.9*max(dot(hd,sd),0.0))*(0.6+0.4*(1.0-thick));
@@ -293,7 +297,7 @@ S.buildClouds=function(group,cfg,cx,cz,decks){
     if(ly.cover>=0.7){/* a deck, seen from above and below, plus a few ragged puffs under the base */
       const g=new T.PlaneGeometry(120000,120000);g.rotateX(-Math.PI/2);const b=new T.Mesh(g,deckMaterial(ly.cover,false)),t2=new T.Mesh(g,deckMaterial(ly.cover,true));
       b.position.y=base+60;t2.position.y=Math.min(top,base+2500)-60;b.renderOrder=-1;t2.renderOrder=-1;b.frustumCulled=false;t2.frustumCulled=false;group.add(b,t2);decks.push({b,t:t2,cover:ly.cover});
-      const nsc=Math.round((ly.cover>0.9?30:60)*fxq);for(let c=0;c<nsc;c++){const x0=cx+(rc()-0.5)*40000,z0=cz+(rc()-0.5)*40000,s=500+rc()*700;addPuff(x0,base-s*0.15,z0,s,0,-0.6,0,0.04,Math.floor(rc()*4),0.8+rc()*0.3);}return;}
+      const nsc=Math.round((ly.cover>0.9?30:60)*fxq);for(let c=0;c<nsc;c++){const x0=cx+(rc()-0.5)*40000,z0=cz+(rc()-0.5)*40000,s=500+rc()*700;addPuff(x0,base-s*0.15,z0,s,0,-0.3,0,0.25,Math.floor(rc()*4),0.85+rc()*0.25);}return;}
     /* few, scattered and light broken cover: individual cumulus with flat bases, lit tops and dark undersides */
     const thick=Math.max(300,Math.min(top-base,2600)),area=50000,nCl=Math.min(560,Math.round(ly.cover*area*area/1e6/2.6*fxq)),metas=[];for(let m=0;m<16;m++)metas.push([cx+(rc()-0.5)*area,cz+(rc()-0.5)*area]);
     for(let c=0;c<nCl;c++){let x0,z0;if(rc()<0.65){const m=metas[Math.floor(rc()*metas.length)];x0=m[0]+(rc()+rc()+rc()-1.5)*7000;z0=m[1]+(rc()+rc()+rc()-1.5)*7000;}else{x0=cx+(rc()-0.5)*area;z0=cz+(rc()-0.5)*area;}
@@ -341,6 +345,30 @@ S.genRunway=function(mesh,Rw,scene,Wd,L){T=window.THREE;const m=mesh.material,hw
     sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","diffuseColor.rgb*=1.0-0.42*fsCS(vBW.xz);\n#include <emissivemap_fragment>");Object.assign(sh.uniforms,{uCS:u.uCS,uCSAmt:u.uCSAmt,uWet:u.uWet,uDayK:u.uDayK,uLightK:u.uLightK,uSkyHor:u.uSkyHor,uSkyTop:u.uSkyTop,uSunL:u.uSunL,uSunT:u.uSunT,uSunC:u.uSunC,uSnowOn:u.uSnowOn,uTimeF:u.uTimeF});};
   bm.customProgramCacheKey=()=>"fsun-bank";const bank=new T.Mesh(g,bm);bank.renderOrder=3;bank.visible=false;bank.receiveShadow=true;mesh.add(bank);S._banks=S._banks||[];S._banks.push(bank);};
 
+/* The Centennial field shader (sim-kapa-field.js, FKFIELD). Called from its lam() for every ground overlay material; key is the material:
+   rw runway, tx taxiway, ap apron, mk painted lines, pg painted legends, dirt. Adds cloud shadows, wet darkening and reflections, plowed snow. */
+S.kfield=function(sh,key){const gl={rw:0.95,tx:0.8,ap:0.7,mk:0.35,pg:0.3}[key];S.shadePatch(sh,"vKW",gl===undefined?null:gl);
+  const rp=(a,b)=>{if(sh.fragmentShader.indexOf(a)>=0)sh.fragmentShader=sh.fragmentShader.replace(a,b);};
+  if(key==="rw")rp("diffuseColor.rgb=mix(vec3(0.42,0.39,0.33),c,pv);diffuseColor.a=max(pv,sh);",`{
+ float lp=abs(r.y);float paintK=clamp(pm*1.2,0.0,1.0);vec3 cc=c;cc*=mix(1.0,0.56,uWet*(1.0-paintK*0.8));
+ float snowIn=0.0,snowOut=0.0;vec3 snowC=vec3(0.86,0.88,0.93)*(0.9+0.1*kN(r*0.35));
+ if(uSnowOn>0.5){float nz=fsN(vec2(r.x*0.02,lp*0.3))*0.6+fsN(vec2(r.x*0.2,lp*1.1))*0.4;
+  float edge0=hw-16.0-12.0*nz;snowIn=smoothstep(edge0,hw-1.0,lp)*0.92;
+  float dust=smoothstep(0.64,0.86,fsN(vec2(r.x*0.04,r.y*0.1)+5.0))*0.30;float tr=1.0-smoothstep(0.0,hw*0.45,lp);
+  cc*=1.0-0.18*tr;cc=mix(cc,vec3(0.78,0.8,0.84),dust*(1.0-paintK*0.6)*(1.0-tr*0.4));snowOut=smoothstep(hw-2.0,hw+0.3,lp)*(1.0-smoothstep(hw+6.0,hw+11.0,lp));}
+ cc=mix(cc,snowC,snowIn);vec3 base=mix(mix(vec3(0.42,0.39,0.33),c,pv),snowC,snowOut);
+ diffuseColor.rgb=mix(base,cc,pv);diffuseColor.a=max(max(pv,sh),snowOut);}`);
+  else if(key==="tx")rp("diffuseColor.rgb=c;diffuseColor.a=1.0-smoothstep(hw-0.35,hw+0.35,tl);",`{
+ vec3 cc=c*mix(1.0,0.6,uWet);float a=1.0-smoothstep(hw-0.35,hw+0.35,tl);
+ if(uSnowOn>0.5){float nz=fsN(vec2(vTx.y*0.07,tl*0.5))*0.6+fsN(vec2(vTx.y*0.5,tl*1.8))*0.4;vec3 sc=vec3(0.86,0.88,0.93)*(0.9+0.1*nz);
+  float bank=smoothstep(hw-1.2-1.6*nz,hw-0.1,tl);cc=mix(cc*0.93,sc,bank*0.95);
+  float sb=smoothstep(hw-0.3,hw+0.2,tl)*(1.0-smoothstep(hw+0.8,hw+2.3,tl))*(0.45+0.55*nz);a=max(a,sb*0.92);cc=mix(cc,sc,sb);}
+ diffuseColor.rgb=cc;diffuseColor.a=a;}`);
+  else if(key==="ap")rp("diffuseColor.rgb=c;",`{vec3 cc=c*mix(1.0,0.62,uWet);if(uSnowOn>0.5){float nz=fsN(vKW.xz*0.06)*0.6+fsN(vKW.xz*0.4)*0.4;cc=mix(cc*0.9,vec3(0.84,0.86,0.9)*(0.92+0.08*nz),smoothstep(0.52,0.78,nz)*0.8);}diffuseColor.rgb=cc;}`);
+  else if(key==="mk"){rp("diffuseColor.rgb*=wear;","diffuseColor.rgb*=wear*(1.0-0.15*uWet);");rp("diffuseColor.a=a*min(","diffuseColor.a=a*(1.0-0.55*uSnowOn*smoothstep(0.5,0.78,fsN(vKW.xz*0.3)))*min(");}};
+/* light streaks for the Centennial lights: src is the FKFIELD light list {p,c1,c2,d}; g0 its ground function */
+S.kreflect=function(parent,L,g0){return S.streaks(parent,{pos:L.p,c1:L.c1,c2:L.c2,d:L.d},{groundY:(x,z,y)=>{const g=g0(x,z);return y-g<1.0?y-0.12:g+0.06;}});};
+
 /* wet reflection streaks of point lights on the pavement: a flat glow quad lying on the ground at the foot of each light, stretched toward the viewer,
    drawn only when it is wet and dark. src: {pos:[x,y,z...], col:[r,g,b...] optional, dir:[dx,dz,mode...] optional (same logic as the KAPA light shader)}. */
 S.streaks=function(parent,src,opts){T=window.THREE;opts=opts||{};const n=src.pos.length/3;if(!n)return null;const W=window.FWORLD;
@@ -355,14 +383,15 @@ S.streaks=function(parent,src,opts){T=window.THREE;opts=opts||{};const n=src.pos
 #include <common>\n#include <logdepthbuf_pars_vertex>
 void main(){vec3 tc=cameraPosition-position;float dist=length(tc);vec2 h=normalize(tc.xz+vec2(1e-4));vec3 col=c1;
  if(ld.z>0.5){float f=dot(h,ld.xy);float up=clamp(tc.y/dist,0.0,1.0);float beam=1.0-smoothstep(0.25,0.6,up);col=f>=0.0?c1*smoothstep(-0.05,0.3,f):c2*smoothstep(-0.05,0.3,-f);col*=beam;}
- float elev=clamp(tc.y/dist,0.0,1.0);float fres=0.12+0.88*pow(1.0-elev,2.5);float len=clamp(dist*0.05*(0.4+0.6*(1.0-elev)),3.0,70.0);float wid=0.55+dist*0.0016;
- vec2 side=vec2(-h.y,h.x);vec3 wp=position+vec3(h.x,0.0,h.y)*(cn.x*len)+vec3(side.x,0.0,side.y)*((cn.y-0.5)*2.0*wid);
- vC=col*uWet*uLightK*fres*uAmt*(0.6+0.4*clamp(500.0/dist,0.0,1.0));vQ=vec2(cn.x,(cn.y-0.5)*2.0);
+ float hh=max(tc.y,0.3);float hd=max(length(tc.xz),1.0);float elev=clamp(tc.y/dist,0.0,1.0);float fres=0.12+0.88*pow(1.0-elev,2.5);
+ float ang=hh/hd,dl=0.04;float len=clamp(hd-hh/(ang+dl),2.5,hd*0.9);float w0=0.2+hd*0.0008,w1=w0+len*0.007;
+ vec2 side=vec2(-h.y,h.x);float wid=mix(w0,w1,cn.x);vec3 wp=position+vec3(h.x,0.0,h.y)*(cn.x*len)+vec3(side.x,0.0,side.y)*((cn.y-0.5)*2.0*wid);
+ vC=col*uWet*uLightK*fres*uAmt*(0.55+0.45*clamp(400.0/dist,0.0,1.0));vQ=vec2(cn.x,(cn.y-0.5)*2.0);
  if(uWet<0.05||uLightK<0.05||dot(col,col)<0.0004||dist>9000.0)wp=position;
  vec4 mv=viewMatrix*vec4(wp,1.0);float kd=length(mv.xyz);mv.xyz*=max(0.0,1.0-(0.06+kd*0.0012)/max(kd,0.01));gl_Position=projectionMatrix*mv;
 #include <logdepthbuf_vertex>
 }`,
-    fragmentShader:`varying vec3 vC;varying vec2 vQ;\n#include <common>\n#include <logdepthbuf_pars_fragment>\nvoid main(){\n#include <logdepthbuf_fragment>\n float a=(1.0-vQ.x)*(1.0-vQ.x)*(1.0-smoothstep(0.0,1.0,abs(vQ.y)));gl_FragColor=vec4(vC*a*1.2,a);}`});
+    fragmentShader:`varying vec3 vC;varying vec2 vQ;\n#include <common>\n#include <logdepthbuf_pars_fragment>\nvoid main(){\n#include <logdepthbuf_fragment>\n float a=pow(1.0-vQ.x,1.6)*(1.0-smoothstep(0.0,1.0,abs(vQ.y)));gl_FragColor=vec4(vC*2.2,a*0.8);}`});
   const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=7;mesh.visible=false;parent.add(mesh);(S._streaks=S._streaks||[]).push(mesh);return mesh;};
 /* streaks for a THREE.Points object made of plain point lights */
 S.reflPts=function(pts,amt){const a=pts&&pts.geometry&&pts.geometry.attributes.position;if(!a)return null;const col=pts.material.color;const m=S.streaks(pts,{pos:Array.from(a.array)},{color:[col.r,col.g,col.b],amt:amt||1});return m;};

@@ -71,7 +71,8 @@ function lam(opts,key,o){const m=new T.MeshLambertMaterial(opts);
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvKW=(modelMatrix*vec4(transformed,1.0)).xyz;"+(o.vs||""))
       .replace("#include <project_vertex>","#include <project_vertex>\n"+BIAS);
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uKq,uKDay,uKSeason;varying vec3 vKW;"+(o.fsDecl||"")+"\n"+NOISE)
-      .replace("#include <map_fragment>","float kAA=length(vKW-cameraPosition)*0.0011+0.01;\n"+o.frag);};
+      .replace("#include <map_fragment>","float kAA=length(vKW-cameraPosition)*0.0011+0.01;\n"+o.frag);
+    if(window.FSUN&&FSUN.kfield)FSUN.kfield(sh,key);};
   m.customProgramCacheKey=()=>"kfield-"+key;return m;}
 
 /* ---------- geometry helpers ---------- */
@@ -190,7 +191,7 @@ function attach(R){T=window.THREE;const ap=W.ap("KAPA");if(!ap||!T)return;const 
     /* yellow centerline, 6 in wide (AC 150/5340-1M 4.2) */
     for(let i=0;i<n-1;i++){const a=Q[i],b=Q[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<0.2)continue;stripe((a[0]+b[0])/2,(a[1]+b[1])/2,dx/L,dz/L,L/2+0.05,0.0762,YEL,0.22);}
     if(run.apron)return;
-    const ext=hw+0.8;run.v0=tx.pos.length/3;
+    const ext=hw+2.6;run.v0=tx.pos.length/3;
     /* independent quads per segment plus a fan at each joint: no fold-over on tight fillets */
     const V=(x,z,o,al)=>{tx.pos.push(x,g0(x,z)+0.16,z);tx.t.push(o,al);tx.c.push(0.42,0.42,0.42);return tx.pos.length/3-1;};
     let prevN=null;
@@ -389,6 +390,7 @@ void main(){
  float r=length(gl_PointCoord-0.5);float a=1.0-smoothstep(0.12,0.5,r);gl_FragColor=vec4(vC*a*1.4,a);}`});
   let lightPts=null;if(L.p.length){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(L.p,3));g.setAttribute("c1",new T.Float32BufferAttribute(L.c1,3));g.setAttribute("c2",new T.Float32BufferAttribute(L.c2,3));
     g.setAttribute("ld",new T.Float32BufferAttribute(L.d,3));g.setAttribute("ls",new T.Float32BufferAttribute(L.s,1));lightPts=new T.Points(g,lightMat);lightPts.frustumCulled=false;lightPts.renderOrder=8;add(lightPts);}
+  if(window.FSUN&&L.p.length)FSUN.kreflect(group,L,g0);
   /* rotating beacon at the tower (FAA airport diagram: TWR/BCN) */
   const twr=F&&F.towers&&F.towers.find(t=>t.k==="ctl");const bi=W.airports.indexOf(ap);
   if(twr&&R.beacons&&R.beacons[bi]&&!(window.FBLDG&&FBLDG.handles&&FBLDG.handles(ap.id))){const pa=R.beacons[bi].geometry.attributes.position;pa.setXYZ(0,twr.x,g0(twr.x,twr.z)+(twr.h||25)+2.5,twr.z);pa.needsUpdate=true;R.beacons[bi].geometry.computeBoundingSphere();}
@@ -447,9 +449,9 @@ void main(){
   /* ===== per frame: quality, day and night, season, range ===== */
   const of=R.frame;R.frame=function(sim,dt){const p=sim.pos,dx=p[0]-ap.x,dz=p[2]-ap.z,far=Math.hypot(dx,dz)>32000;group.visible=!far;
     if(!far){const q=R.q?R.q.fx:1;U.uKq.value=q;if(apronMesh)apronMesh.visible=q>=1;if(dirtMesh)dirtMesh.visible=q>=1;
-      const tod=R.tod||"day";U.uKDay.value=tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
-      if(lightPts){const u=lightMat.uniforms;u.uInt.value=tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
-      signMat.color.setScalar(tod==="night"?0.9:tod==="dusk"?0.85:0.8);}
+      const tod=R.tod||"day",lk=R.lightK,hasLK=lk!=null;U.uKDay.value=hasLK?R.dayK:tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
+      if(lightPts){const u=lightMat.uniforms;u.uInt.value=hasLK?0.18+0.82*lk:tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=hasLK?0.45+0.55*lk:tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
+      signMat.color.setScalar(hasLK?0.8+0.1*lk:tod==="night"?0.9:tod==="dusk"?0.85:0.8);}
     return of.apply(this,arguments);};
   K.attached=true;}
 })();

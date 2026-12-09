@@ -152,7 +152,7 @@ W.build=function(host,opts){
     for(let i=0;i<p.count;i++){const t=(L/2-p.getZ(i))/L;p.setY(i,R.e0+(R.e1-R.e0)*t+0.15);/* le end at local +z, he end at local -z */}
     const m=new T.Mesh(geo,new T.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
     /* geometry: local -z points to the "he" end after rotation by heading; place center */
-    m.receiveShadow=true;m.position.set((R.lx+R.r.hx)/2,0,(R.lz+R.r.hz)/2);m.rotation.y=-(R.hdgT)*Math.PI/180;scene.add(m);});
+    m.receiveShadow=true;m.position.set((R.lx+R.r.hx)/2,0,(R.lz+R.r.hz)/2);m.rotation.y=-(R.hdgT)*Math.PI/180;scene.add(m);if(window.FSUN&&R.paved)FSUN.genRunway(m,R,scene,Wd,L);});
   /* visual glide slope indicators from the airport data (AirNav / FAA 5010): PAPI lights or VASI bars, colored each frame by the eye's angle */
   const vgsi=[];W.rws.forEach(R=>["le","he"].forEach(end=>{const e=W.rwEnd(R.ap.id,R.r[end]);if(!e||!e.vg)return;const v=e.vg;
     const along=(e.dt||0)+(v.t==="PAPI"?300:210),sd=v.side==="L"?1:-1;
@@ -260,7 +260,7 @@ W.build=function(host,opts){
     const pts=(arr,color,size)=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(arr),3));const m=new T.PointsMaterial({color,size,sizeAttenuation:false,map:dot,transparent:true,depthWrite:false,fog:false});const p=new T.Points(g,m);nightGroup.add(p);return p;};
     const edge=[],thr=[];W.rws.forEach(R=>{if(!R.paved||R.skip3d)return;const n=Math.max(2,Math.round(R.len/60));for(let i=0;i<=n;i++){const t=i/n,x=R.lx+R.ux*R.len*t,z=R.lz+R.uz*R.len*t,y=R.e0+(R.e1-R.e0)*t+0.6;[-1,1].forEach(sd=>edge.push(x-R.uz*(R.hw+1.5)*sd,y,z+R.ux*(R.hw+1.5)*sd));}
       for(let k=-3;k<=3;k++){thr.push(R.lx-R.uz*k*R.hw/3,R.e0+0.6,R.lz+R.ux*k*R.hw/3,R.r.hx-R.uz*k*R.hw/3,R.e1+0.6,R.r.hz+R.ux*k*R.hw/3);}});
-    pts(edge,0xfff2c0,5);pts(thr,0x6dff7a,5);
+    {const pe=pts(edge,0xfff2c0,5),pt=pts(thr,0x6dff7a,5);if(window.FSUN){FSUN.reflPts(pe,0.9);FSUN.reflPts(pt,0.9);}}
     const town=[],r2=rnd(17);(W.feat?W.feat.urban:[]).forEach(p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
       const area=(x1-x0)*(z1-z0),n=Math.min(9000,Math.round(area/90000));for(let i=0;i<n;i++){const x=x0+r2()*(x1-x0),z=z0+r2()*(z1-z0);if(inPoly(p,x,z))town.push(x,W.ground(x,z).h+8,z);}});
     (W.feat?W.feat.towns:[]).forEach(t=>{for(let i=0;i<25;i++){const x=t.x+(r2()-0.5)*1500,z=t.z+(r2()-0.5)*1500;town.push(x,W.ground(x,z).h+6,z);}});

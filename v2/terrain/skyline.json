@@ -1,0 +1,2006 @@
+{
+ "meta": {
+  "generated": "2026-12-08",
+  "purpose": "Tall buildings visible from Centennial (KAPA) and the Denver area, for the sim skyline (sim-skyline.js).",
+  "rules": [
+   "Heights marked sourced come from a fetched page named in sources. Heights marked estimated state the basis in heightNote.",
+   "Footprints, glass color, plate size and most roof shapes are modeled, not surveyed (footprintBasis, glassBasis, roof.sourced).",
+   "Downtown coordinates come from the Wikipedia list, which can differ from a building's own article by up to about 190 m.",
+   "Coordinates marked approximate (coordConfidence) were not on the pages fetched; they are placed from the street address and carry an error of up to about 600 m."
+  ],
+  "gridAzimuthDeg": 137.7,
+  "gridNote": "Azimuth of 17th Street, from Wikipedia list coordinates of 1225 17th (17th Street Plaza) and 555 17th Street. The downtown street grid is rotated to this.",
+  "fill": [
+   {
+    "id": "downtown",
+    "basis": "procedural filler, not real buildings: mid-rise blocks on the downtown street grid",
+    "center": [
+     39.7466,
+     -104.993
+    ],
+    "halfM": [
+     1100,
+     650
+    ],
+    "pitchM": 122,
+    "maxFt": 230,
+    "minFt": 45,
+    "seed": 7
+   },
+   {
+    "id": "dtc",
+    "basis": "procedural filler: 4 to 9 story office blocks along the I-25 corridor in the Denver Tech Center",
+    "center": [
+     39.615,
+     -104.888
+    ],
+    "halfM": [
+     1500,
+     900
+    ],
+    "pitchM": 170,
+    "maxFt": 125,
+    "minFt": 40,
+    "seed": 11,
+    "rotDeg": 0,
+    "density": 0.42
+   },
+   {
+    "id": "cherrycreek",
+    "basis": "procedural filler: 4 to 7 story blocks in Cherry Creek North",
+    "center": [
+     39.7185,
+     -104.9525
+    ],
+    "halfM": [
+     700,
+     420
+    ],
+    "pitchM": 130,
+    "maxFt": 95,
+    "minFt": 40,
+    "seed": 13,
+    "rotDeg": 0,
+    "density": 0.55
+   }
+  ],
+  "sourcesFetched": [
+   "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+   "https://www.skyscrapercenter.com/city/denver/buildings",
+   "https://en.wikipedia.org/wiki/1801_California_Street",
+   "https://en.wikipedia.org/wiki/Republic_Plaza_(Denver)",
+   "https://www.wikiwand.com/en/Wells_Fargo_Center_(Denver)",
+   "https://en.wikipedia.org/wiki/Four_Seasons_Hotel_Denver",
+   "https://en.wikipedia.org/wiki/1144_Fifteenth"
+  ],
+  "notFound": [
+   "Footprints and roof shapes for most towers.",
+   "Coordinates for DTC, Glendale, Lone Tree and Cherry Creek (non-Wikipedia pages) were not on the pages reachable here.",
+   "Belleview Tower (1982): floors and height not given. Belleview Station towers (22 and 21 stories) are under construction and left out. Wikipedia Colorado list, Wikipedia station pages, OpenStreetMap and Overpass were blocked or refused."
+  ]
+ },
+ "buildings": [
+  {
+   "id": "republic-plaza",
+   "name": "Republic Plaza",
+   "district": "downtown",
+   "heightFt": 714,
+   "heightBasis": "sourced",
+   "floors": 56,
+   "year": 1984,
+   "lat": 39.743446,
+   "lon": -104.988663,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    51.9,
+    35.8
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "granite",
+   "glassBasis": "sourced material",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "reinforced concrete clad in Sardinian granite (article); roof shape not described, modeled flat with penthouse"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+    "https://en.wikipedia.org/wiki/Republic_Plaza_(Denver)"
+   ]
+  },
+  {
+   "id": "1801-california-street",
+   "name": "1801 California Street",
+   "district": "downtown",
+   "heightFt": 709,
+   "heightBasis": "sourced",
+   "floors": 53,
+   "year": 1982,
+   "lat": 39.747726,
+   "lon": -104.989715,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    52,
+    52
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "brown-concrete",
+   "glassBasis": "sourced material",
+   "roof": {
+    "style": "step4",
+    "sourced": true,
+    "note": "stepped design with four setbacks and an antenna mast; two interlocked octagonal sections that separate near the roof (Wikipedia 1801 California Street)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+    "https://en.wikipedia.org/wiki/1801_California_Street"
+   ],
+   "spireFt": 738,
+   "spireNote": "738 ft total height with antenna mast, 709 ft to roof (Wikipedia 1801 California Street)"
+  },
+  {
+   "id": "wells-fargo-center",
+   "name": "Wells Fargo Center",
+   "district": "downtown",
+   "heightFt": 698,
+   "heightBasis": "sourced",
+   "floors": 52,
+   "year": 1983,
+   "lat": 39.743523,
+   "lon": -104.985451,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    46.2,
+    40.2
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "cap",
+    "sourced": true,
+    "note": "upper floors curve together like an antique cash register (nickname Cash Register Building), curved crown (Wikipedia Wells Fargo Center)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+    "https://www.wikiwand.com/en/Wells_Fargo_Center_(Denver)"
+   ]
+  },
+  {
+   "id": "four-seasons-hotel-denver",
+   "name": "Four Seasons Hotel Denver",
+   "district": "downtown",
+   "heightFt": 639,
+   "heightBasis": "sourced",
+   "floors": 45,
+   "year": 2010,
+   "lat": 39.746483,
+   "lon": -104.998116,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "spire",
+    "sourced": false,
+    "note": "roof shape not described; spire modeled to the sourced antenna height"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+    "https://en.wikipedia.org/wiki/Four_Seasons_Hotel_Denver"
+   ],
+   "roofFt": 565,
+   "spireFt": 641,
+   "spireNote": "565 ft to roof, 641 ft to antenna spire (Wikipedia Four Seasons Hotel Denver); the list gives 639 ft"
+  },
+  {
+   "id": "1144-fifteenth",
+   "name": "1144 Fifteenth",
+   "district": "downtown",
+   "heightFt": 602,
+   "heightBasis": "sourced",
+   "floors": 42,
+   "year": 2018,
+   "lat": 39.747028,
+   "lon": -104.997643,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    60,
+    60
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver",
+    "https://en.wikipedia.org/wiki/1144_Fifteenth"
+   ],
+   "footprintNote": "occupies a full city block (Wikipedia 1144 Fifteenth)"
+  },
+  {
+   "id": "1999-broadway",
+   "name": "1999 Broadway",
+   "district": "downtown",
+   "heightFt": 544,
+   "heightBasis": "sourced",
+   "floors": 43,
+   "year": 1985,
+   "lat": 39.747726,
+   "lon": -104.98777,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    43.1,
+    43.1
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "707-17th-street",
+   "name": "707 17th Street",
+   "district": "downtown",
+   "heightFt": 522,
+   "heightBasis": "sourced",
+   "floors": 42,
+   "year": 1981,
+   "lat": 39.747082,
+   "lon": -104.990402,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    51.9,
+    35.8
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "555-17th-street",
+   "name": "555 17th Street",
+   "district": "downtown",
+   "heightFt": 507,
+   "heightBasis": "sourced",
+   "floors": 40,
+   "year": 1978,
+   "lat": 39.745174,
+   "lon": -104.989182,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    49.1,
+    37.8
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "hyatt-regency-denver-at-the-colorado-convention-center",
+   "name": "Hyatt Regency Denver at the Colorado Convention Center",
+   "district": "downtown",
+   "heightFt": 489,
+   "heightBasis": "sourced",
+   "floors": 37,
+   "year": 2005,
+   "lat": 39.743645,
+   "lon": -104.993652,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    36.4,
+    28.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "spire",
+   "name": "Spire",
+   "district": "downtown",
+   "heightFt": 483,
+   "heightBasis": "sourced",
+   "floors": 41,
+   "year": 2009,
+   "lat": 39.744797,
+   "lon": -104.995712,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "block-162",
+   "name": "Block 162",
+   "district": "downtown",
+   "heightFt": 452,
+   "heightBasis": "sourced",
+   "floors": 30,
+   "year": 2021,
+   "lat": 39.744144,
+   "lon": -104.9927,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    43.1,
+    43.1
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1670-broadway",
+   "name": "1670 Broadway",
+   "district": "downtown",
+   "heightFt": 448,
+   "heightBasis": "sourced",
+   "floors": 34,
+   "year": 1980,
+   "lat": 39.742897,
+   "lon": -104.986763,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    42.6,
+    37.1
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "17th-street-plaza",
+   "name": "17th Street Plaza",
+   "district": "downtown",
+   "heightFt": 438,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1982,
+   "lat": 39.750263,
+   "lon": -104.995171,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    42.6,
+    37.1
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "633-17th-street",
+   "name": "633 17th Street",
+   "district": "downtown",
+   "heightFt": 434,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1974,
+   "lat": 39.746563,
+   "lon": -104.990013,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    47.9,
+    33.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1900-lawrence",
+   "name": "1900 Lawrence",
+   "district": "downtown",
+   "heightFt": 427,
+   "heightBasis": "sourced",
+   "floors": 30,
+   "year": 2024,
+   "lat": 39.751305,
+   "lon": -104.992126,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.7,
+    39.7
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "brooks-tower",
+   "name": "Brooks Tower",
+   "district": "downtown",
+   "heightFt": 420,
+   "heightBasis": "sourced",
+   "floors": 42,
+   "year": 1968,
+   "lat": 39.746304,
+   "lon": -104.99678,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "denver-place-south-tower",
+   "name": "Denver Place South Tower",
+   "district": "downtown",
+   "heightFt": 416,
+   "heightBasis": "sourced",
+   "floors": 34,
+   "year": 1981,
+   "lat": 39.749058,
+   "lon": -104.99192,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    47.9,
+    33.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "one-tabor-center",
+   "name": "One Tabor Center",
+   "district": "downtown",
+   "heightFt": 408,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1984,
+   "lat": 39.7491,
+   "lon": -104.996269,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.7,
+    39.7
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "johns-manville-plaza",
+   "name": "Johns Manville Plaza",
+   "district": "downtown",
+   "heightFt": 404,
+   "heightBasis": "sourced",
+   "floors": 29,
+   "year": 1978,
+   "lat": 39.746868,
+   "lon": -104.991249,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "granite-tower",
+   "name": "Granite Tower",
+   "district": "downtown",
+   "heightFt": 398,
+   "heightBasis": "sourced",
+   "floors": 31,
+   "year": 1983,
+   "lat": 39.74958,
+   "lon": -104.992538,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.7,
+    39.7
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "ritz-carlton-denver",
+   "name": "Ritz-Carlton Denver",
+   "district": "downtown",
+   "heightFt": 390,
+   "heightBasis": "sourced",
+   "floors": 38,
+   "year": 1983,
+   "lat": 39.750175,
+   "lon": -104.991882,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "us-bank-tower",
+   "name": "U.S. Bank Tower",
+   "district": "downtown",
+   "heightFt": 389,
+   "heightBasis": "sourced",
+   "floors": 26,
+   "year": 1975,
+   "lat": 39.747574,
+   "lon": -104.993828,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "621-17th-street",
+   "name": "621 17th Street",
+   "district": "downtown",
+   "heightFt": 385,
+   "heightBasis": "sourced",
+   "floors": 28,
+   "year": 1957,
+   "lat": 39.74588,
+   "lon": -104.990082,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    47.9,
+    33.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1600-glenarm-place",
+   "name": "1600 Glenarm Place",
+   "district": "downtown",
+   "heightFt": 384,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1967,
+   "lat": 39.743992,
+   "lon": -104.9897,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    47.9,
+    33.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "denver-financial-center-i",
+   "name": "Denver Financial Center I",
+   "district": "downtown",
+   "heightFt": 374,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1981,
+   "lat": 39.744549,
+   "lon": -104.985252,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "one-lincoln-park",
+   "name": "One Lincoln Park",
+   "district": "downtown",
+   "heightFt": 374,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 2009,
+   "lat": 39.747799,
+   "lon": -104.986534,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "the-confluence",
+   "name": "The Confluence",
+   "district": "downtown",
+   "heightFt": 371,
+   "heightBasis": "sourced",
+   "floors": 34,
+   "year": 2017,
+   "lat": 39.753998,
+   "lon": -105.007545,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "dominion-plaza",
+   "name": "Dominion Plaza",
+   "district": "downtown",
+   "heightFt": 401,
+   "heightBasis": "sourced",
+   "floors": 28,
+   "year": 1983,
+   "lat": 39.745209,
+   "lon": -104.990929,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    47.9,
+    33.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "lincoln-center",
+   "name": "Lincoln Center",
+   "district": "downtown",
+   "heightFt": 366,
+   "heightBasis": "sourced",
+   "floors": 30,
+   "year": 1972,
+   "lat": 39.742935,
+   "lon": -104.985741,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1125-17th-street",
+   "name": "1125 17th Street",
+   "district": "downtown",
+   "heightFt": 363,
+   "heightBasis": "sourced",
+   "floors": 25,
+   "year": 1980,
+   "lat": 39.749432,
+   "lon": -104.994789,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "united-western-financial-center",
+   "name": "United Western Financial Center",
+   "district": "downtown",
+   "heightFt": 357,
+   "heightBasis": "sourced",
+   "floors": 24,
+   "year": 1961,
+   "lat": 39.746155,
+   "lon": -104.991478,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "denver-energy-center-tower-ii",
+   "name": "Denver Energy Center Tower II",
+   "district": "downtown",
+   "heightFt": 357,
+   "heightBasis": "sourced",
+   "floors": 29,
+   "year": 1980,
+   "lat": 39.74226,
+   "lon": -104.98783,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.7,
+    39.7
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1600-broadway",
+   "name": "1600 Broadway",
+   "district": "downtown",
+   "heightFt": 352,
+   "heightBasis": "sourced",
+   "floors": 26,
+   "year": 1972,
+   "lat": 39.742153,
+   "lon": -104.98705,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    45.3,
+    34.9
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "the-curtis",
+   "name": "The Curtis",
+   "district": "downtown",
+   "heightFt": 350,
+   "heightBasis": "sourced",
+   "floors": 30,
+   "year": 1974,
+   "lat": 39.748577,
+   "lon": -104.992516,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1800-larimer",
+   "name": "1800 Larimer",
+   "district": "downtown",
+   "heightFt": 344,
+   "heightBasis": "sourced",
+   "floors": 22,
+   "year": 2010,
+   "lat": 39.751225,
+   "lon": -104.994354,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "410-building",
+   "name": "410 Building",
+   "district": "downtown",
+   "heightFt": 335,
+   "heightBasis": "sourced",
+   "floors": 24,
+   "year": 1978,
+   "lat": 39.744064,
+   "lon": -104.98896,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.6,
+    30.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "larimer-place",
+   "name": "Larimer Place",
+   "district": "downtown",
+   "heightFt": 335,
+   "heightBasis": "sourced",
+   "floors": 32,
+   "year": 1981,
+   "lat": 39.74905,
+   "lon": -104.998177,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    36.4,
+    28.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "denver-energy-center-tower-i",
+   "name": "Denver Energy Center Tower I",
+   "district": "downtown",
+   "heightFt": 335,
+   "heightBasis": "sourced",
+   "floors": 29,
+   "year": 1980,
+   "lat": 39.7427626,
+   "lon": -104.987847,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    37.3,
+    32.4
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1001-17th-street",
+   "name": "1001 17th Street",
+   "district": "downtown",
+   "heightFt": 330,
+   "heightBasis": "sourced",
+   "floors": 21,
+   "year": 1977,
+   "lat": 39.74915,
+   "lon": -104.99325,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    37.3,
+    32.4
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "country-club-east-tower",
+   "name": "Country Club East Tower",
+   "district": "cherrycreek",
+   "heightFt": 328,
+   "heightBasis": "sourced",
+   "floors": 31,
+   "year": 2017,
+   "lat": 39.715656,
+   "lon": -104.974174,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    34.3,
+    29.8
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "country-club-west-tower",
+   "name": "Country Club West Tower",
+   "district": "cherrycreek",
+   "heightFt": 328,
+   "heightBasis": "sourced",
+   "floors": 31,
+   "year": 2017,
+   "lat": 39.715691,
+   "lon": -104.974976,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "daniels-and-fisher-tower",
+   "name": "Daniels & Fisher Tower",
+   "district": "downtown",
+   "heightFt": 325,
+   "heightBasis": "sourced",
+   "floors": 20,
+   "year": 1910,
+   "lat": 39.748104,
+   "lon": -104.995689,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    17,
+    17
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "pyramid",
+    "sourced": false,
+    "note": "slender clock tower with a pyramid roof, modeled from general knowledge, not from a fetched page"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "independence-plaza",
+   "name": "Independence Plaza",
+   "district": "downtown",
+   "heightFt": 322,
+   "heightBasis": "sourced",
+   "floors": 24,
+   "year": 1972,
+   "lat": 39.748188,
+   "lon": -104.994232,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.6,
+    30.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "grand-hyatt-denver",
+   "name": "Grand Hyatt Denver",
+   "district": "downtown",
+   "heightFt": 320,
+   "heightBasis": "sourced",
+   "floors": 26,
+   "year": 1979,
+   "lat": 39.7459741,
+   "lon": -104.98911,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "the-quincy",
+   "name": "The Quincy",
+   "district": "downtown",
+   "heightFt": 315,
+   "heightBasis": "sourced",
+   "floors": 28,
+   "year": 2018,
+   "lat": 39.74856,
+   "lon": -104.99253,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "the-barclay",
+   "name": "The Barclay",
+   "district": "downtown",
+   "heightFt": 314,
+   "heightBasis": "sourced",
+   "floors": 30,
+   "year": 1981,
+   "lat": 39.749603,
+   "lon": -104.997414,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    32.0,
+    32.0
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "one-civic-center-plaza",
+   "name": "One Civic Center Plaza",
+   "district": "downtown",
+   "heightFt": 310,
+   "heightBasis": "sourced",
+   "floors": 22,
+   "year": 1984,
+   "lat": 39.741354,
+   "lon": -104.98655,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    37.3,
+    32.4
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "the-pinnacle-at-city-park-south-tower",
+   "name": "The Pinnacle at City Park South Tower",
+   "district": "cherrycreek",
+   "heightFt": 305,
+   "heightBasis": "sourced",
+   "floors": 27,
+   "year": 2008,
+   "lat": 39.743332,
+   "lon": -104.952782,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "residential",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    38.5,
+    26.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "step",
+    "sourced": false,
+    "note": "one setback near the top, modeled"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "1401-lawrence",
+   "name": "1401 Lawrence",
+   "district": "downtown",
+   "heightFt": 304,
+   "heightBasis": "sourced",
+   "floors": 22,
+   "year": 2016,
+   "lat": 39.74712,
+   "lon": -104.998878,
+   "coordSource": "Wikipedia list of tallest buildings in Denver (coordinates column)",
+   "coordConfidence": "sourced",
+   "use": "office",
+   "useBasis": "modeled guess, only sets floor plate size",
+   "footprintM": [
+    39.6,
+    30.5
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 137.7,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof with mechanical penthouse, modeled (no description fetched)"
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Denver"
+   ]
+  },
+  {
+   "id": "plaza-tower-one",
+   "name": "Plaza Tower One",
+   "district": "dtc",
+   "heightFt": 304,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor, the ratio of 1401 Lawrence (304 ft, 22 floors) in the Wikipedia Denver list. The source gives floors only. 22 floors, 1985, 6400 S Fiddlers Green Circle, 468,885 sq ft.",
+   "floors": 22,
+   "year": 1985,
+   "lat": 39.5998,
+   "lon": -104.8825,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    48,
+    40
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://www.commercialcafe.com/commercial-property/us/co/greenwood-village/plaza-tower-one-2/",
+    "https://assets.cushmanwakefield.com/-/pmedia/239374/0/6400-s-fiddlers-green-circlesublease-brochure.pdf"
+   ]
+  },
+  {
+   "id": "terrace-tower-dtc",
+   "name": "Terrace Tower (5619 DTC Parkway)",
+   "district": "dtc",
+   "heightFt": 166,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor, the ratio of 1401 Lawrence (304 ft, 22 floors) in the Wikipedia Denver list. The source gives floors only. 12 stories, built 1984, 20,217 sq ft typical floor.",
+   "floors": 12,
+   "year": 1984,
+   "lat": 39.6158,
+   "lon": -104.887,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    52,
+    40
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "gray",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://transwestern.com/property/terrace-tower",
+    "https://www.loopnet.com/Listing/5619-Dtc-Pkwy-Greenwood-Village-CO/35281220/"
+   ]
+  },
+  {
+   "id": "denver-corporate-center-ii",
+   "name": "Denver Corporate Center II",
+   "district": "dtc",
+   "heightFt": 152,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor, the ratio of 1401 Lawrence (304 ft, 22 floors) in the Wikipedia Denver list. The source gives floors only. 11 stories, 7800 E Union Ave.",
+   "floors": 11,
+   "year": null,
+   "lat": 39.6213,
+   "lon": -104.8908,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    50,
+    38
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://terracapmgmt.com/property/denver-corporate-center-ii-iii/",
+    "https://property.jll.com/listings/denver-corporate-center-ii-7800-e-union-ave-southeast-suburban"
+   ]
+  },
+  {
+   "id": "denver-corporate-center-iii",
+   "name": "Denver Corporate Center III",
+   "district": "dtc",
+   "heightFt": 152,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor, the ratio of 1401 Lawrence (304 ft, 22 floors) in the Wikipedia Denver list. The source gives floors only. 11 stories, 7900 E Union Ave.",
+   "floors": 11,
+   "year": null,
+   "lat": 39.6221,
+   "lon": -104.8905,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    50,
+    38
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://terracapmgmt.com/property/denver-corporate-center-ii-iii/"
+   ]
+  },
+  {
+   "id": "the-landmark-greenwood-village",
+   "name": "The Landmark (Greenwood Village)",
+   "district": "dtc",
+   "heightFt": 152,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 12.7 ft per floor, the ratio of Laurel Cherry Creek (152 ft, 12 floors, highrises.com). 12 stories, built 2008, 7600 Landmark Way.",
+   "floors": 12,
+   "year": 2008,
+   "lat": 39.6118,
+   "lon": -104.88,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "residential",
+   "useBasis": "from the source page",
+   "footprintM": [
+    44,
+    28
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://apartments.com/building/the-landmark-greenwood-village-co/yxfy5ls",
+    "https://www.highrises.com/buildings/denver_co/laurel-cherry-creek_155-steele-st_5451"
+   ]
+  },
+  {
+   "id": "rocky-mountain-tower-glendale",
+   "name": "Rocky Mountain Tower",
+   "district": "glendale",
+   "heightFt": 325,
+   "heightBasis": "sourced",
+   "floors": 20,
+   "year": 1984,
+   "lat": 39.6935,
+   "lon": -104.9395,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    46,
+    34
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "bronze",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://www.skyscrapercenter.com/building/rocky-mountain-tower/22320",
+    "https://www.skyscrapercenter.com/city/glendale-co/buildings"
+   ],
+   "heightNote": "sourced: 325 ft architectural height"
+  },
+  {
+   "id": "4550-cherry-creek",
+   "name": "4550 Cherry Creek",
+   "district": "glendale",
+   "heightFt": 279,
+   "heightBasis": "sourced",
+   "heightNote": "sourced: 85 m converted to feet",
+   "floors": 24,
+   "year": 2003,
+   "lat": 39.705,
+   "lon": -104.9285,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "residential",
+   "useBasis": "from the source page",
+   "footprintM": [
+    38,
+    26
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://www.skydb.net/city/957549455/glendale/"
+   ]
+  },
+  {
+   "id": "laurel-cherry-creek",
+   "name": "Laurel Cherry Creek",
+   "district": "cherrycreek",
+   "heightFt": 152,
+   "heightBasis": "sourced",
+   "heightNote": "Height is sourced: 152 ft, 12 floors, built 2018, 155 Steele St (highrises.com).",
+   "floors": 12,
+   "year": 2018,
+   "lat": 39.7188,
+   "lon": -104.95,
+   "coordSource": "approximate: placed from the street address and the I-25 line in the sim's own highway data, error up to about 600 m; the page gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "residential",
+   "useBasis": "from the source page",
+   "footprintM": [
+    50,
+    32
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://www.highrises.com/buildings/denver_co/laurel-cherry-creek_155-steele-st_5451"
+   ]
+  },
+  {
+   "id": "schwab-lone-tree-1",
+   "name": "Charles Schwab campus, office building 1",
+   "district": "lonetree",
+   "heightFt": 69,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor. The campus has three five-story office buildings, 650,000 sq ft in total, 9800 Schwab Way, RidgeGate, Lone Tree, completed 2015. The three positions inside the campus are modeled.",
+   "floors": 5,
+   "year": 2015,
+   "lat": 39.533,
+   "lon": -104.8735,
+   "coordSource": "approximate, placed from the address and the sim's own OpenStreetMap extract (Lincoln Station at about 39.546, -104.870); south of that extract, error up to about 1 km; the pages gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    110,
+    38
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://rebusinessonline.com/?p=118105",
+    "https://www.mortenson.com/projects/charles-schwab"
+   ]
+  },
+  {
+   "id": "schwab-lone-tree-2",
+   "name": "Charles Schwab campus, office building 2",
+   "district": "lonetree",
+   "heightFt": 69,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor. The campus has three five-story office buildings, 650,000 sq ft in total, 9800 Schwab Way, RidgeGate, Lone Tree, completed 2015. The three positions inside the campus are modeled.",
+   "floors": 5,
+   "year": 2015,
+   "lat": 39.53327027027027,
+   "lon": -104.8723940628638,
+   "coordSource": "approximate, placed from the address and the sim's own OpenStreetMap extract (Lincoln Station at about 39.546, -104.870); south of that extract, error up to about 1 km; the pages gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    110,
+    38
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://rebusinessonline.com/?p=118105",
+    "https://www.mortenson.com/projects/charles-schwab"
+   ]
+  },
+  {
+   "id": "schwab-lone-tree-3",
+   "name": "Charles Schwab campus, office building 3",
+   "district": "lonetree",
+   "heightFt": 69,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor. The campus has three five-story office buildings, 650,000 sq ft in total, 9800 Schwab Way, RidgeGate, Lone Tree, completed 2015. The three positions inside the campus are modeled.",
+   "floors": 5,
+   "year": 2015,
+   "lat": 39.53399099099099,
+   "lon": -104.87303434225845,
+   "coordSource": "approximate, placed from the address and the sim's own OpenStreetMap extract (Lincoln Station at about 39.546, -104.870); south of that extract, error up to about 1 km; the pages gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "office",
+   "useBasis": "from the source page",
+   "footprintM": [
+    110,
+    38
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "blue-green",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://rebusinessonline.com/?p=118105",
+    "https://www.mortenson.com/projects/charles-schwab"
+   ]
+  },
+  {
+   "id": "sky-ridge-medical-center",
+   "name": "Sky Ridge Medical Center",
+   "district": "lonetree",
+   "heightFt": 97,
+   "heightBasis": "estimated",
+   "heightNote": "Estimated at 13.8 ft per floor. Seven stories, 362,500 sq ft, 284 beds, Lone Tree (Gresham Smith).",
+   "floors": 7,
+   "year": null,
+   "lat": 39.534,
+   "lon": -104.8665,
+   "coordSource": "approximate, placed from the address and the sim's own OpenStreetMap extract (Lincoln Station at about 39.546, -104.870); south of that extract, error up to about 1 km; the pages gave no coordinates",
+   "coordConfidence": "approximate",
+   "use": "hospital",
+   "useBasis": "from the source page",
+   "footprintM": [
+    90,
+    60
+   ],
+   "footprintBasis": "modeled from a typical floor plate for the use, not surveyed",
+   "rotDeg": 0,
+   "glass": "tan",
+   "glassBasis": "modeled by build era",
+   "roof": {
+    "style": "flat",
+    "sourced": false,
+    "note": "flat roof, modeled"
+   },
+   "sources": [
+    "https://www.greshamsmith.com/projects/sky-ridge-medical-center/"
+   ]
+  }
+ ]
+}

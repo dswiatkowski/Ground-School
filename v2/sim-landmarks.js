@@ -190,19 +190,19 @@ function buildStructs(T,W,D){const P=[],C=[];let n=0;
     const sh=new T.Shape(F.map(q=>new T.Vector2(q[0],q[1])));const tris=T.ShapeUtils.triangulateShape(sh.getPoints(),[]);const pts=sh.getPoints();tris.forEach(t=>tri([pts[t[0]].x,y0+h,pts[t[0]].y],[pts[t[2]].x,y0+h,pts[t[2]].y],[pts[t[1]].x,y0+h,pts[t[1]].y],shade(col,1.08)));}
   function box(x,z,w,d,rot,y0,h,col){const c=Math.cos(rot),s=Math.sin(rot);const F=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(q=>[x+q[0]*c-q[1]*s,z+q[0]*s+q[1]*c]);prism(F,y0,h,col);}
   const gy=(x,z)=>W.ground(x,z).h;
-  const WHITE=[0.92,0.92,0.9],ORANGE=[0.93,0.45,0.12],CONC=[0.72,0.7,0.66],TAN=[0.66,0.6,0.48],RIP=[0.55,0.54,0.52];
+  const WHITE=[0.92,0.92,0.9],ORANGE=[0.93,0.45,0.12],CONC=[0.72,0.7,0.66],TAN=[0.7,0.64,0.52],RIP=[0.7,0.69,0.66];
   /* BJC water tanks (FAA: two large and one small, white and orange); footprints from OSM, heights are simulator values */
   const tk=L.cp("BJCTANKS");if(tk&&tk.tanks)tk.tanks.forEach(t=>{const [x,z]=W.llToXZ(t.lat,t.lon);const r=Math.max(4,t.r);const h=Math.min(14,r*0.75+3),y=gy(x,z)-0.5;cyl(x,z,r,y,h*0.62,WHITE,20,false);cyl(x,z,r,y+h*0.62,h*0.38,ORANGE,20);n++;});
   /* Cherry Creek Dam: an embankment band along the west and north shore of the reservoir (shape modeled from the OSM shoreline; the dam is 14,300 ft long) */
   const osmDam=(D.structs||[]).filter(s=>s.k==="dam"&&s.f&&/cherry creek/i.test(s.n||""));
   const lake=((W.feat&&W.feat.lakes)||[]).find(l=>l.n==="Cherry Creek Reservoir");
   let damLine=null;if(osmDam.length)damLine=osmDam[0].f;else if(lake){let cx=0,cz=0;lake.p.forEach(q=>{cx+=q[0];cz+=q[1];});cx/=lake.p.length;cz/=lake.p.length;
-    const brg=q=>(Math.atan2(q[0]-cx,-(q[1]-cz))*R2D+360)%360;const inArc=q=>{const b=brg(q);return b>=215||b<=20;};
+    const brg=q=>(Math.atan2(q[0]-cx,-(q[1]-cz))*R2D+360)%360;const inArc=q=>{const b=brg(q);return b>=250||b<=25;};
     const N=lake.p.length;let best=null;for(let s0=0;s0<N;s0++){if(!inArc(lake.p[s0])||inArc(lake.p[(s0-1+N)%N]))continue;let k=0,len=0;while(k<N&&inArc(lake.p[(s0+k)%N])){if(k)len+=Math.hypot(lake.p[(s0+k)%N][0]-lake.p[(s0+k-1)%N][0],lake.p[(s0+k)%N][1]-lake.p[(s0+k-1)%N][1]);k++;}if(!best||len>best.len)best={s0,k,len};}
     if(best){damLine=[];for(let k=0;k<best.k;k++){const q=lake.p[(best.s0+k)%N],dx=q[0]-cx,dz=q[1]-cz,l=Math.hypot(dx,dz)||1;damLine.push([q[0]+dx/l*35,q[1]+dz/l*35]);}L.stats.damLen=Math.round(best.len);}}
   if(damLine&&damLine.length>2){const Pd=resample(damLine,60);for(let i=0;i<Pd.length-1;i++){const a=Pd[i],b=Pd[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;if(l>400)continue;const nx=-dz/l,nz=dx/l;
       const band=(o0,o1,col)=>{const p=(q,o)=>[q[0]+nx*o,gy(q[0]+nx*o,q[1]+nz*o)+0.8,q[1]+nz*o];quad(p(a,o0),p(a,o1),p(b,o1),p(b,o0),col);};
-      band(-30,-12,RIP);band(-12,-4,TAN);band(-4,4,[0.42,0.42,0.4]);band(4,26,[0.55,0.58,0.4]);}n++;}
+      band(-42,-14,RIP);band(-14,-5,TAN);band(-5,5,[0.40,0.40,0.38]);band(5,60,[0.6,0.6,0.45]);}n++;}
   /* the Martin Plant: a white industrial campus (positions approximate, buildings modeled, not real footprints) unless OSM footprints exist */
   const mp=L.cp("MARTIN");const lm=(D.structs||[]).filter(s=>(s.k==="plant"||/lockheed/i.test(s.n||""))&&s.f&&s.f.length>2);
   if(lm.length)lm.forEach(s=>{const h=s.h||14;prism(s.f.map(q=>[q[0],q[1]]),gy(s.c[0],s.c[1])-1,h,WHITE);n++;});

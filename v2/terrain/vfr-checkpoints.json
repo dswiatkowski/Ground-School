@@ -1,0 +1,416 @@
+{
+ "meta": {
+  "built": "2026-12-09",
+  "note": "Kinds: tac = magenta flag VFR checkpoint on the FAA Denver TAC; vfr-waypoint = FAA NFDC VFR waypoint (VP...); pilot-info = landmark named in FAA or airport pilot information, not a charted checkpoint; event-point = reporting point from an expired FAA Letter to Airmen. Coordinates and sources per entry. Verify against the current chart before real flight.",
+  "format": "id, name, kind, lat, lon, coordSource, coordConfidence, cue (what you see), desc, say (words Tower accepts as a position), sources [{title,url}], feature (optional 3D model hint: dam, plant, tanks, interchange, road)"
+ },
+ "checkpoints": [
+  {
+   "id": "CCDAM",
+   "name": "Cherry Creek Dam",
+   "kind": "tac",
+   "lat": 39.6533,
+   "lon": -104.8558,
+   "coordSource": "USGS NWIS site 393912104512100 below the dam outlet (north end of the dam)",
+   "coordConfidence": "about 200 m",
+   "cue": "A long, curved earth embankment wrapping the north and west sides of Cherry Creek Reservoir, the big lake 3 to 4 NM north of the field. The flag is at the north end.",
+   "desc": "Charted VFR checkpoint about 4.5 NM north of Centennial. The dam is 14,300 ft long and 141 ft high.",
+   "say": [
+    "cherry creek dam",
+    "the dam"
+   ],
+   "sources": [
+    {
+     "title": "FAA Denver VFR Terminal Area Chart, effective 29 Oct 2026 to 24 Dec 2026, viewed on SkyVector (chart 109) by the course lead; magenta flag VFR checkpoints within about 20 NM south of 39.70 N",
+     "url": "https://skyvector.com/?ll=39.57,-104.85&chart=109&zoom=2"
+    },
+    {
+     "title": "USGS NWIS site 393912104512100 \"Cherry CR Blw Lake\" (site number encodes 39 39 12 N, 104 51 21 W), below the outlet at the north end of the dam",
+     "url": "https://nwis.waterdata.usgs.gov/monitoring-location/393912104512100"
+    },
+    {
+     "title": "Wikipedia, Cherry Creek Dam: earthfill, 141 ft high, 14,300 ft long, reservoir 880 acres",
+     "url": "https://en.wikipedia.org/wiki/Cherry_Creek_Dam"
+    }
+   ],
+   "feature": "dam"
+  },
+  {
+   "id": "PARKER",
+   "name": "Parker",
+   "kind": "tac",
+   "lat": 39.50546,
+   "lon": -104.7349,
+   "coordSource": "Town point from US-Cities-Database (features.json); the chart flag is just west of the town",
+   "coordConfidence": "about 1 km",
+   "cue": "The town along Parker Road (CO 83) and Cherry Creek, about 6 NM southeast of the field. E-470 passes along its north side.",
+   "desc": "Charted VFR checkpoint southeast of Centennial, outside the Centennial Class D. (Course advice: a good place to call Tower when arriving from the southeast.)",
+   "say": [
+    "parker"
+   ],
+   "sources": [
+    {
+     "title": "FAA Denver VFR Terminal Area Chart, effective 29 Oct 2026 to 24 Dec 2026, viewed on SkyVector (chart 109) by the course lead; magenta flag VFR checkpoints within about 20 NM south of 39.70 N",
+     "url": "https://skyvector.com/?ll=39.57,-104.85&chart=109&zoom=2"
+    },
+    {
+     "title": "US-Cities-Database (MIT License), town point in features.json",
+     "url": "https://github.com/kelvins/US-Cities-Database"
+    }
+   ]
+  },
+  {
+   "id": "FRANKTOWN",
+   "name": "Franktown",
+   "kind": "tac",
+   "lat": 39.39138,
+   "lon": -104.75275,
+   "coordSource": "GeoNames 5422328",
+   "coordConfidence": "about 500 m",
+   "cue": "A small crossroads town where CO 83 (Parker Road) meets CO 86, in rolling pine-dotted hills about 11 NM south-southeast of the field.",
+   "desc": "Charted VFR checkpoint south-southeast of Centennial.",
+   "say": [
+    "franktown"
+   ],
+   "sources": [
+    {
+     "title": "FAA Denver VFR Terminal Area Chart, effective 29 Oct 2026 to 24 Dec 2026, viewed on SkyVector (chart 109) by the course lead; magenta flag VFR checkpoints within about 20 NM south of 39.70 N",
+     "url": "https://skyvector.com/?ll=39.57,-104.85&chart=109&zoom=2"
+    },
+    {
+     "title": "GeoNames 5422328 Franktown, populated place",
+     "url": "https://www.geonames.org/5422328/"
+    }
+   ]
+  },
+  {
+   "id": "MARTIN",
+   "name": "Martin Plant",
+   "kind": "tac",
+   "lat": 39.4995,
+   "lon": -105.1005,
+   "coordSource": "Approximate: placed from the plant address on CO 75 near Waterton Canyon, southwest of Chatfield Reservoir (CDPHE); no published coordinate found",
+   "coordConfidence": "about 1.5 km (approximate)",
+   "cue": "A large white industrial campus at the foot of the foothills, southwest of Chatfield Reservoir near the mouth of Waterton Canyon.",
+   "desc": "Charted VFR checkpoint about 15 NM west-southwest of Centennial (the Lockheed Martin Space plant at Waterton).",
+   "say": [
+    "martin plant",
+    "martin",
+    "lockheed",
+    "lockheed martin"
+   ],
+   "sources": [
+    {
+     "title": "FAA Denver VFR Terminal Area Chart, effective 29 Oct 2026 to 24 Dec 2026, viewed on SkyVector (chart 109) by the course lead; magenta flag VFR checkpoints within about 20 NM south of 39.70 N",
+     "url": "https://skyvector.com/?ll=39.57,-104.85&chart=109&zoom=2"
+    },
+    {
+     "title": "CDPHE, Air Force Plant PJKS: 12500 S. State Highway 75, within the Lockheed Martin Space property, near Chatfield Reservoir and Waterton Canyon",
+     "url": "https://cdphe.colorado.gov/hm/air-force-plant-pjks"
+    }
+   ],
+   "feature": "plant"
+  },
+  {
+   "id": "CCRES",
+   "name": "Cherry Creek Reservoir",
+   "kind": "pilot-info",
+   "lat": 39.63858,
+   "lon": -104.85192,
+   "coordSource": "Polygon centroid of the OSM lake in features.json",
+   "coordConfidence": "about 300 m",
+   "cue": "The large lake with a sandy swim beach and a curved dam, 3 to 4 NM north of the runways. Inside Cherry Creek State Park.",
+   "desc": "FAA pilot information for Centennial: 17L arrivals can expect low-level helicopter traffic near the reservoir 3 miles north of the threshold. Not itself a charted checkpoint (the charted point is Cherry Creek Dam).",
+   "say": [
+    "cherry creek reservoir",
+    "cherry creek",
+    "the reservoir"
+   ],
+   "sources": [
+    {
+     "title": "FAA, Centennial Airport (APA) pilot information",
+     "url": "https://www.faa.gov/flight_deck/pilot_info/apa.pdf"
+    },
+    {
+     "title": "FAA, Centennial Airport (APA) pilot page",
+     "url": "https://www.faa.gov/flight_deck/apa"
+    },
+    {
+     "title": "Centennial Airport Noise Abatement Guidelines (maps label Cherry Creek Reservoir and Hess Reservoir)",
+     "url": "https://www.centennialairport.com/files/762c86f77/30.+Noise+Abatement+Guidelines.pdf"
+    },
+    {
+     "title": "Colorado Sun, 12 May 2021: Tower told the Cirrus to \"stay toward the west end of Cherry Creek Reservoir\" while both airplanes turned toward the parallel runways",
+     "url": "https://coloradosun.com/2021/05/12/two-planes-collide-cherry-creek-reservoir/"
+    },
+    {
+     "title": "vZDV (VATSIM, simulation only, not for real world use) APA ATCT SOP 7110.10D, phraseology example \"report the Cherry Creek Reservoir\"; secondary confirmation only",
+     "url": "https://zdvartcc.org/assets/22c5edc5-82c6-40aa-b283-5178bd7597ec_apa-atct--711010d.pdf"
+    }
+   ]
+  },
+  {
+   "id": "HESS",
+   "name": "Rueter-Hess Reservoir",
+   "kind": "pilot-info",
+   "lat": 39.48299,
+   "lon": -104.83272,
+   "coordSource": "Polygon centroid of the OSM lake in features.json",
+   "coordConfidence": "about 300 m",
+   "cue": "A long reservoir in a valley about 6 NM south of the field, west of Parker.",
+   "desc": "Labeled on Centennial Airport's published traffic pattern map (\"Hess Reservoir\"). Not a charted checkpoint.",
+   "say": [
+    "rueter hess reservoir",
+    "rueter hess",
+    "hess reservoir"
+   ],
+   "sources": [
+    {
+     "title": "Centennial Airport Noise Abatement Guidelines (maps label Cherry Creek Reservoir and Hess Reservoir)",
+     "url": "https://www.centennialairport.com/files/762c86f77/30.+Noise+Abatement+Guidelines.pdf"
+    }
+   ]
+  },
+  {
+   "id": "ARAPRD",
+   "name": "Arapahoe Road (pattern boundary)",
+   "kind": "pilot-info",
+   "lat": 39.59496,
+   "lon": -104.85205,
+   "coordSource": "Where East Arapahoe Road (OSM) crosses the extended centerline of 17L, 0.6 NM north of the threshold",
+   "coordConfidence": "about 50 m",
+   "cue": "A busy east-west six-lane road just north of the field.",
+   "desc": "FAA pilot information: the 17L crosswind and base legs and 17R/35L closed traffic stay south of Arapahoe Road (noise). Not a reporting point.",
+   "say": [
+    "arapahoe road",
+    "arapahoe"
+   ],
+   "sources": [
+    {
+     "title": "FAA, Centennial Airport (APA) pilot information",
+     "url": "https://www.faa.gov/flight_deck/pilot_info/apa.pdf"
+    },
+    {
+     "title": "Centennial Airport Noise Abatement Guidelines (maps label Cherry Creek Reservoir and Hess Reservoir)",
+     "url": "https://www.centennialairport.com/files/762c86f77/30.+Noise+Abatement+Guidelines.pdf"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), extract in gs-airport-osm.json fetched 2026-12-04",
+     "url": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "feature": "road"
+  },
+  {
+   "id": "DTC",
+   "name": "Denver Tech Center",
+   "kind": "pilot-info",
+   "lat": 39.5998,
+   "lon": -104.8825,
+   "coordSource": "Plaza Tower One in skyline.json (approximate)",
+   "coordConfidence": "about 600 m",
+   "cue": "A cluster of glass office towers along I-25, 2 to 4 NM northwest of the field.",
+   "desc": "FAA pilot information: Centennial is near the Denver Tech Center, a major business district. Not a charted checkpoint.",
+   "say": [
+    "tech center",
+    "denver tech center",
+    "dtc"
+   ],
+   "sources": [
+    {
+     "title": "FAA, Centennial Airport (APA) pilot page",
+     "url": "https://www.faa.gov/flight_deck/apa"
+    },
+    {
+     "title": "skyline.json (this course): Plaza Tower One, position approximate",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "id": "BUCKLEY",
+   "name": "Buckley Space Force Base",
+   "kind": "pilot-info",
+   "lat": 39.67927,
+   "lon": -104.74668,
+   "coordSource": "Center of the bounding box of the FAA AURORA CLASS D polygon (the Class D is centered on the airfield)",
+   "coordConfidence": "about 2 km",
+   "cue": "A military airfield with long concrete runways about 8 NM northeast of Centennial, with its own Class D.",
+   "desc": "FAA pilot information: Buckley Space Force Base (KBKF) is just northeast of KAPA. Stay out of its Class D unless you have talked to its tower.",
+   "say": [
+    "buckley"
+   ],
+   "sources": [
+    {
+     "title": "FAA, Centennial Airport (APA) pilot page",
+     "url": "https://www.faa.gov/flight_deck/apa"
+    },
+    {
+     "title": "FAA Class Airspace (AIS open data) polygon AURORA CLASS D, bounding box center",
+     "url": "https://adds-faa.opendata.arcgis.com/"
+    }
+   ]
+  },
+  {
+   "id": "VPNIC",
+   "name": "I-25 and Northwest Parkway (VPNIC)",
+   "kind": "vfr-waypoint",
+   "lat": 39.98166,
+   "lon": -104.98786,
+   "coordSource": "FAA NFDC VFR waypoint VPNIC: 39-58-53.98N 104-59-16.29W",
+   "coordConfidence": "exact (published)",
+   "cue": "The big interchange where I-25 meets the Northwest Parkway toll road, about 7 NM northeast of Rocky Mountain Metro.",
+   "desc": "VFR waypoint charted on the Denver TAC. FAA used it as the northern entry point for Rocky Mountain Metro arrivals.",
+   "say": [
+    "northwest parkway",
+    "vpnic",
+    "i 25 and northwest parkway"
+   ],
+   "sources": [
+    {
+     "title": "GlobalAir fix details from FAA NFDC data: VPNIC, VFR waypoint, charted on the VFR Terminal Area and VFR Flyway Planning charts",
+     "url": "https://www.globalair.com/airport/fixdetails.aspx?fix=VPNIC"
+    },
+    {
+     "title": "FAA Letter to Airmen LTA-BJC-2 (2018 airshow, expired): VFR reporting points VPNIC and VPINT; arrivals to the dam on the east shore of Standley Lake",
+     "url": "https://notams.aim.faa.gov/lta/main/viewlta?lookupid=1827159780817376405"
+    },
+    {
+     "title": "AOPA, Rocky Mountain Metropolitan Airport (KBJC) 2012 procedures",
+     "url": "https://download.aopa.org/epilot/2012/120802rocky-mountain.pdf"
+    }
+   ],
+   "feature": "interchange"
+  },
+  {
+   "id": "VPINT",
+   "name": "I-70 and I-76 (VPINT)",
+   "kind": "vfr-waypoint",
+   "lat": 39.78586,
+   "lon": -105.08143,
+   "coordSource": "FAA NFDC VFR waypoint VPINT: 39-47-09.10N 105-04-53.16W",
+   "coordConfidence": "exact (published)",
+   "cue": "The interchange where I-76 leaves I-70, just south of Arvada.",
+   "desc": "VFR waypoint charted on the Denver TAC. FAA used it as the southern entry point for Rocky Mountain Metro arrivals.",
+   "say": [
+    "i 70 and i 76",
+    "70 and 76",
+    "vpint"
+   ],
+   "sources": [
+    {
+     "title": "GlobalAir fix details from FAA NFDC data: VPINT, VFR waypoint, charted on the VFR Terminal Area and VFR Flyway Planning charts",
+     "url": "https://www.globalair.com/airport/fixdetails.aspx?fix=VPINT"
+    },
+    {
+     "title": "FAA Letter to Airmen LTA-BJC-2 (2018 airshow, expired): VFR reporting points VPNIC and VPINT; arrivals to the dam on the east shore of Standley Lake",
+     "url": "https://notams.aim.faa.gov/lta/main/viewlta?lookupid=1827159780817376405"
+    },
+    {
+     "title": "AOPA, Rocky Mountain Metropolitan Airport (KBJC) 2012 procedures",
+     "url": "https://download.aopa.org/epilot/2012/120802rocky-mountain.pdf"
+    }
+   ],
+   "feature": "interchange"
+  },
+  {
+   "id": "VPFTG",
+   "name": "VPFTG",
+   "kind": "vfr-waypoint",
+   "lat": 39.73917,
+   "lon": -104.54583,
+   "coordSource": "FAA NFDC VFR waypoint VPFTG: 39-44-21N 104-32-45W",
+   "coordConfidence": "exact (published)",
+   "cue": "Not identified: the checkpoint this waypoint marks was not found in a text source.",
+   "desc": "VFR waypoint charted on the Denver TAC and VFR Flyway Planning Chart, south of Front Range Airport. The landmark it names is not given here.",
+   "say": [
+    "vpftg"
+   ],
+   "sources": [
+    {
+     "title": "GlobalAir fix details from FAA NFDC data: VPFTG, VFR waypoint, charted on the VFR Terminal Area and VFR Flyway Planning charts",
+     "url": "https://www.globalair.com/airport/fixdetails.aspx?fix=VPFTG"
+    }
+   ]
+  },
+  {
+   "id": "STANDLEY",
+   "name": "Standley Lake dam",
+   "kind": "event-point",
+   "lat": 39.86201,
+   "lon": -105.11356,
+   "coordSource": "East shoreline of Standley Lake (OSM polygon in features.json)",
+   "coordConfidence": "about 300 m",
+   "cue": "The dam along the east shore of Standley Lake, the big lake 3 NM south-southwest of Rocky Mountain Metro.",
+   "desc": "FAA used the dam on the east shore as an arrival point for Rocky Mountain Metro (2018 airshow LTA, expired). FAA pilot information asks you to avoid flying over the lake below 8,000 ft MSL (nesting eagles).",
+   "say": [
+    "standley lake",
+    "standley"
+   ],
+   "sources": [
+    {
+     "title": "FAA Letter to Airmen LTA-BJC-2 (2018 airshow, expired): VFR reporting points VPNIC and VPINT; arrivals to the dam on the east shore of Standley Lake",
+     "url": "https://notams.aim.faa.gov/lta/main/viewlta?lookupid=1827159780817376405"
+    },
+    {
+     "title": "AOPA, Rocky Mountain Metropolitan Airport (KBJC) 2012 procedures",
+     "url": "https://download.aopa.org/epilot/2012/120802rocky-mountain.pdf"
+    },
+    {
+     "title": "FAA, Rocky Mountain Metro Airport (BJC) pilot information",
+     "url": "https://www.faa.gov/sites/faa.gov/files/BJC.pdf"
+    },
+    {
+     "title": "Wikipedia, Standley Lake: 1,200 acres, Westminster",
+     "url": "https://en.wikipedia.org/wiki/Standley_Lake"
+    }
+   ]
+  },
+  {
+   "id": "BJCTANKS",
+   "name": "Rocky Mountain Metro water tanks",
+   "kind": "pilot-info",
+   "lat": 39.90776,
+   "lon": -105.12326,
+   "coordSource": "Three OSM water storage tanks south of the field",
+   "coordConfidence": "about 20 m",
+   "cue": "Two large and one small water tank, painted white and orange, on the south side of the airport.",
+   "desc": "FAA pilot information: a helpful landmark for finding Rocky Mountain Metro, which can be hard to spot against the terrain.",
+   "say": [
+    "water tanks",
+    "the tanks"
+   ],
+   "sources": [
+    {
+     "title": "FAA, Rocky Mountain Metro Airport (BJC) pilot information",
+     "url": "https://www.faa.gov/sites/faa.gov/files/BJC.pdf"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), extract in gs-airport-osm.json fetched 2026-12-04",
+     "url": "https://www.openstreetmap.org/copyright"
+    }
+   ],
+   "feature": "tanks",
+   "tanks": [
+    {
+     "lat": 39.907829,
+     "lon": -105.123676,
+     "r": 22.0,
+     "osm": "way/267576323"
+    },
+    {
+     "lat": 39.907695,
+     "lon": -105.122822,
+     "r": 21.8,
+     "osm": "way/267576324"
+    },
+    {
+     "lat": 39.907766,
+     "lon": -105.123281,
+     "r": 10.6,
+     "osm": "way/371987340"
+    }
+   ]
+  }
+ ]
+}

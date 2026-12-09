@@ -126,7 +126,8 @@ function lam(opts,key,o){const m=new T.MeshLambertMaterial(opts);
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvKW=(modelMatrix*vec4(transformed,1.0)).xyz;"+(o.vs||""))
       .replace("#include <project_vertex>","#include <project_vertex>\n"+BIAS);
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uKq,uKDay,uKSeason;varying vec3 vKW;"+(o.fsDecl||"")+"\n"+NOISE)
-      .replace("#include <map_fragment>","float kAA=length(vKW-cameraPosition)*0.0011+0.01;\n"+o.frag);};
+      .replace("#include <map_fragment>","float kAA=length(vKW-cameraPosition)*0.0011+0.01;\n"+o.frag);
+    if(window.FSUN&&FSUN.kfield)FSUN.kfield(sh,key);};
   m.customProgramCacheKey=()=>"kfield-"+key;return m;}
 
 /* ---------- geometry helpers ---------- */
@@ -283,7 +284,7 @@ void main(){
     [["le",0,1],["he",Rw.len,-1]].forEach(([end,aEnd,dir])=>{if(!(cfg.tdz&&cfg.tdz[Rw.r[end]]))return;const dt=(end==="le"?ldt:hdt)*FT;
       for(let a=100;a<=Math.min(3000,Lft/2);a+=100){const al=aEnd+dir*(dt+a*FT);[-1,1].forEach(sd=>{for(let k=0;k<3;k++){const [x,z]=P(Rw,al,sd*(11+k*1.5));light(x,z,elevAt(Rw,al)+0.08,WH,NO,[-Rw.ux*dir,-Rw.uz*dir],2,0.8);}});}});});
 
-  if(L.p.length)add(L.mesh());
+  if(L.p.length){add(L.mesh());if(window.FSUN&&FSUN.kreflect)FSUN.kreflect(group,L,g0);}
   K.stats[S.id]={coreDrawCalls:dc,runwayLights:L.p.length/3};}
 
 /* holds from OSM: named "A15@17L/35R" or unnamed (runway and taxiway found here) */
@@ -321,7 +322,7 @@ function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,a
     /* yellow centerline, 6 in wide (AC 150/5340-1M 4.2) */
     for(let i=0;i<n-1;i++){const a=Q[i],b=Q[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<0.2)continue;stripe((a[0]+b[0])/2,(a[1]+b[1])/2,dx/L,dz/L,L/2+0.05,0.0762,YEL,0.22);}
     if(run.apron)return;
-    const ext=hw+0.8;run.v0=tx.pos.length/3;
+    const ext=hw+2.6;run.v0=tx.pos.length/3;
     /* independent quads per segment plus a fan at each joint: no fold-over on tight fillets */
     const V=(x,z,o,al)=>{tx.pos.push(x,g0(x,z)+0.16,z);tx.t.push(o,al);tx.c.push(0.42,0.42,0.42);return tx.pos.length/3-1;};
     let prevN=null;
@@ -487,7 +488,7 @@ function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,a
       [-1,1].forEach(sd=>{const x=a[0]-uz*hw*sd,z=a[1]+ux*hw*sd;if(onRunway(x,z,2)||onApron(x,z))return;
         if(runs.some(o=>o!==run&&!o.apron&&x>o.bb[0]&&x<o.bb[1]&&z>o.bb[2]&&z<o.bb[3]&&o.p.some((p,k)=>k<o.p.length-1&&segDist(x,z,p,o.p[k+1]).d<o.hw-0.3)))return;light(x,z,g0(x,z)+0.35,BL,BL,null,0,0.8);});}});
   K.stats[S.id].lights=L.p.length/3;
-  if(L.p.length)add(L.mesh());
+  if(L.p.length){add(L.mesh());if(window.FSUN&&FSUN.kreflect)FSUN.kreflect(group,L,g0);}
 
   /* ===== 5. grass: the photo material gets a mown-grass detail and a season tint inside the airfield (mask from OSM boundary minus pavement) ===== */
   const mask=(()=>{if(!D||!D.aero||!D.aero.length)return null;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;D.aero.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
@@ -571,8 +572,8 @@ function manage(R,px,pz){const list=Object.values(K.state).map(S=>({S,d:Math.hyp
   let built=list.filter(o=>o.S.group).sort((a,b)=>b.d-a.d);
   for(const o of built){if(built.length<=N)break;if(want.indexOf(o)<0){disposeDetail(o.S);built=built.filter(q=>q!==o);}}
   if(built.length<N){const o=want.find(o=>!o.S.group);if(o){try{buildDetail(o.S,R);}catch(e){console.error("Airfield detail "+o.S.id+": "+(e&&e.stack||e));o.S.failed=true;}}}
-  const q=R.q?R.q.fx:1;U.uKq.value=q;const tod=R.tod||"day";U.uKDay.value=tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
-  if(lightMat){const u=lightMat.uniforms;u.uInt.value=tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
-  list.forEach(o=>{const S=o.S;if(!S.group)return;if(S.apronMesh)S.apronMesh.visible=q>=1;if(S.dirtMesh)S.dirtMesh.visible=q>=1;if(S.signMat)S.signMat.color.setScalar(tod==="night"?0.9:tod==="dusk"?0.85:0.8);});}
+  const q=R.q?R.q.fx:1;U.uKq.value=q;const tod=R.tod||"day",lk=R.lightK,hasLK=lk!=null;U.uKDay.value=hasLK?R.dayK:tod==="night"?0:tod==="dusk"?0.5:1;U.uKSeason.value=R.season==="summer"?1:R.season==="winter"?2:0;
+  if(lightMat){const u=lightMat.uniforms;u.uInt.value=hasLK?0.18+0.82*lk:tod==="night"?1:tod==="dusk"?0.85:0.18;u.uSz.value=hasLK?0.45+0.55*lk:tod==="day"?0.45:1;u.uPix.value=R.renderer.getPixelRatio();}
+  list.forEach(o=>{const S=o.S;if(!S.group)return;if(S.apronMesh)S.apronMesh.visible=q>=1;if(S.dirtMesh)S.dirtMesh.visible=q>=1;if(S.signMat)S.signMat.color.setScalar(hasLK?0.8+0.1*lk:tod==="night"?0.9:tod==="dusk"?0.85:0.8);});}
 K.build=id=>{const S=K.state[id];if(S&&!S.group&&W.R)buildDetail(S,W.R);return S;};
 })();

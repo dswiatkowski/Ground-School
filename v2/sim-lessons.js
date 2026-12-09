@@ -333,6 +333,27 @@ add({id:"gpsdivert",group:"xc",title:"Diversion with GPS: nearest suitable airpo
     until("Fly to the airport and land. Announce on the CTAF.",s=>s.wow&&s.out.gs<3,{max:900,landing:true}),
     act((s,c,Ls)=>{const g=s.ground(s.pos[0],s.pos[2]);const ap=g.id?g.id.ap.id:null;Ls.divertTo=ap;const ok=!!ap&&(Ls.nearIds||[]).includes(ap);Ls.note(ok?"Landed at "+ap+", one of the two nearest suitable airports. Good use of the GPS.":ap?"Landed at "+ap+". It was not one of the two nearest suitable airports ("+(Ls.nearIds||[]).join(", ")+").":"Landed off airport.",!ok);})],
   grade:(Ls)=>!!Ls.dtoId&&!!Ls.divertTo&&(Ls.nearIds||[]).includes(Ls.divertTo)});
+/* Find Centennial by pilotage: checkpoints and their sources live in terrain/vfr-checkpoints.json (FLAND, sim-landmarks.js) */
+const LM=()=>window.FLAND,cpd=(s,id)=>{const c=LM()&&LM().cp(id);return c?LM().distNM(s,c):99;};
+function findRoute(){const a=W().ap("KAPA"),f=LM().cp("FRANKTOWN"),p=LM().cp("PARKER");const st=Math.PI*120/180,x=a.x+Math.sin(st)*12*NM,z=a.z-Math.cos(st)*12*NM;
+  return [{n:"Start",x,z},{n:"FRANKTOWN",x:f.x,z:f.z,note:"CO 83 meets CO 86 in the pine hills"},{n:"PARKER",x:p.x,z:p.z,note:"Town on Parker Road and Cherry Creek. Call Tower here"},{n:"KAPA",x:a.x,z:a.z,note:"Right downwind 35R, pattern 6,900 ft"}];}
+function cpStep(id,say){return until(say,(s,c)=>{const d=cpd(s,id);c.min=Math.min(c.min==null?99:c.min,d);return d<1.0;},{max:900,grade:true,track:{alt:[7500,200]},score:c=>{const pa=c.n?(c.samples.alt||0)/c.n:1;return (c.done?1:Math.max(0,(2-(c.min||9))/2)*0.7)*(0.7+0.3*pa);}});}
+function dwCheck(s,c){const e=W().rwEnd("KAPA","35R"),dx=s.pos[0]-e.x,dz=s.pos[2]-e.z,al=dx*e.ux+dz*e.uz,lat=dx*-e.uz+dz*e.ux;
+  const tpa=5885+1000,dh=Math.abs(((s.out.hdgT-(e.hdgT+180))%360+540)%360-180);if(dh>35||al<-0.6*NM||al>e.len+NM)return false;
+  const L_=Math.abs(lat);if(L_<0.35*NM||L_>1.8*NM)return false;c.side=lat>0?"right":"left";c.dAlt=s.inst.alt-tpa;return true;}
+add({id:"findapa",group:"xc",title:"Find Centennial: pilotage by VFR checkpoints",where:"12 NM east-southeast of Centennial, 7,500 ft › Franktown › Parker › KAPA",topics:["pilotage","towered","pattern"],
+  atc:{ap:"KAPA",rw:"35R",side:"right",traffic:1},cruise:{ias:100,alt:7500,thr:0.65},
+  setup:function(){this.route=findRoute();const R=this.route,dx=R[1].x-R[0].x,dz=R[1].z-R[0].z;const brgT=(Math.atan2(dx,-dz)*180/Math.PI+360)%360,mv=W().magVarAt(R[0].x,R[0].z);if(LM())LM().resetReports();
+    return Object.assign({x:R[0].x,z:R[0].z,mslFt:7500,hdg:(brgT-mv+360)%360,kias:100,thr:0.65,trim:-0.04,magVar:mv},{windFrom:350,windKt:8,gustKt:0});},
+  brief:"<p>Student pilots coming home to Centennial often can't see the airport until they're almost over it: the runways blend into the suburbs. The fix is pilotage, flying from one landmark you can't miss to the next. The FAA's Denver VFR Terminal Area Chart marks VFR checkpoints with small magenta flags; Tower knows them, so \"over Parker\" is a complete position report.</p><p>You start 12 NM east-southeast of the field at 7,500 ft, below the Class B shelf (8,000 to 9,000 ft here). Fly to <b>Franktown</b> (where Parker Road, CO 83, meets CO 86), then north along Parker Road to <b>Parker</b>. Over Parker, call Centennial Tower with the checkpoint as your position, then find the field and join the pattern Tower gives you (expect right downwind for 35R at 6,900 ft). Land.</p><p>Open the Kneeboard (<kbd>D</kbd>), Map tab: checkpoints are drawn as magenta flags; tap one for what to look for. The readout shows the nearest checkpoint with bearing and distance. Try it with your eyes first. <b>Nav log</b> has headings for this wind.</p><p class=\"small\">Checkpoint names and positions come from the FAA Denver TAC and other sources listed on each Kneeboard card. Verify against the current chart for real flight.</p>",
+  steps:[
+    cpStep("FRANKTOWN","Fly to Franktown by pilotage. Hold 7,500 ft. Look for the crossroads town in the pine hills to the southwest."),
+    cpStep("PARKER","Turn north to Parker: follow Parker Road (CO 83) north to the town on Cherry Creek. Hold 7,500 ft."),
+    until("Over Parker, call Centennial Tower with your position (\"over Parker\"), altitude, intentions and the ATIS letter.",()=>{const S=window.FATC&&FATC.state();return !!(S&&S.contact&&S.contact.inbound);},{max:300,grade:true,score:c=>{if(!c.done)return 0;const r=LM()&&LM().reports.slice(-1)[0];return r&&r.ok?1:0.7;}}),
+    until("Find the field and join the pattern: right downwind for 35R at 6,900 ft. Descend outside the pattern.",(s,c)=>dwCheck(s,c),{max:900,grade:true,score:c=>!c.done?0:(c.side==="right"?1:0.4)*(Math.abs(c.dAlt||0)<=200?1:Math.abs(c.dAlt)<=400?0.75:0.5)}),
+    until("Fly the pattern and land on 35R.",s=>s.wow&&s.lastTouch,{max:900}),
+    until("Stop on the runway.",s=>s.out.gs<3,{max:100,landing:true}),
+    act((s,c,Ls)=>{const r=LM()?LM().reports:[];if(r.length)Ls.note(r.map(x=>"Reported "+x.name+(x.ok?" ("+x.d.toFixed(1)+" NM from it: accepted)":" while "+x.d.toFixed(1)+" NM away")).join(". ")+".",r.some(x=>!x.ok));})]});
 
 /* =========================================================== */
 /* The aircraft ladder: each lesson sets its own type. Speeds and power settings are this simulator's numbers; the real airplane's POH governs. */

@@ -431,7 +431,7 @@ function buildDetail(S,R){useCfg(S);const t0=performance.now();const cfg=S.cfg,a
     for(const s of [-1,1])for(const t of [-1,1])for(const f of [-1,1])fr.pos.push(cx+nx*hw*s+ux*hd*f,cy+hh*t,cz+nz*hw*s+uz*hd*f);
     [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]].forEach(q=>fr.idx.push(n+q[0],n+q[1],n+q[2],n+q[0],n+q[2],n+q[3]));}
   function face(cx,cy,cz,fx,fz,w,h,rg){/* textured quad facing (fx,fz); the viewer's right is (fz,-fx) */const rx=fz,rz=-fx;
-    const n=sg.pos.length/3;[[-1,-1,rg.u0,rg.v0],[1,-1,rg.u1,rg.v0],[1,1,rg.u1,rg.v1],[-1,1,rg.u0,rg.v1]].forEach(([s,t,u,v])=>{sg.pos.push(cx+rx*w/2*s+fx*0.13,cy+h/2*t,cz+rz*w/2*s+fz*0.13);sg.uv.push(u,v);});
+    const n=sg.pos.length/3,fo=0.13+Math.hypot(cx,cz)*2.5e-7;/* far from the world origin float precision needs a larger gap to the frame */[[-1,-1,rg.u0,rg.v0],[1,-1,rg.u1,rg.v0],[1,1,rg.u1,rg.v1],[-1,1,rg.u0,rg.v1]].forEach(([s,t,u,v])=>{sg.pos.push(cx+rx*w/2*s+fx*fo,cy+h/2*t,cz+rz*w/2*s+fz*fo);sg.uv.push(u,v);});
     sg.idx.push(n,n+1,n+2,n,n+2,n+3);}
   /* a sign array: panels laid left to right as seen by a pilot facing (fx,fz), placed with its center at (x,z) */
   function signArray(x,z,fx,fz,panels){const regs=panels.map(p=>signRegion(p.kind,p.parts)).filter(Boolean);if(!regs.length)return;

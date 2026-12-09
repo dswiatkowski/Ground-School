@@ -418,3 +418,22 @@ Cost added (High, ramp in view): vehicles 6 draw calls, poles 1, pools 1, glow p
 
 Tests (in /home/claude/wt/ramp-tests, not in the repo): `feat10.py` (10 simulated minutes at KAPA with 2 jets and 2 pistons), `wake.py` (puts the player into a departing jet's wake), `shots.py` (screenshots), `smoke.py`; ft1 in chunks, ft16, ft17.
 Limits: the jets use one runway (the active one) like the other AI; no jet pattern flying (straight-in and departures only); the wake model has no crosswind ground effect beyond drift; vehicles do not react to each other and cross taxiways without a clearance; the player is not blocked by a vehicle (only the AI yield to it); real OSM mast heights and the apron lighting plan are not available.
+
+### Mountain landmarks: Summit County and Steamboat Springs (Dec 2026)
+Added to `terrain/vfr-checkpoints.json` (same generator, every entry sourced; 17 new, 31 in all). New kinds: `pass` (with `elevFt`), `ski` (`topFt`, `baseFt`, `rKm`), `mtn` (towns, reservoirs, tunnel).
+- Passes, elevation and position from Wikipedia unless noted: Hoosier Pass 11,542 ft (CO 9; FAA VFR waypoint VPOOZ is about 1 km north), Fremont Pass 11,318 ft (CO 91), Vail Pass 10,662 ft (I-70), Loveland Pass 11,990 ft (US 6), Rabbit Ears Pass 9,426 ft (US 40; position from FAA VFR waypoint VPRBT, the Wikipedia map link centers about 2 km north). CDOT's Colorado Mountain Pass VFR GPS Waypoints page lists the same passes.
+- Eisenhower Tunnel (portals 11,158 and 11,013 ft), the towns of Breckenridge, Frisco, Dillon, Silverthorne and Steamboat Springs (Wikipedia coordinates; the US-Cities-Database points for Frisco and Dillon were off by several km, so they are not used), Lake Dillon, Stagecoach Reservoir and Lake Catamount (OSM polygon centroids), Breckenridge Ski Resort, Copper Mountain and the Steamboat Ski Resort on Mount Werner (Wikipedia top and base elevations).
+- Telluride is skipped: the terrain grid ends about 40 km north of it.
+
+3D: pass labels with the elevation ("HOOSIER PASS 11,542 FT", brown) are shown whenever airport and town labels are on (L key), between 0.7 and 60 km; the other checkpoint labels stay behind the Kneeboard toggle. Ski areas get modeled trail cuts: about 34 steepest-descent lines per area traced on the terrain from above 60 percent of the vertical down to the sourced base elevation, 22 to 44 m wide (simulator values; not the real trail map), white in winter, pale green in summer, light gray-green in auto. When the Overpass data has OSM downhill pistes near an area, those are drawn instead. One draw call for all ski areas, hidden on Low.
+
+Roads: the detailed lane material, streetlights and night traffic now also cover Summit County (39.30 to 39.75 N, 106.35 to 105.80 W) and Steamboat Springs (40.25 to 40.60 N, 107.00 to 106.55 W): I-70, US 6 and US 40 from Natural Earth, plus the OSM roads around KSBS. `landmarks-tests/overpass-query-mountains.txt` fetches the mountain roads (including CO 9, CO 91 and CO 131 as secondary roads), downhill pistes, named lakes and dams; `update_landmarks.sh` merges `overpass-mountains.json` with `overpass.json` when both exist.
+
+Lakes: sim-world.js puts each lake at its lowest shoreline sample, which buried big reservoirs whose shore samples dip into the valley below the dam (Lake Dillon was 13 m under the terrain and invisible). FLAND now raises every existing lake to the 60th percentile of the terrain inside its polygon plus 1 m (only upward, at most 60 m). Lake Dillon now shows from the air.
+
+Fixed: checkpoint sprites were frustum-culled (sizeAttenuation sprites have a tiny world size), so 3D labels never drew; they now set frustumCulled false.
+
+Kneeboard: passes drawn as a brown pass symbol with name and elevation, ski areas as crossed skis in blue, mountain landmarks as teal diamonds; the card shows the elevation.
+
+Tests: `shots.py` scenes m1 (Summit County and Lake Dillon from 3,500 ft AGL, auto and winter), m2 (approaching Hoosier Pass with the pass labels), m3 (Steamboat and the Mount Werner trail cuts), m4 (Rabbit Ears Pass), m5 (I-70 by Lake Dillon at night), kbm-summit (Kneeboard map of Summit County); ft1 in chunks.
+Limits: without Overpass data, CO 9, CO 91 and the town streets are missing, so Breckenridge, Frisco and the passes on state highways have no road to follow in 3D; labels at 60 km cluster on the Kneeboard at wide zoom.

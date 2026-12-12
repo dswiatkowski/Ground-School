@@ -132,11 +132,11 @@ Sim.prototype.forces=function(){
   let F=[lift*Math.sin(alpha)-drag*vh[0],side-drag*vh[1],-lift*Math.cos(alpha)-drag*vh[2]];
   /* engine and propeller */
   const e=s.eng,dens=A.sigma,Pmax=ac.hp*745.7*Math.max(0,dens-(1-dens)/7.55);
-  const mopt=clamp(dens-0.05,0.3,1),mx=ctl.mix-(ctl.carbHeat?0.06:0);
+  const mopt=clamp(dens-0.05,0.3,1),mx=ctl.mix+(ctl.carbHeat?0.06:0);   /* carb heat: warmer, thinner air for the same fuel, so a richer mixture (sign fixed Dec 2026) */
   let mf=mx>=mopt?1-1.6*Math.pow(mx-mopt,2):1-7*Math.pow(mopt-mx,2);
   if(mx<mopt-0.32)mf=0;                                         /* too lean: engine quits */
   const thrEff=0.06+0.94*ctl.thr;
-  let P=0;if(e.running){P=Pmax*thrEff*Math.max(0,mf)*(1-e.ice)*(ctl.carbHeat?0.9:1)*(e.partial!=null?e.partial:1);if(mf<=0||e.ice>0.92){e.running=false;e.why=mf<=0?"mixture too lean":"carburetor ice";}}
+  let P=0;if(e.running){P=Pmax*thrEff*Math.max(0,mf)*(1-e.ice)*(ctl.carbHeat?0.9*(e.ice>0.03?1-0.5*Math.min(0.25,e.ice):1):1)/* melting ice: water through the engine runs it rough for a while */*(e.partial!=null?e.partial:1);if(mf<=0||e.ice>0.92){e.running=false;e.why=mf<=0?"mixture too lean":"carburetor ice";}}
   const Vkt=Vt/KT;const eta=0.58+0.32*clamp(Vt/40,0,1);                          /* fixed pitch prop: less efficient at low speed */
   let T=e.running?eta*P/Math.sqrt(Vt*Vt+33*33):-(0.07*Vt*Vt);
   if(!e.running&&Vt<12)T=0;
@@ -147,11 +147,12 @@ Sim.prototype.forces=function(){
   const qInd=0.5*rho*Math.pow(Math.max(u,0)+2*vi,2);
   const xcg=35+12.3*s.cg,dx=(43.2-xcg)/58.8;                           /* CG range in inches aft of datum; aero reference point at 43.2 in */
   const Cm=0.1-1.8*alpha-12.4*qr*ci-7.27*s.adot*ci+interp1(J.Cmdf,flapDeg)-CL*dx;
-  const Cl=interp1(J.Clb,beta)-0.484*p*bi+interp2(J.Clr,alpha,flapDeg)*r*bi+0.229*daRad+0.0147*drRad+(stalled?stalled*(-0.006-0.15*beta+0.5*r*bi):0)+(s.hyst?0.4*p*bi:0);
+  const Cl=interp1(J.Clb,beta)-0.484*p*bi+interp2(J.Clr,alpha,flapDeg)*r*bi+0.229*daRad*(1-0.6*stalled)+0.0147*drRad+(stalled?stalled*(-0.006-0.45*beta+1.2*r*bi):0)+(s.hyst?0.4*p*bi:0);
   const Cn=interp1(J.Cnb,beta)-0.0278*p*bi-0.0937*r*bi-0.0053*daRad;
   let M=[qbar*ac.S*ac.b*Cl,qbar*ac.S*ac.c*Cm+qInd*ac.S*ac.c*(-1.122*deRad),qbar*ac.S*ac.b*Cn+qInd*ac.S*ac.b*(-0.043*drRad)];
   M[1]+=T>0?T*0.08:0;                                                   /* thrust line slightly below the CG */
-  M[2]-=T>0?T*(0.05+0.35*clamp(alpha,0,0.3)*clamp((Vt-8)/12,0,1)):0; /* P-factor, slipstream, torque: left yaw */
+  M[2]-=T>0?T*(0.05+0.15*clamp(1-Vt/35,0,1)+11*clamp(alpha-0.075,0,0.02)*clamp((Vt-8)/12,0,1)):0; /* P-factor, slipstream, torque: left yaw. Dec 2026: the slipstream part grows at low speed (takeoff roll) and the P-factor part above about 4 degrees angle of attack (Vy climb about 16% right rudder, slow flight more), so normal cruise and approach stay as rigged; simulator values */
+  M[2]+=qbar*ac.S*ac.b*0.00025;                                        /* small fixed rudder trim tab (simulator value): cruise and approach need under about 1% rudder, so a trimmed airplane flies nearly straight hands-off */
   M[0]-=e.running?P/Math.max(50,s.eng.rpm*0.1047)*0.2*clamp(1.6-Vt/40,0.2,1):0;   /* torque roll, mostly rigged out at cruise */                                /* engine torque rolls left */
   /* turbulence */
   const tq=(s.wind.turb||0)+(s.lee||0)*3*Math.min(1,s.wind.kt/25);if(tq){M[0]+=s.turbW[0]*qbar*2*tq;M[1]+=s.turbW[1]*qbar*1.2*tq;M[2]+=s.turbW[2]*qbar*tq;F[2]+=s.turbW[1]*qbar*30*tq;}
@@ -235,8 +236,8 @@ Sim.prototype.engineStep=function(dt){
     if(s.fuel<=0){e.running=false;e.why="fuel exhaustion";}}else s.gph=0;
   if(e.partial!=null&&e.running)s.power*=1;
   if(e.failAt!=null&&s.t>=e.failAt&&e.running){e.running=false;e.why="engine failure";e.failAt=null;}
-  if(e.iceRate&&e.running){if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.04*dt);else if(ctl.thr<0.95)e.ice=Math.min(1,e.ice+e.iceRate*dt);}
-  else if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.04*dt);
+  if(e.iceRate&&e.running){if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.01*dt);else if(ctl.thr<0.95)e.ice=Math.min(1,e.ice+e.iceRate*dt);}
+  else if(ctl.carbHeat)e.ice=Math.max(0,e.ice-0.01*dt);
   e.rough=e.partial!=null?0.7:ctl.carbHeat&&e.ice>0.05?0.5:(s.mixFactor<0.75?0.6:0);
   const Vkt=(s.aero?s.aero.Vt:0)/KT;
   const target=e.running?Math.min(2750,650+s.power*1700+Vkt*5.2):(e.restart?0:Math.min(2000,Vkt*12));
@@ -254,14 +255,14 @@ Sim.prototype.update=function(dt){
   const hdgT=(Math.atan2(fwd[0],-fwd[2])*R2D+360)%360,hdg=(hdgT-s.magVar+360)%360,pitch=Math.asin(clamp(fwd[1],-1,1))*R2D,bank=Math.atan2(-right[1],up[1])*R2D;
   const gs=Math.hypot(s.vel[0],s.vel[2]),track=gs>1?(Math.atan2(s.vel[0],-s.vel[2])*R2D-s.magVar+720)%360:hdg;
   const A=atmo(s.pos[1],s.dT,s.qnh),Ash=atmo(s.pos[1],s.dT,101325);
-  const P=A.p, Pq=0.5*A.rho*(a.Vt||0)**2;
+  const Pq=0.5*A.rho*(a.Vt||0)**2, P=A.p-(s.altStatic||0)*Pq;   /* altStatic: alternate static source inside the cabin, where the pressure is a little lower (a fraction of the dynamic pressure, simulator value) */
   const I=s.inst,f=s.fail;
   /* static pressure seen by the instruments */
   if(f.static){if(I.frozenP==null)I.frozenP=P;}else I.frozenP=null;
   const Ps=I.frozenP!=null?I.frozenP:P;
   /* pitot: blocked ram and drain traps total pressure, so the ASI acts like an altimeter */
-  if(f.pitot){if(I.frozenPt==null)I.frozenPt=P+Pq;}else I.frozenPt=null;
-  const Pt=I.frozenPt!=null?I.frozenPt:P+Pq;
+  if(f.pitot){if(I.frozenPt==null)I.frozenPt=A.p+Pq;}else I.frozenPt=null;
+  const Pt=I.frozenPt!=null?I.frozenPt:A.p+Pq;
   const iasTrue=Math.sqrt(Math.max(0,2*(Pt-Ps)/1.225))/KT;
   const pa_=s.ac&&s.ac.pe,pe=(pa_?pa_[0]+(pa_[1]-pa_[0])*s.ctl.flap:5.5-2.5*s.ctl.flap)*clamp(((a.alpha||0)-0.06)/0.17,0,1);          /* approximate position error near the stall */
   const iasC=Math.max(0,iasTrue-pe);I.ias=iasC<20?Math.max(0,iasC*(iasC/20)):iasC;
@@ -270,8 +271,9 @@ Sim.prototype.update=function(dt){
   const vsiRaw=dt>0?(altInd-prevAlt)/dt*60:0;if(dt>0)I.vsi+=(vsiRaw-I.vsi)*Math.min(1,dt/2.2);   /* VSI trend lag */
   /* vacuum gyros: after a failure they spin down and wander */
   if(f.vacuum){I.drift+=dt*(0.8+Math.sin(s.t*0.13)*0.6);s.vacuumTilt[0]+=dt*0.9;s.vacuumTilt[1]+=dt*0.5;
-    I.ai={p:I.ai.p+(Math.sin(s.t*0.3)*0.3)*dt*3,b:I.ai.b+0.6*dt};I.hdg=(I.hdg+dt*(1.2+Math.sin(s.t*0.07)))%360;}
-  else{I.ai={p:pitch,b:bank};I.hdg=hdg;}
+    /* a spinning-down gyro still follows the airplane but with a growing error, so the drift looks believable (Dec 2026; was a frozen indication) */
+    const E=I.aiE||(I.aiE={p:0,b:0,h:0});E.p+=Math.sin(s.t*0.3)*0.9*dt;E.b+=0.6*dt;E.h+=dt*(1.2+Math.sin(s.t*0.07));I.ai={p:pitch+E.p,b:bank+E.b};I.hdg=(hdg+E.h+720)%360;}
+  else{I.aiE=null;I.ai={p:pitch,b:bank};I.hdg=hdg;}
   const nb=s.nonGravB||[0,0,-s.mass*G];
   s.out={hdg,hdgT,pitch,bank,track,gs:gs/KT,tas:(a.Vt||0)/KT,ias:I.ias,iasTrue,altInd,altMSL:s.pos[1]/FT,agl:(s.pos[1]-s.fieldElev-s.gz)/FT,elevGnd:s.fieldElev/FT,lee:s.lee||0,updraft:s.aero&&s.aero.wind?s.aero.wind[1]/FT*60:0,
     vs:s.vel[1]/FT*60,vsi:I.vsi,alpha:(a.alpha||0)*R2D,beta:(a.beta||0)*R2D,crit:(a.crit||s.ac.acrit||AC.acrit)*R2D,stalled:a.stalled||0,

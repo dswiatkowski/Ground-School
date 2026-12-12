@@ -171,6 +171,7 @@ const keyHtml=c=>c.key?"<ul>"+c.key.map(k=>"<li>"+k+"</li>").join("")+"</ul>":""
 const ytSearch=t=>"https://www.youtube.com/results?search_query="+encodeURIComponent(t);
 function resources(c){const box=el("div",{class:"res"});
   const fl=GS.sim&&GS.sim.forTopic?GS.sim.forTopic(c.id):[];if(fl.length){box.append(el("h3",{text:"Fly it"}));const ul=el("ul");fl.forEach(l=>ul.append(el("li",null,el("a",{href:"#sim",text:l.title,onclick:e=>{e.preventDefault();GS.sim.fly(l);}}),el("span",{class:"muted small",text:"  "+l.where}))));box.append(ul);}
+  if(window.FDEMO){const b=FDEMO.topicBlock(c.id);if(b)box.append(...b.childNodes);}
   if(GS.radioLab&&GS.radioLab.forTopic(c.id)){box.append(el("h3",{text:"Practice out loud"}),el("p",null,el("a",{href:"#radio",text:"Radio Lab"}),el("span",{class:"muted small",text:"  phonetics, readbacks, building calls and copying the ATIS, with your voice"})));}
   if(c.vid&&c.vid.length){box.append(el("h3",{text:"Watch"}));const ul=el("ul");c.vid.forEach(v=>ul.append(el("li",null,el("a",{href:v[1],target:"_blank",rel:"noopener",text:v[0]}),v[2]?el("span",{class:"muted small",text:"  "+v[2]}):null)));box.append(ul);}
   if(c.find)box.append(el("p",{class:"small"},el("a",{href:ytSearch(c.find),target:"_blank",rel:"noopener",text:"Search YouTube for more: "+c.find})));

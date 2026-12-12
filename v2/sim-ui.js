@@ -270,6 +270,7 @@ function navLabel(){if(!Ls||!Ls.navId)return "NAV –";const v=FWORLD.vor(Ls.nav
 function globalWatch(dt){const o=sim.out,L=Ls.lesson;
   if(window.FFAIL)try{FFAIL.update(sim,dt,Ls);}catch(e){}
   if(window.FCOACH)try{FCOACH.update(sim,dt,Ls);}catch(e){console.warn(e);}
+  if(window.FDEMO)try{FDEMO.update(sim,dt,Ls);}catch(e){console.warn(e);}
   if(o.flapSet>10&&sim.inst.ias>87&&o.flaps>10)Ls.note("Flaps beyond 10° above 85 knots (Vfe). That can damage the flaps.",true);
   if(sim.inst.ias>163)Ls.note("Exceeded Vne, the never exceed speed (163 knots).",true);
   if(o.g>3.8&&!o.wow&&o.agl>15)Ls.note("Load factor reached "+o.g.toFixed(1)+" g, above the 3.8 g normal category limit.",true);
@@ -470,7 +471,8 @@ function restart(first){const lesson=current;const o=lesson.setup();sim=sim||new
     el("details",null,el("summary",{text:"Controls"}),keyHelp()),
     el("div",{class:"row"},el("button",{class:"btn mag",text:"Start flying",onclick:()=>{startAudio();closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);}}),el("button",{class:"btn",text:"Back to lessons",onclick:()=>exitFlight()})),
     el("p",{class:"small",style:"color:#55627a;margin-top:12px",text:"Terrain: public elevation data (Mapzen/AWS Terrain Tiles). Airports, runways and frequencies: OurAirports. The airplane is a 172-class trainer tuned to book numbers within a few percent. Practice, not a substitute for a CFI or the current Chart Supplement."}));
-  dialog(card);if(window.FCOACH)try{FCOACH.onStart(sim,Ls,ui);}catch(e){console.warn(e);}}
+  dialog(card);if(window.FCOACH)try{FCOACH.onStart(sim,Ls,ui);}catch(e){console.warn(e);}
+  if(window.FDEMO)try{FDEMO.onStart(sim,Ls,ui);}catch(e){console.warn(e);}}
 function metar(ap){if(!ap)return "";if(Ls&&Ls.weather&&Ls.weather.metar&&Ls.weather.metar.indexOf(ap.id)===0)return Ls.weather.metar;const o=sim.out,w=sim.wind;const d=new Date();const dd=String(d.getUTCDate()).padStart(2,"0")+String(d.getUTCHours()).padStart(2,"0")+"55Z";
   const wd=String(Math.round(((w.from-sim.magVar+360)%360)/10)*10||360).padStart(3,"0");const wind=w.kt<3?"00000KT":wd+String(w.kt).padStart(2,"0")+(w.gust?"G"+String(w.kt+w.gust).padStart(2,"0"):"")+"KT";
   /* the METAR reports wind true; this simplified one gives the magnetic direction the tower would also use */
@@ -601,5 +603,5 @@ S._advance=function(secs,pilot){const dt=1/30;for(let t=0;t<secs;t+=dt){if(!Ls||
   if(sim.crashed&&!Ls.finished){finish(sim.crashed);break;}}return {step:Ls?Ls.stepIdx:-1,finished:Ls?!!Ls.finished:true,crashed:sim.crashed,paused};};
 S._sim=()=>sim;S._restart=()=>{if(replay&&replay.bar)replay.bar.remove();replay=null;closeDlg();restart();};S._replayState=()=>replay;
 S._replayAt=function(t){if(!Ls||!Ls.rec||Ls.rec.length<5)return null;if(!replay)startReplay();const rec=Ls.rec;let i=rec.findIndex(r=>r.t>=t);if(i<0)i=rec.length-1;replay.i=Math.max(0,i);replay.t=rec[replay.i].t;replay.play=true;return replay;};S._begin=()=>{closeDlg();paused=false;if(Ls.stepIdx<0)nextStep(Ls);};
-S.forTopic=id=>FLESSONS.list.filter(l=>(l.topics||[]).includes(id));
+S.forTopic=id=>FLESSONS.list.filter(l=>l.group!=="demos"&&(l.topics||[]).includes(id));
 })();

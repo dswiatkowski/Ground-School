@@ -88,6 +88,7 @@ function syncButtons(){if(!ui||!ui.tools)return;const b1=ui.tools.querySelector(
 function show(text,why,kind,extra){C.msg={text,why,kind,t:sim?sim.t:0};if(!cb)return;cb.className="fs-cb show "+(kind||"");cb.textContent="";
   cb.append(el("h5",{text:C.demo?"Instructor flying":C.tk?"Instructor has the controls":"Instructor"}),el("div",{class:"t",text}));if(why)cb.append(el("div",{class:"w",text:why}));if(extra)cb.append(extra);cbT=why?9:6;}
 C.banner=show;
+C.narrate=(text,urgent)=>{if(!window.FRADIO)return;sayQ.push({text,t:sim?sim.t:0,urgent:!!urgent});if(sayQ.length>3)sayQ.splice(0,sayQ.length-3);};   /* spoken in the instructor's voice at any level (sim-demo.js narration) */
 function tickBanner(dt){if(!cb)return;if(cbT>0){cbT-=dt;if(cbT<=0&&!C.demoOffer)cb.className="fs-cb idle";}
   const G=GH();let gl=cb.querySelector(".g");if(G&&G.on&&G.path&&cbT>0){const q=G.ideal();const txt=q?"Ghost here: "+G.describe(q):"";if(!gl){gl=el("div",{class:"g"});cb.append(gl);}gl.textContent=txt;}else if(gl)gl.remove();}
 

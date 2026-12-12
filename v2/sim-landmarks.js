@@ -163,9 +163,9 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
     plainMesh=new T.Mesh(pg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6}));plainMesh.frustumCulled=false;scene.add(plainMesh);}
   /* moving cars: one point per car, animated on the GPU */
   const cr=rnd(99);const cA=[],cB=[],cP=[];
-  pieces.forEach(pc=>{const {a,b,len,r,d,nx,nz}=pc;const per=r.t==="motorway"?40:r.t==="trunk"?55:r.t==="link"?120:75;/* meters per car per lane, simulator values */
+  pieces.forEach(pc=>{const {a,b,len,r,d,nx,nz}=pc;const per=r.t==="motorway"?40:r.t==="trunk"?55:r.t==="link"?120:r.t==="minor"?160:75;/* meters per car per lane, simulator values */
     const dirs=d.one?[1]:[1,-1];dirs.forEach(sg=>{const lanesDir=d.one?d.lanes:Math.max(1,Math.floor(d.lanes/2));const n=len*lanesDir/per;let k=Math.floor(n)+(cr()<n%1?1:0);
-      const speed=(r.t==="motorway"?29:r.t==="trunk"?24:r.t==="link"?16:19)*(0.85+cr()*0.3);
+      const speed=(r.t==="motorway"?29:r.t==="trunk"?24:r.t==="link"?16:r.t==="minor"?12:19)*(0.85+cr()*0.3);
       while(k-->0){const lane=Math.floor(cr()*lanesDir);let off;if(d.one)off=-d.w/2+d.shL+LANE*(lane+0.5);else off=sg*(0.3+d.med/2+LANE*(lane+0.5));
         const A=sg>0?a:b,B=sg>0?b:a;const ax=A[0]+nx*off,az=A[1]+nz*off,bx=B[0]+nx*off,bz=B[1]+nz*off;
         cA.push(ax,W.ground(ax,az).h+0.35,az);cB.push(bx,W.ground(bx,bz).h+0.35,bz);cP.push(cr()*len,speed,len,cr());}});});
@@ -199,8 +199,9 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
     sp.scale.set(0.2,0.0333,1);sp.frustumCulled=false;sp.position.set(c.x,W.ground(c.x,c.z).h+(c.kind==="pass"?90:120),c.z);sp.renderOrder=9;(c.kind==="pass"?passMarks:marks).add(sp);});scene.add(marks);scene.add(passMarks);
   /* ski areas: OSM downhill pistes when the data has them, else modeled trail cuts */
   const ski=buildSki(T,W,D);if(ski)scene.add(ski);
+  L.clearGrid=buildClear(D);
   ctx={R,roadMesh,rmat,plainMesh,ne,cars,lamps,waters,lakeRef,S,marks,passMarks,ski,t:0};
-  L.stats={roads:roads.length,roadVerts:vN,neHidden:ne.length,plain:plain.length,cars:cars?cars.userData.n:0,lamps:lamps?lamps.userData.n:0,water:waters.length,structs:S?S.userData.n:0,skiTrails:ski?ski.userData.n:0,skiSource:ski?ski.userData.src:'',ms:Math.round(performance.now()-t0),source:D.meta?D.meta.source:"none"};
+  L.stats={roads:roads.length,roadVerts:vN,neHidden:ne.length,plain:plain.length,cars:cars?cars.userData.n:0,lamps:lamps?lamps.userData.n:0,water:waters.length,structs:S?S.userData.n:0,skiTrails:ski?ski.userData.n:0,skiSource:ski?ski.userData.src:'',clearCells:L.clearGrid?L.clearGrid.n:0,ms:Math.round(performance.now()-t0),source:D.meta?D.meta.source:"none"};
   const of=R.frame;R.frame=function(sim,dt){try{frame(sim,dt);}catch(e){L._err=String(e);}return of.apply(this,arguments);};L._ctx=()=>ctx;}
 const KCOL={"tac":"#b0237d","vfr-waypoint":"#8a2a9e","pass":"#6b3d0c","ski":"#1d5fa8","mtn":"#16627a"};
 function labelTex(T,c){const cv=document.createElement("canvas");cv.width=384;cv.height=64;const g=cv.getContext("2d");const col=KCOL[c.kind]||"#16627a";
@@ -231,6 +232,15 @@ function buildSki(T,W,D){const pos=[],idx=[];let n=0,vn=0;const src=[];
     lm=new T.Mesh(lg,new T.MeshBasicMaterial({color:0x33353a,side:T.DoubleSide}));lm.frustumCulled=false;lm.userData.n=lifts.length;L._lifts=lm;}
   if(!n)return null;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(vn>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));g.computeBoundingSphere();
   const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xa7b98a,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,transparent:true,opacity:0.85,depthWrite:false}));m.frustumCulled=false;m.userData.n=n;m.userData.src=src.join(", ");m.userData.lifts=lm;if(lm)m.add(lm);return m;}
+/* tree clearing: no trees on OSM downhill runs (ribbon half-width 15 m, closed runs filled) or under lifts (8 m). A set of 10 m cells keyed by integer; FAIRPORT.treeAt consults it. */
+function buildClear(D){const G=new Set(),C=10,key=(i,j)=>(i+30000)*100000+(j+30000);const mark=(x,z,r)=>{const i0=Math.floor((x-r)/C),i1=Math.floor((x+r)/C),j0=Math.floor((z-r)/C),j1=Math.floor((z+r)/C);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)G.add(key(i,j));};
+  (D.structs||[]).forEach(s=>{if(!s.f||s.f.length<2)return;if(s.k==="piste"){if(s.a&&s.f.length>3){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;s.f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});
+        for(let x=x0;x<x1;x+=C)for(let z=z0;z<z1;z+=C)if(inPoly(s.f,x+C/2,z+C/2))G.add(key(Math.floor(x/C),Math.floor(z/C)));}
+      else resample(s.f,8).forEach(q=>mark(q[0],q[1],13));}
+    else if(s.k==="lift")resample(s.f,8).forEach(q=>mark(q[0],q[1],8));});
+  return {G,C,key,n:G.size};}
+function wrapTrees(){const A=window.FAIRPORT;if(!A||A._lmTree)return;A._lmTree=1;const ta=A.treeAt;A.treeAt=function(x,z){const g=L.clearGrid;if(g&&g.G.has(g.key(Math.floor(x/g.C),Math.floor(z/g.C))))return false;return ta.apply(this,arguments);};}
+wrapTrees();
 /* simple shapes, merged into one mesh with vertex colors */
 function buildStructs(T,W,D){const P=[],C=[];let n=0;
   const tri=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col[0],col[1],col[2]);};

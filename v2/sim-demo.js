@@ -25,7 +25,7 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x,hd=(a,b)=>((a-b+540)%360)-180;
 const D={list:[],areas:[["aero","Aerodynamics"],["perf","Performance"],["sys","Engine and systems"],["inst","Instruments"]],cur:null,hands:null,auto:false};
 window.FDEMO=D;
 D.byId=id=>D.list.find(d=>d.id===id);
-const fmt=(n,d)=>n==null||isNaN(n)?"–":Number(n).toLocaleString("en-US",{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
+const fmt=(n,d)=>n==null||isNaN(n)?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
 D.fmt=fmt;
 
 /* ---------- the instructor's hands: the same style of controller as the test pilot and FCOACH's autopilot ---------- */
@@ -171,7 +171,7 @@ function drawCard(X,base,ph){const c=UI&&UI.card;if(!c)return;const d=X.d,rows=d
   c.append(el("h5",{text:ph==="compare"?"Numbers: first run vs this run":ph==="try"?"Your run":"Measured in this run"}));
   const t=el("table");if(ph==="compare")t.append(el("tr",null,el("th",{text:""}),el("th",{class:"a",text:"First"}),el("th",{class:"b",text:"Now"})));
   if(ph==="try"){(d.chart||[]).forEach(ch=>{const last=X.rec[X.rec.length-1];const v=last&&last.v[(d.chart||[]).indexOf(ch)];const a=Array.isArray(v)?v[0]:v;if(a!=null)t.append(el("tr",null,el("td",{text:ch.label}),el("td",{class:"n",text:fmt(a,ch.d||0)+(ch.u||"")})));});}
-  rows.forEach(r=>{if(r.show&&!r.show(X,base))return;if(ph==="try"&&X.m[r.k]==null)return;const v=X.m[r.k],u=r.u?" "+r.u:"";const f=x=>x==null?"–":(r.f?r.f(x):fmt(x,r.d||0)+u);
+  rows.forEach(r=>{if(r.show&&!r.show(X,base))return;if(ph==="try"&&X.m[r.k]==null)return;const v=X.m[r.k],u=r.u?" "+r.u:"";const f=x=>x==null?"-":(r.f?r.f(x):fmt(x,r.d||0)+u);
     t.append(ph==="compare"?el("tr",null,el("td",{text:r.label}),el("td",{class:"n a",text:f(base?base.m[r.k]:null)}),el("td",{class:"n b",text:f(v)})):el("tr",null,el("td",{text:r.label}),el("td",{class:"n",text:f(v)})));});
   if(d.est){let ex=[];try{ex=d.est(X,base,ph)||[];}catch(e){}ex.forEach(r=>t.append(el("tr",{class:"est"},el("td",{text:r.label,colspan:ph==="compare"?2:1}),el("td",{class:"n",text:r.val}))));}
   c.append(t);if(X.d.live){try{const l=X.d.live(X);if(l)c.append(el("div",{style:"margin-top:4px;color:#9fb2c8",text:l}));}catch(e){}}

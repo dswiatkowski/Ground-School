@@ -10,7 +10,7 @@
 "use strict";
 const FT=0.3048,NM=1852,R2D=180/Math.PI;
 const L=window.FLAND={data:null,cps:[],reports:[],stats:{},showMarkers:false};
-const BB=[{s:39.35,w:-105.25,n:40.05,e:-104.55},/* Summit County */{s:39.30,w:-106.35,n:39.75,e:-105.80},/* Steamboat Springs */{s:40.25,w:-107.00,n:40.60,e:-106.55}];
+const BB=[{s:39.35,w:-105.25,n:40.05,e:-104.55},/* Summit County, south to Leadville */{s:39.15,w:-106.45,n:39.75,e:-105.80},/* Steamboat Springs */{s:40.25,w:-107.00,n:40.60,e:-106.55},/* Telluride */{s:37.78,w:-108.05,n:38.05,e:-107.70}];
 /* ---------- road model (simulator values; see notes) ---------- */
 const LANE=3.66;/* 12 ft */
 const DASH=3.05,GAP=9.14;/* 10 ft line, 30 ft gap */
@@ -169,6 +169,10 @@ function attach(R){const T=window.THREE,W=window.FWORLD,scene=R.scene;if(!scene)
       while(k-->0){const lane=Math.floor(cr()*lanesDir);let off;if(d.one)off=-d.w/2+d.shL+LANE*(lane+0.5);else off=sg*(0.3+d.med/2+LANE*(lane+0.5));
         const A=sg>0?a:b,B=sg>0?b:a;const ax=A[0]+nx*off,az=A[1]+nz*off,bx=B[0]+nx*off,bz=B[1]+nz*off;
         cA.push(ax,W.ground(ax,az).h+0.35,az);cB.push(bx,W.ground(bx,bz).h+0.35,bz);cP.push(cr()*len,speed,len,cr());}});});
+  /* shuffle the cars so that the first half (Medium draws half) is a fair sample of every road, not only the first roads in the file */
+  {const nC=cP.length/4,perm=new Uint32Array(nC);for(let i=0;i<nC;i++)perm[i]=i;const sr=rnd(5151);for(let i=nC-1;i>0;i--){const j=Math.floor(sr()*(i+1)),t=perm[i];perm[i]=perm[j];perm[j]=t;}
+    const A2=new Array(cA.length),B2=new Array(cB.length),P2=new Array(cP.length);for(let i=0;i<nC;i++){const k=perm[i];for(let c=0;c<3;c++){A2[i*3+c]=cA[k*3+c];B2[i*3+c]=cB[k*3+c];}for(let c=0;c<4;c++)P2[i*4+c]=cP[k*4+c];}
+    for(let i=0;i<cA.length;i++){cA[i]=A2[i];cB[i]=B2[i];}for(let i=0;i<cP.length;i++)cP[i]=P2[i];}
   let cars=null;if(cA.length){const cg=new T.BufferGeometry();cg.setAttribute("position",new T.Float32BufferAttribute(cA,3));cg.setAttribute("aB",new T.Float32BufferAttribute(cB,3));cg.setAttribute("aP",new T.Float32BufferAttribute(cP,4));
     /* shuffle-free halving for Medium: every second car was generated in random order, so the first half is a fair sample */
     cars=new T.Points(cg,pointsMaterial(T,true));cars.frustumCulled=false;cars.visible=false;cars.renderOrder=5;scene.add(cars);cars.userData.n=cA.length/3;}
@@ -207,15 +211,26 @@ function labelTex(T,c){const cv=document.createElement("canvas");cv.width=384;cv
 function buildSki(T,W,D){const pos=[],idx=[];let n=0,vn=0;const src=[];
   const rib=(P,wid)=>{if(P.length<2)return;for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*wid/2,nz=dx/l*wid/2;
       pos.push(P[i][0]+nx,W.ground(P[i][0]+nx,P[i][1]+nz).h+0.8,P[i][1]+nz,P[i][0]-nx,W.ground(P[i][0]-nx,P[i][1]-nz).h+0.8,P[i][1]-nz);if(i<P.length-1)idx.push(vn,vn+1,vn+2,vn+1,vn+3,vn+2);vn+=2;}n++;};
-  const pistes=(D.structs||[]).filter(s=>s.k==="piste"&&s.f&&s.f.length>1);pistes.forEach(s=>rib(resample(s.f,25),s.a?40:30));if(pistes.length)src.push("OSM pistes");
+  const inP=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+  /* closed OSM pistes (area=yes) are filled on a 12 m grid draped on the terrain; open ones are ribbons along the run line */
+  const fill=P=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;P.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);});const st=12;
+    for(let x=x0;x<x1;x+=st)for(let z=z0;z<z1;z+=st){if(!inP(P,x+st/2,z+st/2))continue;const c=[[x,z],[x+st,z],[x+st,z+st],[x,z+st]];c.forEach(q=>pos.push(q[0],W.ground(q[0],q[1]).h+0.8,q[1]));idx.push(vn,vn+1,vn+2,vn,vn+2,vn+3);vn+=4;}n++;};
+  const pistes=(D.structs||[]).filter(s=>s.k==="piste"&&s.f&&s.f.length>1);pistes.forEach(s=>{if(s.a&&s.f.length>3)fill(s.f);else rib(resample(s.f,25),s.d==="expert"||s.d==="advanced"?26:30);});if(pistes.length)src.push("OSM pistes");
   L.cps.filter(c=>c.kind==="ski").forEach(c=>{if(pistes.some(s=>Math.hypot(s.c[0]-c.x,s.c[1]-c.z)<5000))return;const r=rnd(c.id.length*977+13),top=c.topFt*FT,base=c.baseFt*FT,R=(c.rKm||2.5)*1000;
     const gh=(x,z)=>W.ground(x,z).h;let made=0;src.push("modeled "+c.id);
     for(let k=0;k<400&&made<34;k++){const a=r()*Math.PI*2,d=Math.sqrt(r())*R;let x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;const h0=gh(x,z);if(h0<base+(top-base)*0.6||h0>top+60)continue;
       const P=[[x,z]];let h=h0,ok=0;for(let i=0;i<220;i++){const e=20,gx=(gh(x+e,z)-gh(x-e,z))/(2*e),gz=(gh(x,z+e)-gh(x,z-e))/(2*e),g=Math.hypot(gx,gz);if(g<0.06)break;
         const w=(r()-0.5)*0.5,ux=-gx/g,uz=-gz/g,cs=Math.cos(w),sn=Math.sin(w);x+=(ux*cs-uz*sn)*25;z+=(ux*sn+uz*cs)*25;h=gh(x,z);P.push([x,z]);if(h<=base+15){ok=1;break;}}
       if(P.length>12&&(ok||h<base+(top-base)*0.35)){rib(P,22+r()*22);made++;}}});
+  /* lifts: a thin cable about 8 m above the ground and a pole every 70 m (OSM aerialway lines; cable height and pole size are simulator values) */
+  const lp=[],li=[];let lv=0;const lifts=(D.structs||[]).filter(s=>s.k==="lift"&&s.f&&s.f.length>1);
+  lifts.forEach(s=>{const P=resample(s.f,20);for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*0.6,nz=dx/l*0.6,y=W.ground(P[i][0],P[i][1]).h+8;
+      lp.push(P[i][0]+nx,y,P[i][1]+nz,P[i][0]-nx,y,P[i][1]-nz);if(i<P.length-1)li.push(lv,lv+1,lv+2,lv+1,lv+3,lv+2);lv+=2;}
+    const Q=resample(s.f,70);for(let i=1;i<Q.length-1;i++){const x=Q[i][0],z=Q[i][1],y0=W.ground(x,z).h,w=0.5;[[w,0],[0,w]].forEach(o=>{lp.push(x-o[0],y0,z-o[1],x+o[0],y0,z+o[1],x-o[0],y0+10,z-o[1],x+o[0],y0+10,z+o[1]);li.push(lv,lv+1,lv+2,lv+1,lv+3,lv+2);lv+=4;});}});
+  let lm=null;if(lifts.length){const lg=new T.BufferGeometry();lg.setAttribute("position",new T.Float32BufferAttribute(lp,3));lg.setIndex(lv>65535?new T.Uint32BufferAttribute(li,1):new T.Uint16BufferAttribute(li,1));lg.computeBoundingSphere();
+    lm=new T.Mesh(lg,new T.MeshBasicMaterial({color:0x33353a,side:T.DoubleSide}));lm.frustumCulled=false;lm.userData.n=lifts.length;L._lifts=lm;}
   if(!n)return null;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(vn>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));g.computeBoundingSphere();
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xa7b98a,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,transparent:true,opacity:0.85,depthWrite:false}));m.frustumCulled=false;m.userData.n=n;m.userData.src=src.join(", ");return m;}
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xa7b98a,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,transparent:true,opacity:0.85,depthWrite:false}));m.frustumCulled=false;m.userData.n=n;m.userData.src=src.join(", ");m.userData.lifts=lm;if(lm)m.add(lm);return m;}
 /* simple shapes, merged into one mesh with vertex colors */
 function buildStructs(T,W,D){const P=[],C=[];let n=0;
   const tri=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col[0],col[1],col[2]);};
@@ -266,7 +281,7 @@ function frame(sim,dt){const c=ctx;if(!c)return;const R=c.R,q=R.q?R.q.fx:1,tod=R
   if(c.lakeRef)c.waters.forEach(m=>{if(m.material!==c.lakeRef.material)m.material=c.lakeRef.material;});
   c.marks.visible=!!L.showMarkers;const cp=R.cam?R.cam.position:null;
   if(cp){const lab=R.labels!==false;c.passMarks.children.forEach(sp=>{const d=sp.position.distanceTo(cp);sp.visible=lab&&d<60000&&d>700;});if(c.marks.visible)c.marks.children.forEach(sp=>{const d=sp.position.distanceTo(cp);sp.visible=d<60000&&d>700;});}
-  if(c.ski){c.ski.visible=detail;const win=R.season==="winter";c.ski.material.color.setHex(win?0xf4f6f8:R.season==="summer"?0xa7b98a:0xd4dcc6);c.ski.material.color.multiplyScalar(night?0.3:dusk?0.7:1);}}
+  if(c.ski){c.ski.visible=detail;const win=R.season==="winter";c.ski.material.color.setHex(win?0xf4f6f8:R.season==="summer"?0xa7b98a:0xd4dcc6);c.ski.material.color.multiplyScalar(night?0.3:dusk?0.7:1);const lf=c.ski.userData.lifts;if(lf){lf.material.color.setHex(0x33353a).multiplyScalar(night?0.4:dusk?0.7:1);}}}
 L.setMarkers=v=>{L.showMarkers=!!v;if(ctx)ctx.marks.visible=L.showMarkers;try{localStorage.setItem("gs.landMarks",L.showMarkers?"1":"0");}catch(e){}};
 try{L.showMarkers=localStorage.getItem("gs.landMarks")==="1";}catch(e){}
 /* ---------- Kneeboard map ---------- */

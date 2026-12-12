@@ -31,6 +31,10 @@
     {
      "title": "Wikipedia, Cherry Creek Dam: earthfill, 141 ft high, 14,300 ft long, reservoir 880 acres",
      "url": "https://en.wikipedia.org/wiki/Cherry_Creek_Dam"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), Geofabrik extract 2026-12-11: node/358943703 Cherry Creek Dam (waterway=dam), about 220 m from the USGS point; used as a cross-check, the position is unchanged",
+     "url": "https://www.openstreetmap.org/node/358943703"
     }
    ],
    "feature": "dam"
@@ -39,10 +43,10 @@
    "id": "PARKER",
    "name": "Parker",
    "kind": "tac",
-   "lat": 39.50546,
-   "lon": -104.7349,
-   "coordSource": "Town point from US-Cities-Database (features.json); the chart flag is just west of the town",
-   "coordConfidence": "about 1 km",
+   "lat": 39.51845,
+   "lon": -104.76126,
+   "coordSource": "OpenStreetMap place=city node/151517566 \"Parker\" (the town centre at Mainstreet and Parker Road); replaces the US-Cities-Database point, which was about 3.5 km southeast",
+   "coordConfidence": "about 300 m (OSM place node; the chart flag is just west of the town)",
    "cue": "The town along Parker Road (CO 83) and Cherry Creek, about 6 NM southeast of the field. E-470 passes along its north side.",
    "desc": "Charted VFR checkpoint southeast of Centennial, outside the Centennial Class D. (Course advice: a good place to call Tower when arriving from the southeast.)",
    "say": [
@@ -56,6 +60,10 @@
     {
      "title": "US-Cities-Database (MIT License), town point in features.json",
      "url": "https://github.com/kelvins/US-Cities-Database"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), Geofabrik Colorado extract 2026-12-11: node/151517566 Parker (place=city); E-470 and Parker Road (CO 83) from the same extract",
+     "url": "https://www.openstreetmap.org/node/151517566"
     }
    ]
   },
@@ -63,10 +71,10 @@
    "id": "FRANKTOWN",
    "name": "Franktown",
    "kind": "tac",
-   "lat": 39.39138,
-   "lon": -104.75275,
-   "coordSource": "GeoNames 5422328",
-   "coordConfidence": "about 500 m",
+   "lat": 39.39133,
+   "lon": -104.75264,
+   "coordSource": "OpenStreetMap place=hamlet node/151342717 \"Franktown\" (agrees with GeoNames 5422328 to about 10 m)",
+   "coordConfidence": "about 200 m (OSM place node)",
    "cue": "A small crossroads town where CO 83 (Parker Road) meets CO 86, in rolling pine-dotted hills about 11 NM south-southeast of the field.",
    "desc": "Charted VFR checkpoint south-southeast of Centennial.",
    "say": [
@@ -80,6 +88,10 @@
     {
      "title": "GeoNames 5422328 Franktown, populated place",
      "url": "https://www.geonames.org/5422328/"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), Geofabrik Colorado extract 2026-12-11: node/151342717 Franktown (place=hamlet), CO 83 and CO 86",
+     "url": "https://www.openstreetmap.org/node/151342717"
     }
    ]
   },
@@ -87,11 +99,11 @@
    "id": "MARTIN",
    "name": "Martin Plant",
    "kind": "tac",
-   "lat": 39.4995,
-   "lon": -105.1005,
-   "coordSource": "Approximate: placed from the plant address on CO 75 near Waterton Canyon, southwest of Chatfield Reservoir (CDPHE); no published coordinate found",
-   "coordConfidence": "about 1.5 km (approximate)",
-   "cue": "A large white industrial campus at the foot of the foothills, southwest of Chatfield Reservoir near the mouth of Waterton Canyon.",
+   "lat": 39.49666,
+   "lon": -105.10701,
+   "coordSource": "Area-weighted centre of the 23 largest building footprints (1,500 m2 or more) inside the OpenStreetMap landuse=industrial polygon named \"Lockheed Martin\" (way/227234211, Waterton): building ways 227229210, 227229211, 227229212, 227229358, 227229362, 227229645, 227229648, 227229651, 227229786, 227229787, 227229788, 227229789, 227229926, 227229927, 227229928, 227229929, 227229930, 227229931, 820505946, 1061834882, 1061834916, 1556670437, 1565649371",
+   "coordConfidence": "about 150 m (OSM building footprints, Geofabrik extract 2026-12-11)",
+   "cue": "A large white industrial campus of low buildings at the foot of the foothills, southwest of Chatfield Reservoir at the mouth of Waterton Canyon; the sim draws the real OSM building footprints.",
    "desc": "Charted VFR checkpoint about 15 NM west-southwest of Centennial (the Lockheed Martin Space plant at Waterton).",
    "say": [
     "martin plant",
@@ -107,6 +119,10 @@
     {
      "title": "CDPHE, Air Force Plant PJKS: 12500 S. State Highway 75, within the Lockheed Martin Space property, near Chatfield Reservoir and Waterton Canyon",
      "url": "https://cdphe.colorado.gov/hm/air-force-plant-pjks"
+    },
+    {
+     "title": "OpenStreetMap contributors (ODbL), Geofabrik Colorado extract 2026-12-11: way/227234211 (landuse=industrial, name=Lockheed Martin) and the building ways listed in the position source; node/2503005734 Lockheed Martin Discovery Pavillion for comparison",
+     "url": "https://www.openstreetmap.org/way/227234211"
     }
    ],
    "feature": "plant"

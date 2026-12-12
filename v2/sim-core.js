@@ -151,8 +151,8 @@ Sim.prototype.forces=function(){
   const Cn=interp1(J.Cnb,beta)-0.0278*p*bi-0.0937*r*bi-0.0053*daRad;
   let M=[qbar*ac.S*ac.b*Cl,qbar*ac.S*ac.c*Cm+qInd*ac.S*ac.c*(-1.122*deRad),qbar*ac.S*ac.b*Cn+qInd*ac.S*ac.b*(-0.043*drRad)];
   M[1]+=T>0?T*0.08:0;                                                   /* thrust line slightly below the CG */
-  M[2]-=T>0?T*(0.2+1.4*clamp(alpha,0,0.3)*clamp((Vt-8)/12,0,1)):0; /* P-factor, slipstream, torque: left yaw (raised Dec 2026 so a Vy climb needs about 18% right rudder, feet off drifts about 15 degrees in 20 s; simulator values) */
-  M[2]+=qbar*ac.S*ac.b*0.00094;                                        /* fixed rudder trim tab: rigged so cruise needs no rudder (simulator value); a power-off glide then wants a little left rudder */
+  M[2]-=T>0?T*(0.05+2.2*clamp(alpha,0,0.1)*clamp((Vt-8)/12,0,1)):0; /* P-factor, slipstream, torque: left yaw (angle-of-attack part raised Dec 2026 and capped at 0.1 rad, so a Vy climb needs about 16% right rudder and feet off drifts about 14 degrees in 20 s, while cruise, approach and glide stay within a few percent of rudder of the earlier model; simulator values) */
+  M[2]+=qbar*ac.S*ac.b*0.0003;                                        /* small fixed rudder trim tab (simulator value): cruise needs about 2% right rudder, a power-off glide about 2% left */
   M[0]-=e.running?P/Math.max(50,s.eng.rpm*0.1047)*0.2*clamp(1.6-Vt/40,0.2,1):0;   /* torque roll, mostly rigged out at cruise */                                /* engine torque rolls left */
   /* turbulence */
   const tq=(s.wind.turb||0)+(s.lee||0)*3*Math.min(1,s.wind.kt/25);if(tq){M[0]+=s.turbW[0]*qbar*2*tq;M[1]+=s.turbW[1]*qbar*1.2*tq;M[2]+=s.turbW[2]*qbar*tq;F[2]+=s.turbW[1]*qbar*30*tq;}

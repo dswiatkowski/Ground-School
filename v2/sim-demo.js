@@ -132,13 +132,14 @@ const CSS=`.fsim .fd-bar{position:absolute;left:12px;top:12px;max-width:min(470p
 .fsim .fd-card th{font:600 11px var(--body,system-ui);color:#9fb2c8;text-align:right;padding:2px 3px}.fsim .fd-card th:first-child{text-align:left}.fsim .fd-card .est td{color:#b8c6d6;font-style:italic}
 .fsim .fd-card .a{color:#f2c21b}.fsim .fd-card .b{color:#8fe3ff}
 .fsim .fd-quiz .opt{display:block;width:100%;text-align:left;margin:4px 0}.fsim .fd-quiz .ok{color:#1a7f37}.fsim .fd-quiz .bad{color:#b3261e}
+/* the radio panel is not part of a demonstration */.fsim.fd-on .fs-radio{display:none!important}
 @media (max-width:700px){.fsim .fd-chart{display:none}.fsim .fd-card{top:auto;bottom:120px;right:8px}}`;
 function el(t,a,...k){const n=document.createElement(t);if(a)for(const x in a){const v=a[x];if(v==null||v===false)continue;if(x==="text")n.textContent=v;else if(x==="html")n.innerHTML=v;else if(x.startsWith("on"))n.addEventListener(x.slice(2),v);else n.setAttribute(x,v);}k.flat().forEach(c=>{if(c!=null)n.append(c.nodeType?c:document.createTextNode(c));});return n;}
 D.el=el;
 let ui=null,UI=null,simL=null,LsL=null;
 function css(){if(!document.getElementById("fd-css")){const s=document.createElement("style");s.id="fd-css";s.textContent=CSS;document.head.append(s);}}
-function clearUI(){if(UI){[UI.bar,UI.chart,UI.card].forEach(n=>n&&n.remove());UI=null;}if(ui&&ui.coach)ui.coach.style.top="";}
-function mountUI(demo,ph){css();clearUI();const c=D.cur;UI={};
+function clearUI(){if(UI){[UI.bar,UI.chart,UI.card].forEach(n=>n&&n.remove());UI=null;}if(ui&&ui.coach)ui.coach.style.top="";if(ui&&ui.view&&ui.view.parentNode)ui.view.parentNode.classList.remove("fd-on");}
+function mountUI(demo,ph){css();clearUI();const c=D.cur;UI={};if(ui.view.parentNode)ui.view.parentNode.classList.add("fd-on");
   const tabs=el("div",{class:"tabs"},PH.map(([k,t])=>el("button",{class:ph===k||(k==="try"&&ph==="try-ask")?"on":"",text:t,onclick:e=>{e.stopPropagation();D.go(demo,k,c.oi,k!=="check");}})),
     el("button",{text:"Restart",title:"Run this phase again",onclick:e=>{e.stopPropagation();D.go(demo,ph==="try-ask"?"try":ph,c.oi,true);}}));
   const bar=el("div",{class:"fd-bar",onpointerdown:e=>e.stopPropagation()},el("h4",{text:"See it in the sim: "+demo.title}),el("div",{class:"q",text:demo.q}),tabs);
@@ -284,6 +285,8 @@ function hookWeak(){const K=window.FWEAK;if(!K||K.__demoHooked)return;K.__demoHo
       ds.map(d=>el("button",{class:"btn quiet sm",text:d.title,onclick:()=>D.go(d,"watch")})));rows[i].append(box);});
     const st=window.GS&&GS.api&&GS.api.state().demos||{};const n=Object.keys(st).length;if(sec&&n)sec.append(el("p",{class:"small muted",style:"margin:8px 0 0",text:"See it in the sim: "+n+" of "+D.list.length+" demonstrations started. Their Try it and Check results count toward the tasks above."}));}catch(e){console.warn(e);}return sec;};}
 hookWeak();
+/* a Try it flight that ends (including a crash) goes through FWEAK.fromLesson in sim-ui's finish: record it there too */
+(function(){const K=window.FWEAK;if(!K||K.__demoTry)return;K.__demoTry=true;const f0=K.fromLesson;K.fromLesson=function(Ls){const r=f0.apply(this,arguments);try{const H=D.hands;if(H&&H.ph==="try"&&!H.graded&&Ls&&Ls.lesson&&H.demo.lesson.id===Ls.lesson.id){H.graded=true;setTimeout(()=>onTry(H,Ls),0);}}catch(e){}return r;};})();
 
 /* ---------- shared models used by several demos (simulator values) ---------- */
 /* exhaust gas temperature: a simulator curve shaped like a typical EGT versus mixture curve, peaking a little lean of

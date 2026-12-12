@@ -197,7 +197,7 @@ D.add({id:"skidstall",area:"aero",title:"The skidding base-to-final stall",q:"Wh
       k.pt+=0.4/30;P.pitch(s,k,Math.min(k.pt,22));}
     else if(X.ph==="break"){if(k.hold==null)k.hold={a:s.ctl.ail,r:s.ctl.rud};s.ctl.ail=k.hold.a;s.ctl.rud=k.hold.r;s.ctl.elev=1;if(X.pt>1.5)X.go("pare");}   /* the pilot freezes on the controls for a moment */
     else if(X.ph==="pare"){s.ctl.ail=0;const r=s.w[2]*R2D;s.ctl.rud=Math.abs(r)>6?(r<0?1:-1):0;s.ctl.elev=-0.4;if(s.out.alpha<11&&Math.abs(r)<8&&X.pt>1){X.go("level");k.pi=0;s.__dr=0;}}
-    else if(X.ph==="level"){s.ctl.rud=0;P.ball(s);P.bank(s,0);P.pitch(s,k,Math.abs(s.out.bank)>30?-5:clamp(s.out.pitch+3,-10,2));if(Math.abs(s.out.bank)<10&&s.out.pitch>-3)X.go("climb");}
+    else if(X.ph==="level"){const ob=s.out;s.ctl.rud=0;P.ball(s,0.08);P.bank(s,0);if(ob.stalled>0.05||ob.alpha>12){s.ctl.elev=-0.3;k.pi=0;}else P.pitch(s,k,Math.abs(ob.bank)>30?ob.pitch:clamp(ob.pitch+4,-40,2));if(Math.abs(ob.bank)<10&&ob.pitch>-3)X.go("climb");}
     else if(X.ph==="climb"){P.bank(s,0);P.ball(s);P.spd(s,k,74,7);if(X.pt>8)X.done=true;}},
   tick(s,X){const m=X.m,o=s.out;if(X.ph==="turn"&&o.stalled>0.3&&m.bank0==null){m.bank0=o.bank;m.ias=s.inst.ias;m.beta=o.beta;m.alt0=s.inst.alt;X.go("break");
       X.say("st",X.o.mode==="skid"?"There it goes: the left wing stalls first and we roll over the top. This is how a skidding turn becomes a spin.":X.o.mode==="slip"?"Stalled in the slip: the airplane tends to roll back toward wings level instead.":"Coordinated stall: the nose drops, the wings stay close to where they were.");}
